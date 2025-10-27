@@ -3,6 +3,7 @@ from .utils import generate_merged_config
 from . import Plugin, sensor_state
 from typing import Dict
 import yaml
+from app.models.Sensor.PumpSensor import PumpSensor
 
 
 class Pump(Plugin):
@@ -16,6 +17,10 @@ class Pump(Plugin):
             self.config = yaml.safe_load(file)
             self.merged_config = generate_merged_config(self.config)
         self.data = []
+
+        for id, config in self.config['devices'].items():
+            PumpSensor(id, config)
+        print(self.config)
 
     def get_data(self):
         result = []
@@ -101,3 +106,4 @@ class Pump(Plugin):
 
     def update_data(self, data):
         self.data = data
+    

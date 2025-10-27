@@ -1,4 +1,5 @@
 import asyncio
+from app.models import PID
 
 async def async_scheduler(task_function, interval=1.0, once=False):
     """
@@ -43,7 +44,7 @@ async def async_scheduler(task_function, interval=1.0, once=False):
     task = asyncio.create_task(schedule_task())
     return task
 
-def run_async_scheduler(func, *args):
+def run_async_scheduler(func, *args, **kwargs):
     """
     运行异步任务调度器
     
@@ -55,10 +56,37 @@ def run_async_scheduler(func, *args):
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         # 在新的事件循环中运行异步任务
-        loop.run_until_complete(func(*args))
+        loop.run_until_complete(func(*args, **kwargs))
         # 保持事件循环运行
         loop.run_forever()
     except Exception as e:
         print(f"异步调度器运行错误: {e}")
     finally:
         loop.close()
+
+def unit_convert(value, unit):
+    if unit == "S":
+        return value * 1000
+    elif unit == "MS":
+        return value
+
+pid_dict: dict[str, PID] = {}
+
+def get_pid_object(config, name: str, target_value):
+    pid = pid_dict.get(name, None)
+    option = {
+        "Kp": config["Kp"],
+        "Ki": config["Ki"],
+        "Kd": config["Kd"],
+        "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
+        "taget_value": target_value,
+    }
+
+    if pid is not None:
+        pid.change_value(option)
+        return pid
+
+    pid_dict[name] = PID(option)
+
+    return pid_dict[name]
+

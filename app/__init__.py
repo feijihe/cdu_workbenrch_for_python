@@ -1,7 +1,10 @@
-from app.models.MBServerApp import MBServerApp
-from .models import ModbusTcpClient, ModbusSeriaClient, ModbusClientsManager, PluginManager, FileStore
+from quart import Quart
+import asyncio
 import threading
-from .utils import async_scheduler, run_async_scheduler
+from .controllers import create_routes, bind_get_request, bind_set_request
+from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler
+from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSeriaClient, ModbusClientsManager, MBServerApp
+
 
 MODBUS_TCP_HOST = '192.168.1.150'
 MODBUS_TCP_PORT = 5000
@@ -11,41 +14,88 @@ MODBUS_RTU_BAUDRATE = 115200
 
 MODBUS_CLIENT_TIMEOUT = 4
 
-_is_update_date = False # 是否更新插件数据
+MB_SERVER_HOST = '0.0.0.0'
+MB_SERVER_PORT = 5020
 
-modbus_client_manager = ModbusClientsManager()
+SNMP_HOST = '0.0.0.0'
+SNMP_PORT = 1163
+SNMP_COMMUNITY = 'public'
+
+modbus_client_manager = ModbusClientsManager() 
+
 plugin_manager = PluginManager()
 
 setting_object = FileStore("app/configuration/config.json", "app/configuration/default.json")
+setting_config = setting_object.config
 
-def create_app():
-    app = MBServerApp(
-        address_length=4096,
-        identity_info_name={
-            'VendorName': "CDU-20U",
-            'ProductCode': "CDU-20U",
-            'VendorUrl': "https://www.cdu.com",
-            'ProductName': "CDU-20U",
-        },
-    )
+fan_pid = get_pid_object(setting_object.config["PIDControl"]["Fan"], "Fan", setting_object.config["TargetConfig"]["TargetTemperature"])
+flow_pid = get_pid_object(setting_object.config["PIDControl"]["Flow"], "Flow", setting_object.config["TargetConfig"]["TargetFlow"])
+pressure_pid = get_pid_object(setting_object.config["PIDControl"]["Pressure"], "Pressure", setting_object.config["TargetConfig"]["TargetPressureDiff"])
 
-    @app.add_event_listener('read')
-    def on_read(event_name, address, result):
-        print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
+_is_update_date = False # 是否更新插件数据
 
+# 监听配置文件变化, 变化后更新pid
+@setting_object.change()
+def setting_change(config):
+    flow_pid_config = config["PIDControl"]["Flow"]
+    pressure_pid_config = config["PIDControl"]["Pressure"]
+    fan_pid_config = config["PIDControl"]["Fan"]
+    fan_pid.change_value({
+        "Kp": fan_pid_config["Kp"],
+        "Ki": fan_pid_config["Ki"],
+        "Kd": fan_pid_config["Kd"],
+        "Dt": unit_convert(fan_pid_config['Dt'], fan_pid_config['Unit']),
+        "taget_value": config["TargetConfig"]["TargetFan"],
+    })
+    flow_pid.change_value({
+        "Kp": flow_pid_config["Kp"],
+        "Ki": flow_pid_config["Ki"],
+        "Kd": flow_pid_config["Kd"],
+        "Dt": unit_convert(flow_pid_config['Dt'], flow_pid_config['Unit']),
+        "taget_value": config["TargetConfig"]["TargetFlow"],
+    })
+    pressure_pid.change_value({
+        "Kp": pressure_pid_config["Kp"],
+        "Ki": pressure_pid_config["Ki"],
+        "Kd": pressure_pid_config["Kd"],
+        "Dt": unit_convert(pressure_pid_config['Dt'], pressure_pid_config['Unit']),
+        "taget_value": config["TargetConfig"]["TargetPressureDiff"],
+    })
 
+def create_quart_app(controller=None):
+    app = Quart(__name__)
+
+    # 日志配置
+    import logging
+    from logging.handlers import RotatingFileHandler
+    import os
+    if not os.path.exists('logs'):
+        os.mkdir('logs')
+    file_handler = RotatingFileHandler('logs/app.log', maxBytes=10240, backupCount=10)
+    file_handler.setFormatter(logging.Formatter(
+        '%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]'
+    ))
+    file_handler.setLevel(logging.INFO)
+    app.logger.addHandler(file_handler)
+    app.logger.setLevel(logging.INFO)
+    app.logger.info('Redfish API startup')
+
+    # # 存储控制器实例以便路由访问
+    # app.config['CONTROLLER'] = controller
+
+    # 使用before_serving钩子在应用启动后启动异步任务
     @app.before_serving
-    async def before_serving():
-        print('========================', 'after_serving')
+    async def start_async_tasks():
+        # 配置前端路由
+        create_routes(app)
         TCP_client = ModbusTcpClient(host=MODBUS_TCP_HOST, port=MODBUS_TCP_PORT, timeout=MODBUS_CLIENT_TIMEOUT)
         modbus_client_manager.add_client('TCP', TCP_client)
         RTU_client = ModbusSeriaClient(port=MODBUS_RTU_PORT, baudrate=MODBUS_RTU_BAUDRATE, timeout=MODBUS_CLIENT_TIMEOUT)
         modbus_client_manager.add_client('RTU', RTU_client)
-        
+
         # modbus_client_manager.add_client_finish()
 
         def run_update_plugin_data():
-            print('run_update_plugin_data')
             global _is_update_date
             if _is_update_date:
                 plugin_manager.update_plugin_data()
@@ -62,8 +112,6 @@ def create_app():
             else:
                 print('Modbus连接已断开, 取消插件数据更新任务')
 
-        modbus_client_manager.connect()
-
         from app.models.plugins import Fan, Pump, Pressure, Flow, Temperature
 
         plugin_manager.register_plugin(Fan())
@@ -75,4 +123,74 @@ def create_app():
 
         plugin_manager._update_merge_config()
 
+        snmp_app = create_snmp_app()
+        mb_server_app = create_mb_server_app()
+        def run_snmp_app():
+            snmp_app.run_with_thread(host=SNMP_HOST, port=SNMP_PORT, community=SNMP_COMMUNITY)
+            app.snmp_app = snmp_app
+        def run_mb_server_app():
+            mb_server_app.run(host=MB_SERVER_HOST, port=MB_SERVER_PORT)
+            app.mb_server_app = mb_server_app
+        # 创建并启动SNMP应用线程
+        snmp_thread = threading.Thread(target=run_snmp_app, daemon=True, name='SNMP-App')
+        snmp_thread.start()
+        # 创建并启动Modbus服务器应用线程
+        mb_server_thread = threading.Thread(target=run_mb_server_app, daemon=True, name='MB-Server-App')
+        mb_server_thread.start()
+        # 初始化控制模式
+        app.control_mode = ControlMode(app, {"mode": 0, "interval": 5}) # 创建控制模式实例并注册到app
+        
+    # 使用after_serving钩子在应用停止时清理资源
+    @app.after_serving
+    async def cleanup_on_shutdown():
+        # 取消插件数据更新任务
+        global _is_update_date
+        _is_update_date = False
+        print("插件数据更新任务已取消")
+        
+        # 清理Modbus客户端连接
+        print('关闭Modbus客户端连接')
+        modbus_client_manager.close()
+
+        # 停止SNMP应用
+        if hasattr(app, 'snmp_app'):
+            app.snmp_app.stop()
+
     return app
+
+def create_snmp_app():
+    snmp_app = SnmpAPP()
+
+    # 注册处理函数
+    @snmp_app.oid('1.3.6.1.2.1.1.3.0')
+    def getSystemInfo():
+        return '0'
+
+    @snmp_app.oid("1.3.6.1.2.1.1.1.0")
+    def getFanData():
+        plugin = plugin_manager.get_plugin_by_name('Fans')
+        data = plugin.get_data()
+        return data[0]['DutyCycle']
+
+    bind_get_request(snmp_app) # 绑定 GET GETNEXT 请求处理函数
+    bind_set_request(snmp_app) # 绑定 SET 请求处理函数
+
+    return snmp_app
+
+def create_mb_server_app():
+    mb_server_app = MBServerApp(
+        address_length=4096,
+        identity_info_name={
+            'VendorName': "CDU-20U",
+            'ProductCode': "CDU-20U",
+            'VendorUrl': "https://www.cdu.com",
+            'ProductName': "CDU-20U",
+        },
+    )
+
+    @mb_server_app.add_event_listener('read')
+    def on_read(event_name, address, result):
+        print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
+
+
+    return mb_server_app

@@ -1,7 +1,7 @@
-from app import create_app
+from app import create_quart_app
 
 
 if __name__ == '__main__':
-    mb_server_app = create_app()
-
-    mb_server_app.run('0.0.0.0', 5020)
+    app = create_quart_app()
+    app.run(host='0.0.0.0', port=5000, debug=False)
+    
