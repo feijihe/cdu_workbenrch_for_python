@@ -1,6 +1,8 @@
 import asyncio
 import threading
-from pymodbus.client import ModbusTcpClient
+# from pymodbus.client import ModbusTcpClient
+from .ModbusTcpClient import ModbusTcpClient
+from app.models.Emiter import emiter
 
 class ModbusClientsManager:
     def __init__(self):
@@ -10,6 +12,7 @@ class ModbusClientsManager:
         self.last_connected = False
         self.on_connected_change_callback = None
         self.last_connected_client = None
+        self._default_client = None
     
     @property
     def current_client(self):
@@ -47,26 +50,25 @@ class ModbusClientsManager:
             return False
         
         is_connected = _connect()
-        print(f'Modbus connected: {is_connected}, {self.last_connected}')
 
         if is_connected != self.last_connected:
             self._change_last_connected(is_connected)
         return is_connected
 
-    def add_client(self, name, client):
+    def add_client(self, client: ModbusTcpClient):
         """Add a modbus client to the manager.
         Args:
             name (str): The name of the client.
             client (ModbusClient): The modbus client instance.
         """
         # 设置默认客户端，默认是第一个添加的客户端
-        if self._default_client_name == '':
-            self._default_client_name = name
-        print(f'Add modbus client: {name}')
-        if name in self.clients:
-            raise ValueError(f"Client name '{name}' already exists.")
-        self.clients[name] = client
-        client._connect()
+        if self._default_client == None:
+            self._default_client = client
+        print(f'Add modbus client: {client.name}')
+        if client.name in self.clients:
+            raise ValueError(f"Client name '{client.name}' already exists.")
+        self.clients[client.name] = client
+        # client._connect()
         if not self.connected:
             self.last_connected_client = self.get_connected_client()
 
@@ -99,40 +101,54 @@ class ModbusClientsManager:
         return callback
 
     def _change_last_connected(self, connected):
+        print('connected: ', connected)
         """Run the connected change callback if it exists."""
         self.last_connected = connected
-        if self.on_connected_change_callback:
-            try:
-                loop = asyncio.get_event_loop()
-                if loop.is_running():
-                    # 如果事件循环已在运行，创建一个任务
-                    loop.create_task(self.on_connected_change_callback(connected))
-                else:
-                    # 如果事件循环未运行，直接运行异步方法
-                    loop.run_until_complete(self.on_connected_change_callback(connected))
-            except RuntimeError:
-                # 如果没有事件循环，创建一个新的
-                asyncio.run(self.on_connected_change_callback(connected))
+        if not connected:
+            self.last_connected_client = None
+        # global emiter
+        emiter.emit("modbus_connected_change", connected)
+        # if self.on_connected_change_callback:
+        #     try:
+        #         loop = asyncio.get_event_loop()
+        #         if loop.is_running():
+        #             # 如果事件循环已在运行，创建一个任务
+        #             loop.create_task(self.on_connected_change_callback(connected))
+        #         else:
+        #             # 如果事件循环未运行，直接运行异步方法
+        #             loop.run_until_complete(self.on_connected_change_callback(connected))
+        #     except RuntimeError:
+        #         # 如果没有事件循环，创建一个新的
+        #         asyncio.run(self.on_connected_change_callback(connected))
+
 
     # modbus客户端添加完后调用， 开始检查链接状态
-    # def add_client_finish(self):
-    #     from app.utils import run_async_scheduler, async_scheduler
-
-    #     threading.Thread(target=run_async_scheduler, daemon=True, name='check-connect', args=(async_scheduler, self.check_connected, 2)).start()
+    def init_finish(self):
+        from app.utils import run_async_scheduler, async_scheduler
+        self.connect()
+        threading.Thread(target=run_async_scheduler, daemon=True, name='check-connect', args=(async_scheduler, self.check_connected, 2)).start()
 
     # 检查链接状态， 如果链接失败， 则尝试重新连接
     def check_connected(self):
         connected = False
+        if not self._default_client.connected:
+            if self._default_client._connect():
+                connected = True
+
         for name, client in self.clients.items():
+            if client == self._default_client and  client.connected:
+                connected = True
+                break
             if not client.connected:
                 print(f'{name} client is not connected, try to connect.')
                 if client._connect():
                     connected = True
                     # 使用默认客户端
-                    if name == self._default_client_name:
+                    if client == self._default_client:
                         print(f'Current client is {name} client.')
                         self._current_client_name = name
                         self.last_connected_client = client
+                    break
             else:
                 connected = True
         if connected != self.last_connected:

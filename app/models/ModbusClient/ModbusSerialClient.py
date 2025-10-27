@@ -3,6 +3,7 @@ from .utils import read_handler, write_handler
 
 
 class ModbusSeriaClient(BaseModbusSerialClient):
+    name = 'RTU'
     def __init__(self, port, baudrate=9600, timeout=1, **kwargs):
         super().__init__(port=port, baudrate=baudrate, timeout=timeout, **kwargs)
         self.last_connected = False

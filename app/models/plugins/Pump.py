@@ -20,7 +20,6 @@ class Pump(Plugin):
 
         for id, config in self.config['devices'].items():
             PumpSensor(id, config)
-        print(self.config)
 
     def get_data(self):
         result = []

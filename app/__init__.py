@@ -4,6 +4,7 @@ import threading
 from .controllers import create_routes, bind_get_request, bind_set_request
 from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler
 from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSeriaClient, ModbusClientsManager, MBServerApp
+from .models.Emiter import emiter
 
 
 MODBUS_TCP_HOST = '192.168.1.150'
@@ -40,21 +41,21 @@ def setting_change(config):
     flow_pid_config = config["PIDControl"]["Flow"]
     pressure_pid_config = config["PIDControl"]["Pressure"]
     fan_pid_config = config["PIDControl"]["Fan"]
-    fan_pid.change_value({
+    fan_pid.change_option({
         "Kp": fan_pid_config["Kp"],
         "Ki": fan_pid_config["Ki"],
         "Kd": fan_pid_config["Kd"],
         "Dt": unit_convert(fan_pid_config['Dt'], fan_pid_config['Unit']),
         "taget_value": config["TargetConfig"]["TargetFan"],
     })
-    flow_pid.change_value({
+    flow_pid.change_option({
         "Kp": flow_pid_config["Kp"],
         "Ki": flow_pid_config["Ki"],
         "Kd": flow_pid_config["Kd"],
         "Dt": unit_convert(flow_pid_config['Dt'], flow_pid_config['Unit']),
         "taget_value": config["TargetConfig"]["TargetFlow"],
     })
-    pressure_pid.change_value({
+    pressure_pid.change_option({
         "Kp": pressure_pid_config["Kp"],
         "Ki": pressure_pid_config["Ki"],
         "Kd": pressure_pid_config["Kd"],
@@ -89,11 +90,9 @@ def create_quart_app(controller=None):
         # 配置前端路由
         create_routes(app)
         TCP_client = ModbusTcpClient(host=MODBUS_TCP_HOST, port=MODBUS_TCP_PORT, timeout=MODBUS_CLIENT_TIMEOUT)
-        modbus_client_manager.add_client('TCP', TCP_client)
+        modbus_client_manager.add_client(TCP_client)
         RTU_client = ModbusSeriaClient(port=MODBUS_RTU_PORT, baudrate=MODBUS_RTU_BAUDRATE, timeout=MODBUS_CLIENT_TIMEOUT)
-        modbus_client_manager.add_client('RTU', RTU_client)
-
-        # modbus_client_manager.add_client_finish()
+        modbus_client_manager.add_client(RTU_client)
 
         def run_update_plugin_data():
             global _is_update_date
@@ -103,14 +102,16 @@ def create_quart_app(controller=None):
         print('注册插件数据更新任务')
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
         
-        @modbus_client_manager.on_connected_change()
-        async def connected_change(is_connected: bool):
+        @emiter.on("modbus_connected_change")
+        def connected_change(is_connected: bool):
             global _is_update_date
             _is_update_date = is_connected # 当Modbus连接建立时, 启动插件数据更新任务
             if is_connected:
                 print('Modbus连接已建立, 启动插件数据更新任务')
             else:
                 print('Modbus连接已断开, 取消插件数据更新任务')
+
+        modbus_client_manager.init_finish()
 
         from app.models.plugins import Fan, Pump, Pressure, Flow, Temperature
 
@@ -138,7 +139,7 @@ def create_quart_app(controller=None):
         mb_server_thread = threading.Thread(target=run_mb_server_app, daemon=True, name='MB-Server-App')
         mb_server_thread.start()
         # 初始化控制模式
-        app.control_mode = ControlMode(app, {"mode": 0, "interval": 5}) # 创建控制模式实例并注册到app
+        # app.control_mode = ControlMode(app, {"mode": 0, "interval": 5}) # 创建控制模式实例并注册到app
         
     # 使用after_serving钩子在应用停止时清理资源
     @app.after_serving

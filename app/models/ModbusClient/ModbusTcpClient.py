@@ -4,6 +4,7 @@ from .utils import read_handler, write_handler
 
 
 class ModbusTcpClient(BaseModbusTcpClient):
+    name = 'TCP'
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.last_connected = False
@@ -17,14 +18,13 @@ class ModbusTcpClient(BaseModbusTcpClient):
         """
         # 检查是否已连接
         if self.connected:
-            print('Modbus客户端已连接')
             return True
         try:
             is_success = super().connect()
             if is_success != self.last_connected:
                 self.last_connected = is_success
             if is_success:
-                print('Modbus TCP连接成功')
+                print(f'Modbus {self.name}连接成功')
             return is_success
         except Exception as e:
             print(f"连接Modbus服务器失败: {e}")

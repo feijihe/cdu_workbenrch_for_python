@@ -1,5 +1,5 @@
 import asyncio
-from app.models import PID
+from app.models.PID import PID
 
 async def async_scheduler(task_function, interval=1.0, once=False):
     """
@@ -83,7 +83,7 @@ def get_pid_object(config, name: str, target_value):
     }
 
     if pid is not None:
-        pid.change_value(option)
+        pid.change_option(option)
         return pid
 
     pid_dict[name] = PID(option)

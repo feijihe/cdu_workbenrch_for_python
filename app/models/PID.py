@@ -10,7 +10,7 @@ class PID:
         self.max_value = option.get('max_value', 100)
         self.min_value = option.get('min_value', 20)
     
-    def change_value(self, option: dict):
+    def change_option(self, option: dict):
         self.kp = option.get('Kp', self.kp)
         self.ki = option.get('Ki', self.ki)
         self.kd = option.get('Kd', self.kd)
@@ -27,10 +27,7 @@ class PID:
 
         self.previous_error = error
         result = self.kp * error + self.ki * self.integral + self.kd * derivative + last_value
-        if result > self.max_value:
-            result = self.max_value
-        elif result < self.min_value:
-            result = self.min_value
+        result = max(self.min_value, min(self.max_value, result))
 
         return result
     
