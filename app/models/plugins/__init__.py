@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from pymodbus.client import ModbusTcpClient
 from typing import Any, Dict, Optional, Type, List
 from .utils import get_is_consecutive, merge_modbus_data
+from ..Sensor import Sensor
 
 # 延迟导入容器，用于解决循环引用问题
 class LazyPluginImporter:
@@ -70,8 +71,9 @@ class Plugin(ABC):
     config: Dict[str, Any] = {}
     merged_config: Dict[str, Any] = {}
     is_sensor: bool = False
-    redfish_version: str = ''
+    redfish_version: str = 'v1.7.0'
     name: str = ''
+    sensors: Dict[str, Sensor] = {}
 
     def __init_subclass__(cls):
         # 检查子类是否定义了 'name' 静态属性
@@ -87,15 +89,12 @@ class Plugin(ABC):
         # 初始化时不直接导入，避免循环依赖
         self.modbus_client = None
         self._get_client()
-        self.redfish_version = 'v1.7.0'
 
-    @abstractmethod
     def get_data(self) -> Dict:
-        pass
+        return [sensor.get_formatted_data() for sensor in self.sensors.values()]
 
-    @abstractmethod
     def get_data_by_id(self, id: str) -> Dict:
-        pass
+        return self.sensors[id].get_formatted_data()
 
     @abstractmethod
     def validate_query(self, name) -> (bool, dict):
@@ -107,14 +106,21 @@ class Plugin(ABC):
     def get_sensor_state(self) -> Dict:
         pass
 
-    # 计算传感器状态
-    @abstractmethod
-    def calculate_state(self, data: Dict) -> int:
-        pass
+    # # 计算传感器状态
+    # @abstractmethod
+    # def calculate_state(self, data: Dict) -> int:
+    #     pass
+
+    # @abstractmethod
+    # def update_data(self, data):
+    #     pass
 
     @abstractmethod
-    def update_data(self, data):
+    def init_sensors(self):
+        """初始化传感器"""
         pass
+        # for id, config in self.config['devices'].items():
+        #     self.sensors[id] = Sensor(id, config)
 
     def validate(self, name) -> bool:
         return name in self.config["devices"].keys()
@@ -129,10 +135,14 @@ class Plugin(ABC):
                 item['Id'] = device_id
                 item[key] = read_result.get(config['address'], None)
             data.append(item)
-        self.data = data
+        self.update_data(data)
+        # self.data = data
 
-    # def update_data(self):
-    #     self.data = self.read_modbus_by_config(self.merged_config)
+    def update_data(self, data):
+        for item in data:
+            sensor = self.sensors[item['Id']]
+            sensor.update_data(item)
+        # self.data = self.read_modbus_by_config(self.merged_config)
 
     def read_modbus_by_config(self, config):
         """通过配置读取 Modbus 数据，使用 ModbusClientModel 进行读取

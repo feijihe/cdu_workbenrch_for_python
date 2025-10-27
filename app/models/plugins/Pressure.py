@@ -3,11 +3,13 @@ from .utils import generate_merged_config
 from . import Plugin, sensor_state
 from typing import Dict
 import yaml
+from app.models.Sensor import PressureSensor
 
 
 class Pressure(Plugin):
     name = "Pressures"
     is_sensor = True
+    sensors: Dict[str, PressureSensor] = {}
 
     def __init__(self):
         super().__init__()
@@ -16,20 +18,13 @@ class Pressure(Plugin):
             self.config = yaml.safe_load(file)
             self.merged_config = generate_merged_config(self.config)
         # self.data = self.read_modbus_by_config(self.merged_config)
-        self.data = []
+        # self.data = []
+        self.init_sensors()
 
-    def get_data(self):
-        res = []
-        for i in range(len(self.data)):
-            res.append(self._format_data(self.data[i], self.names[i]))
-        return res
-
-    def get_data_by_id(self, name: str):
-        idx = self.names.index(name)
-        data = self.data[idx]
-        res = self._format_data(data, name)
-
-        return res
+    def init_sensors(self):
+        """初始化传感器"""
+        for id, config in self.config['devices'].items():
+            self.sensors[id] = PressureSensor(id, config)
 
     def validate_query(self, name): 
         is_valid_pass = self.validate(name)
@@ -43,17 +38,13 @@ class Pressure(Plugin):
 
     def get_sensor_state(self) -> Dict:
         sensor_state = {}
-        for i in range(len(self.data)):
+        for sensor in self.sensors.values():
             state_value = {}
-            data = self._format_data(self.data[i], self.names[i])
-            state_value['value'] = data['value']
-            state_value['state'] = self.calculate_state(data)
-            sensor_state[f'P{i+1}'] = state_value
+            state_value['value'] = sensor.data['value']
+            state_value['state'] = sensor.state
+            sensor_state[sensor.name] = state_value
 
         return sensor_state
-
-    def calculate_state(self, data: Dict) -> int:
-        return sensor_state['work']
 
     def _format_data(self, data: Dict, name: str) -> Dict:
         res = {}
@@ -74,6 +65,3 @@ class Pressure(Plugin):
         res["Oem"] = oem
 
         return res
-
-    def update_data(self, data):
-        self.data = data

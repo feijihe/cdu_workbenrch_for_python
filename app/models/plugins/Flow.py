@@ -4,11 +4,13 @@ from . import Plugin, sensor_state
 from typing import Dict
 from app import setting_object
 import yaml
+from app.models.Sensor import FlowSensor
 
 
 class Flow(Plugin):
     name = "Flows"
     is_sensor = True
+    sensors: Dict[str, FlowSensor] = {}
 
     def __init__(self):
         super().__init__()
@@ -17,19 +19,17 @@ class Flow(Plugin):
             self.config = yaml.safe_load(file)
             self.merged_config = generate_merged_config(self.config)
 
-        # self.data = self.read_modbus_by_config(self.merged_config)
-        self.data = []
+        self.init_sensors()
 
-    def get_data(self):
-        res = []
-        for i in range(len(self.data)):
-            res.append(self._format_data(self.data[i], self.names[i]))
-        return res
+    def init_sensors(self):
+        """初始化传感器"""
+        for id, config in self.config['devices'].items():
+            self.sensors[id] = FlowSensor(id, config)
 
-    def get_data_by_id(self, name: str):
-        res = self.data[self.names.index(name)]
-
-        return self._format_data(res, name)
+    def get_data_by_id(self, id) -> Dict:
+        data = self.data[int(id) - 1]
+        
+        return self._format_data(data, id)
 
     def validate_query(self, name): 
         is_valid_pass = self.validate(name)
@@ -43,21 +43,11 @@ class Flow(Plugin):
 
     def get_sensor_state(self) -> Dict:
         sensor_state = {}
-        for i in range(len(self.data)):
+        for sensor in self.sensors.values():
             state_value = {}
-            state_value['value'] = self.data[i]['value']
-            state_value['state'] = self.calculate_state(self.data[i])
-            sensor_state[f'F{i+1}'] = state_value
-
-        return sensor_state
-
-    def calculate_state(self, data: Dict) -> int:
-        config = setting_object.config['FlowConfig']["Config"][0]
-
-        if data['value'] >= config["LowAlarmLimit"] and data['value'] <= config["HighAlarmLimit"] :
-            return sensor_state['work']
-
-        return sensor_state['error']
+            state_value['value'] = sensor.data['value']
+            state_value['state'] = sensor.state
+            sensor_state[sensor.name] = state_value
 
     def _format_data(self, data: Dict, name: str) -> Dict:
         res = {}
@@ -79,6 +69,3 @@ class Flow(Plugin):
         res["Oem"] = oem
 
         return res
-
-    def update_data(self, data):
-        self.data = data

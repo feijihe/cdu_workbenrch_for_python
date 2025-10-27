@@ -1,16 +1,18 @@
-from . import Sensor
+from . import Sensor, sensor_state
 from typing import Dict
-from app import modbus_client_manager
 
 
 class PumpSensor(Sensor):
+    name: str = ''
     def __init__(self, name: str, config: Dict):
-        super().__init__(name, config)
+        super()
         self.name = name
         self.config = config
         pass
 
     def close(self):
+        from app import modbus_client_manager
+
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
         try:
@@ -21,6 +23,8 @@ class PumpSensor(Sensor):
         pass
     
     def open(self):
+        from app import modbus_client_manager
+
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
         try:
@@ -30,11 +34,30 @@ class PumpSensor(Sensor):
             print(f"Error opening pump {self.name}: {e}")
         pass
 
-    def update_data(self, data: Dict):
-        self.data = data
+    @property
+    def state(self) -> int:
+        from app import setting_object
+        
+        config = setting_object.config['AlarmConfig']
+        if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
+            return sensor_state['error']
+        else:
+            return sensor_state['work']
 
-        pass
+    def _format_data(self) -> Dict:
+        res = {}
+        oem = {}
+        oem.update(self.data)
+        res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
+        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}'
+        res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
+        oem['Status'] = {
+            "Health": "Ok" if oem['Status'] else "Warning",
+            "State": "Enabled" if oem['Status'] else "Disabled",
+        }
+        res["Oem"] = oem
+        res["Id"] = f'{self.name}' 
+        res["Name"] = f'Pump {self.name}'
 
-    def _check_state(self, data: Dict):
+        return res
 
-        pass

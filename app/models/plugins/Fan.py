@@ -3,11 +3,13 @@ from .utils import generate_merged_config
 from . import Plugin, sensor_state
 from typing import Dict
 import yaml
+from app.models.Sensor import FanSensor
 
 
 class Fan(Plugin):
     name = "Fans"
     data = []
+    sensors: Dict[str, FanSensor] = {}
     is_sensor = False
 
     def __init__(self):
@@ -16,14 +18,12 @@ class Fan(Plugin):
             self.config = yaml.safe_load(file)
             self.merged_config = generate_merged_config(self.config)
 
-        # self.data = self.read_modbus_by_config(self.merged_config)
+        self.init_sensors()
 
-    def get_data(self) -> Dict:
-        result = []
-        for i in range(len(self.data)):
-            result.append(self._format_data(self.data[i], f'{i + 1}'))
-
-        return result
+    def init_sensors(self):
+        """初始化传感器"""
+        for id, config in self.config['devices'].items():
+            self.sensors[id] = FanSensor(id, config)
 
     def get_data_by_id(self, id) -> Dict:
         data = self.data[int(id) - 1]
@@ -66,32 +66,4 @@ class Fan(Plugin):
         return True, None
     
     def get_sensor_state(self) -> Dict:
-        return {"Fans": [self.calculate_state(d) for d in self.data]}
-
-    def calculate_state(self, data: Dict) -> int:
-        from app import setting_object
-
-        if data['Speed'] <= setting_object.config['AlarmConfig']["FanNoSpeedAlarm"] or data['Current'] <= setting_object.config['AlarmConfig']["FanNoCurrentAlarm"]:
-            return sensor_state['error']
-        else:
-            return sensor_state['work']
-    
-    def _format_data(self, data: Dict, id: str) -> Dict:
-        res = {}
-        oem = {}
-        oem.update(data)
-        res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
-        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/{self.name}/{id}'
-        res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        oem['Status'] = {
-            "Health": "Ok" if oem['Status'] else "Warning",
-            "State": "Enabled" if oem['Status'] else "Disabled",
-        }
-        res["Oem"] = oem
-        res["Id"] = f'{id}'
-        res["Name"] = f'Fan {id}'
-
-        return res
-
-    def update_data(self, data):
-        self.data = data
+        return {"Fans": [sensor.state for sensor in self.sensors.values()]}

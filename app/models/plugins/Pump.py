@@ -3,12 +3,13 @@ from .utils import generate_merged_config
 from . import Plugin, sensor_state
 from typing import Dict
 import yaml
-from app.models.Sensor.PumpSensor import PumpSensor
+from app.models.Sensor import PumpSensor
 
 
 class Pump(Plugin):
     name = "Pumps"
     is_sensor = False
+    sensors: Dict[str, PumpSensor] = {}
 
     def __init__(self):
         super().__init__()
@@ -16,22 +17,13 @@ class Pump(Plugin):
         with open('app/configuration/sensors/pump.yaml', 'r', encoding='utf-8') as file:
             self.config = yaml.safe_load(file)
             self.merged_config = generate_merged_config(self.config)
-        self.data = []
 
+        self.init_sensors()
+
+    def init_sensors(self):
+        """初始化传感器"""
         for id, config in self.config['devices'].items():
-            PumpSensor(id, config)
-
-    def get_data(self):
-        result = []
-        for i in range(len(self.data)):
-            result.append(self._format_data(self.data[i], f"{i+1}"))
-
-        return result
-
-    def get_data_by_id(self, id):
-        res = self.data[int(id) - 1]
-
-        return self._format_data(res, id)
+            self.sensors[id] = PumpSensor(id, config)
 
     def validate_query(self, name):
         is_valid_pass = self.validate(name)
@@ -73,36 +65,7 @@ class Pump(Plugin):
 
     def get_sensor_state(self) -> Dict:
         sensor_state = {}
-        for i in range(len(self.data[:2])):
-            sensor_state[f'Pump{i+1}'] = self.calculate_state(self.data[i])
+        for sensor in self.sensors.values():
+            sensor_state[sensor.name] = sensor.state
 
         return sensor_state
-
-    def calculate_state(self, data: Dict) -> int:
-        from app import setting_object
-        
-        config = setting_object.config['AlarmConfig']
-        if data['Speed'] <= config["PumpNoSpeedAlarm"] or data['Current'] <= config["PumpNoCurrentAlarm"]:
-            return sensor_state['error']
-        else:
-            return sensor_state['work']
-
-    def _format_data(self, data: Dict, id: str) -> Dict:
-        res = {}
-        oem = {}
-        oem.update(data)
-        res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
-        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/{self.name}/{id}'
-        res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        oem['Status'] = {
-            "Health": "Ok" if oem['Status'] else "Warning",
-            "State": "Enabled" if oem['Status'] else "Disabled",
-        }
-        res["Oem"] = oem
-        res["Id"] = f'{id}'
-        res["Name"] = f'Pump {id}'
-        return res
-
-    def update_data(self, data):
-        self.data = data
-    
