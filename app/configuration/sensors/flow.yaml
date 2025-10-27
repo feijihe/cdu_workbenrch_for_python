@@ -1,0 +1,11 @@
+---
+defaults:
+  count: 1
+  slave: 1
+  param_defaults:
+    value:
+      read_method: read_holding_registers
+devices:
+  Flow_Rate:
+    value:
+      address: 3394

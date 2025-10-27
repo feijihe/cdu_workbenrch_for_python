@@ -1,0 +1,20 @@
+---
+defaults:
+  count: 1
+  slave: 1
+  param_defaults:
+    value:
+      read_method: read_holding_registers
+devices:
+  Supply_Pressure_P1:
+    value:
+      address: 3392
+  Supply_Pressure_P2:
+    value:
+      address: 3393
+  Supply_Pressure_P3:
+    value:
+      address: 3392
+  Supply_Pressure_P4:
+    value:
+      address: 3393

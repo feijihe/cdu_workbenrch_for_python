@@ -1,0 +1,37 @@
+---
+defaults:
+  count: 1
+  slave: 1
+  param_defaults:
+    DutyCycle:
+      read_method: read_holding_registers
+      write_method: write_registers
+    Speed:
+      read_method: read_holding_registers
+    Current:
+      read_method: read_holding_registers
+    Status:
+      read_method: read_coils
+      write_method: write_coil
+devices:
+  '1':
+    DutyCycle:
+      address: 2640
+    Speed:
+      address: 2128
+    Current:
+      address: 2129
+    Status:
+      address: 784
+  '2':
+    DutyCycle:
+      address: 2672
+    Speed:
+      address: 2160
+    Current:
+      address: 2161
+    Status:
+      address: 785
+  '3':
+    Status:
+      address: 786

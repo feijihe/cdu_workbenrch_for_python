@@ -1,0 +1,17 @@
+---
+defaults:
+  count: 1
+  slave: 1
+  param_defaults:
+    value:
+      read_method: read_holding_registers
+devices:
+  Supply_Temperature_T1:
+    value:
+      address: 3328
+  Supply_Temperature_T2:
+    value:
+      address: 3329
+  Ambient_T3:
+    value:
+      address: 3330
