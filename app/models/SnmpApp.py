@@ -3,6 +3,7 @@ from pysnmp.carrier.asyncio.dispatch import AsyncioDispatcher
 from pyasn1.codec.ber import encoder, decoder
 from pysnmp.proto import api
 import bisect
+from app.utils import get_formatted_datetime
 
 
 class MIB():
@@ -187,10 +188,10 @@ class SnmpAPP():
             # 启动事件循环
             self._transport_dispatcher.job_started(1)
 
-            print(f'SNMP agent listening on UDP {host}:{port} (SNMPv2c, community "{self.community}")')
+            print(f'{get_formatted_datetime()} SNMP agent listening on UDP {host}:{port} [SNMPv2c, community "{self.community}"] (CTRL + C to quit)')
             self._transport_dispatcher.run_dispatcher()
         except KeyboardInterrupt:
-            print('SNMP agent stopped')
+            print(f'{get_formatted_datetime()} SNMP agent stopped')
             self._transport_dispatcher.close_dispatcher()
 
     # 以线程方式运行SNMP应用

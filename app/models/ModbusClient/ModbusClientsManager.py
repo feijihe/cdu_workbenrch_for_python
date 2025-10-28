@@ -82,7 +82,6 @@ class ModbusClientsManager:
     def get_connected_client(self):
         for name, client in self.clients.items():
             if client.connected:
-                print(f'Current mode: {name}')
                 self._current_client_name = name
                 return client
         if self.last_connected:

@@ -1,15 +1,15 @@
 from pymodbus.server import StartTcpServer
-from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext, ModbusSequentialDataBlock
+from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext
 from pymodbus.pdu.device import ModbusDeviceIdentification
-from pymodbus.datastore.store import BaseModbusDataBlock
-from pymodbus.constants import ExcCodes
+# from pymodbus.datastore.store import BaseModbusDataBlock
+# from pymodbus.constants import ExcCodes
 import logging
 from datetime import datetime
-from typing import List, Union, Dict, Any, Callable, Awaitable
-from collections import deque
+from typing import  Callable, Awaitable
+# from collections import deque
 # from .OperationLogger import OperationLogger
 from .AdvancedMonitoredDataBlock import AdvancedMonitoredDataBlock
-from app.utils import run_async_scheduler
+from app.utils import run_async_scheduler, get_formatted_datetime
 
 class MBServerApp:
     def __init__(self, address_length: int, identity_info_name: dict, device_id=1):
@@ -53,8 +53,7 @@ class MBServerApp:
                 run_async_scheduler(func)
 
             # 启动服务器
-            print(f"监听地址: {host}:{port}")
-            print("按 Ctrl+C 停止服务器")
+            print(f"{get_formatted_datetime()} Running Modbus TCP Server on {host}:{port} (CTRL + C to quit)")
             StartTcpServer(
                 context=self.store,
                 identity=self.identity,
