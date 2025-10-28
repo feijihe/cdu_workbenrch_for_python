@@ -44,7 +44,7 @@ class PumpSensor(Sensor):
         else:
             return sensor_state['work']
 
-    def _format_data(self) -> Dict:
+    def get_formatted_data(self) -> Dict:
         res = {}
         oem = {}
         oem.update(self.data)

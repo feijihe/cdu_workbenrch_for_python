@@ -18,7 +18,7 @@ class TemperatureSensor(Sensor):
         return self.state
 
     # 格式化数据
-    def _format_data(self) -> Dict:
+    def get_formatted_data(self) -> Dict:
         res = {}
         oem = {}
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Temperatures/{self.name}'

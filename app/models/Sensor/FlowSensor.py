@@ -17,7 +17,7 @@ class FlowSensor(Sensor):
     def state(self) -> int:
         return self.state
 
-    def _format_data(self) -> Dict:
+    def get_formatted_data(self) -> Dict:
         res = {}
         res.update(self.data)
         oem = {}

@@ -18,7 +18,7 @@ class PressureSensor(Sensor):
         return self.state
 
 
-    def _format_data(self) -> Dict:
+    def get_formatted_data(self) -> Dict:
         res = {}
         oem = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'

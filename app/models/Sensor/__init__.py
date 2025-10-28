@@ -31,11 +31,8 @@ class Sensor(ABC):
         self.data = data
         pass
 
-    def get_formatted_data(self) -> Dict:
-        return self._format_data()
-
     @abstractmethod
-    def _format_data(self) -> (bool, dict):
+    def get_formatted_data(self) -> dict:
         """格式化传感器数据"""
         pass
 
