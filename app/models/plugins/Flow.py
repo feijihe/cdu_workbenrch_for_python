@@ -31,16 +31,6 @@ class Flow(Plugin):
         
         return self._format_data(data, id)
 
-    def validate_query(self, name): 
-        is_valid_pass = self.validate(name)
-        if not is_valid_pass:
-            return False, {
-                    "code": 1,
-                    "message": "Invalid pressure type",
-                },
-
-        return True, None
-
     def get_sensor_state(self) -> Dict:
         sensor_state = {}
         for sensor in self.sensors.values():

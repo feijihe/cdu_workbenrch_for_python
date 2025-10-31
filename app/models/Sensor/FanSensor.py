@@ -17,8 +17,9 @@ class FanSensor(Sensor):
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
         try:
-            modbus_client_manager.get_connected_client().write_registers(duty_address, values=[0])
-            modbus_client_manager.get_connected_client().write_coil(status_address, bool(0))
+            modbus_client = modbus_client_manager.get_connected_client()
+            modbus_client.write_registers(duty_address, values=[0])
+            modbus_client.write_coil(status_address, bool(0))
         except Exception as e:
             print(f"Error closing pump {self.name}: {e}")
     
@@ -28,14 +29,12 @@ class FanSensor(Sensor):
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
         try:
-            modbus_client_manager.get_connected_client().write_registers(duty_address, values=[100])
-            modbus_client_manager.get_connected_client().write_coil(status_address, bool(1))
+            modbus_client = modbus_client_manager.get_connected_client()
+            modbus_client.write_registers(duty_address, values=[100])
+            modbus_client.write_coil(status_address, bool(1))
         except Exception as e:
             print(f"Error opening pump {self.name}: {e}")
     
-    # def update_data(self, data):
-    #     self.data = data
-
     @property
     def state(self) -> int:
         from app import setting_object
@@ -47,16 +46,47 @@ class FanSensor(Sensor):
 
     def get_formatted_data(self) -> Dict:
         res = {}
-        oem = {}
-        oem.update(self.data)
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        oem['Status'] = {
-            "Health": "Ok" if oem['Status'] else "Warning",
-            "State": "Enabled" if oem['Status'] else "Disabled",
+        res['Status'] = {
+            "Health": "Ok" if self.data['Status'] else "Warning",
+            "State": "Enabled" if self.data['Status'] else "Disabled",
         }
-        res["Oem"] = oem
+        res['DutyCycle'] = {
+            "Reading": self.data['DutyCycle'],
+            "Desired": 80,
+            "Min": 0,
+            "Max": 100,
+            "Units": "Percent",
+        }
+        res['Speed'] = {
+            "Reading": self.data['Speed'],
+            "Min": 2000,
+            "Max": 16000,
+            "Units": "RPM",
+        }
+        res['ElectricalCurrent'] = {
+            "Reading": self.data['Current'],
+            "Min": 0,
+            "Max": 1,
+            "Units": "Amps",
+        }
+        res['Actions'] = {
+            "#Fan.ResetMetrics": {
+                "target": f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}/Actions/Fan.ResetMetrics',
+                "title": 'Reset Fan Metrics'
+            },
+            "#Cdu.FanControl": {
+                'target': f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}/Actions/Cdu.FanControl',
+                'title': 'Control Fan Operation',
+                'PowerControl@Redfish.AllowableValues': ['On', 'Off'],
+                'DutyCycleControl@Redfish.AllowableRange': {
+                    "From": 0,
+                    'To': 100
+                }
+            }
+        }
         res["Id"] = f'{self.name}'
         res["Name"] = f'Fan {self.name}'
 

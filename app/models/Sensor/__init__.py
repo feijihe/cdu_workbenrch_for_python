@@ -6,7 +6,7 @@ class Sensor(ABC):
     config: Dict
     state: str
     data: Dict
-    redfish_version: str = 'v1.7.0'
+    redfish_version: str = 'v1_7_0'
 
     def __init__(self, name: str, config: Dict):
         self.name = name
@@ -23,13 +23,7 @@ class Sensor(ABC):
 
     # @abstractmethod
     def update_data(self, data: Dict):
-        """
-        检查传感器状态
-        Returns:
-            str: 'working'  'not working' 'warning' 'abnormal'
-        """
         self.data = data
-        pass
 
     @abstractmethod
     def get_formatted_data(self) -> dict:

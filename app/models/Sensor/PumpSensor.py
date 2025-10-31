@@ -1,14 +1,13 @@
 from . import Sensor, sensor_state
 from typing import Dict
 
-
 class PumpSensor(Sensor):
     name: str = ''
+    data: Dict = {}
     def __init__(self, name: str, config: Dict):
         super()
         self.name = name
         self.config = config
-        pass
 
     def close(self):
         from app import modbus_client_manager
@@ -16,8 +15,9 @@ class PumpSensor(Sensor):
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
         try:
-            modbus_client_manager.get_connected_client().write_registers(duty_address, values=[0])
-            modbus_client_manager.get_connected_client().write_coil(status_address, bool(0))
+            modbus_client = modbus_client_manager.get_connected_client()
+            modbus_client.write_registers(duty_address, values=[0])
+            modbus_client.write_coil(status_address, bool(0))
         except Exception as e:
             print(f"Error closing pump {self.name}: {e}")
         pass
@@ -28,8 +28,9 @@ class PumpSensor(Sensor):
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
         try:
-            modbus_client_manager.get_connected_client().write_registers(duty_address, values=[100])
-            modbus_client_manager.get_connected_client().write_coil(status_address, bool(1))
+            modbus_client = modbus_client_manager.get_connected_client()
+            modbus_client.write_registers(duty_address, values=[100])
+            modbus_client.write_coil(status_address, bool(1))
         except Exception as e:
             print(f"Error opening pump {self.name}: {e}")
         pass
@@ -39,6 +40,8 @@ class PumpSensor(Sensor):
         from app import setting_object
         
         config = setting_object.config['AlarmConfig']
+        if 'Speed' not in self.data or 'Current' not in self.data:
+            return sensor_state['work']
         if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
             return sensor_state['error']
         else:
@@ -46,18 +49,71 @@ class PumpSensor(Sensor):
 
     def get_formatted_data(self) -> Dict:
         res = {}
-        oem = {}
-        oem.update(self.data)
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        oem['Status'] = {
-            "Health": "Ok" if oem['Status'] else "Warning",
-            "State": "Enabled" if oem['Status'] else "Disabled",
+        res['Status'] = {
+            "Health": "Ok" if self.data['Status'] else "Warning",
+            "State": "Enabled" if self.data['Status'] else "Disabled",
         }
-        res["Oem"] = oem
+        if 'DutyCycle' in self.data:
+            res['DutyCycle'] = {
+                "Reading": self.data['DutyCycle'],
+                "Desired": 80,
+                "Min": 0,
+                "Max": 100,
+                "Units": "Percent",
+            }
+        if 'Speed' in self.data:
+            res['Speed'] = {
+                "Reading": self.data['Speed'],
+                "Min": 2000,
+                "Max": 16000,
+                "Units": "RPM",
+            }
+        if 'Current' in self.data:
+            res['ElectricalCurrent'] = {
+                "Reading": self.data['Current'],
+                "Min": 0,
+                "Max": 1,
+                "Units": "Amps",
+            }
+        if 'DutyCycle' in self.data and 'Speed' in self.data:
+            res['Actions'] = {
+                "#Pump.ResetMetrics": {
+                    "target": f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}/Actions/Pump.ResetMetrics',
+                    "title": 'Reset Pump Metrics'
+                },
+                "#Cdu.PumpControl": {
+                    'target': f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}/Actions/Cdu.PumpControl',
+                    'title': 'Control Pump Operation',
+                    'PowerControl@Redfish.AllowableValues': ['On', 'Off'],
+                    'DutyCycleControl@Redfish.AllowableRange': {
+                        "From": 0,
+                        'To': 100
+                    }
+                }
+            }
+        # res["Oem"] = oem
         res["Id"] = f'{self.name}' 
         res["Name"] = f'Pump {self.name}'
 
         return res
 
+    def update_data(self, data: Dict):
+        self.data = data
+        from app import alarm_log
+        if 'Speed' in self.data and self.state == sensor_state['error']:
+            self.count += 1
+            print(f'Pump {self.name} 产生告警')
+            alarm_log.add_real_time_alarm(options={
+                'type': 'LeakageLiquid',
+                'severity': 'Low',
+                'description': f'Pump {self.name} is working abnormal',
+                'value': self.data['Speed'],
+                'status': 'Active'
+            })
+            if self.count == 10:
+                print('save log to file')
+                alarm_log.save_log_2_file()
+        return super().update_data(data)

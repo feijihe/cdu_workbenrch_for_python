@@ -62,7 +62,7 @@ class PluginManager:
         plugin = self.get_plugin_by_name(plugin_name)
         if plugin is None:
             return False
-        return hasattr(plugin, "write_modbus")
+        return plugin.can_write
 
     # 获取所有组件数据
     def get_all_component_data(self):

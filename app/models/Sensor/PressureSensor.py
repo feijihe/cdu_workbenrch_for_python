@@ -5,7 +5,10 @@ from typing import Dict, Any
 class PressureSensor(Sensor):
     data: Dict
     def __init__(self, name: str, config: Dict):
-        super()
+        self.name = name
+        self.config = config
+        self.data = {}
+        super().__init__(name, config)
 
     def close(self):
         pass
@@ -20,20 +23,16 @@ class PressureSensor(Sensor):
 
     def get_formatted_data(self) -> Dict:
         res = {}
-        oem = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
-        name_split = self.name.split("_")
-        res['@odata.id'] = f'/redfish/v1/Thermal/Pressures/{self.name}'
+        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pressures/{self.name}'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        res["Id"] = f'{self.name}'
-        res["Name"] = f'{name_split[0]} {name_split[-1]}'
-        oem['Reading'] = (self.data["value"] / 1000 - 4) * 0.8
-        oem['ReadingUnit'] = 'PSI'
-        oem['PhysicalContext'] = 'Pressure'
-        oem['Status'] = {
+        res["Id"] = self.name
+        res["Name"] = self.name
+        res['Reading'] = (self.data["value"] / 1000 - 4) * 0.8
+        res['ReadingUnits'] = 'PSI'
+        res['Status'] = {
             "Health": "Ok",
             "State": "Enabled",
         }
-        res["Oem"] = oem
 
         return res

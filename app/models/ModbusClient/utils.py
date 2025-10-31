@@ -73,13 +73,11 @@ def write_handler(client, write_method: str, address: int, values, device_id: in
         # 验证写入参数
         is_valid, error_msg, write_method = validate_write_parameters(address, values, device_id, write_method)
         if not is_valid:
-            print(error_msg)
             return False, error_msg
 
         # 验证客户端
         is_client_valid, client_error = validate_client(client)
         if not is_client_valid:
-            print(client_error)
             is_connected = client._connect()
             if not is_connected:
                 return False, client_error

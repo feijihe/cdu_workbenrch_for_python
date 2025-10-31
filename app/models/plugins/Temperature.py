@@ -23,15 +23,6 @@ class Temperature(Plugin):
         for id, config in self.config['devices'].items():
             self.sensors[id] = TemperatureSensor(id, config)
 
-    def validate_query(self, name):
-        is_valid_pass = self.validate(name)
-        if not is_valid_pass:
-            return False, {
-                    "code": 1,
-                    "message": "Invalid temperature type",
-                }
-        return True, None
-
     def get_sensor_state(self) -> Dict:
         sensor_state = {}
         for sensor in self.sensors.values():

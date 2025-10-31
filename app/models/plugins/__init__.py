@@ -74,6 +74,7 @@ class Plugin(ABC):
     redfish_version: str = 'v1.7.0'
     name: str = ''
     sensors: Dict[str, Sensor] = {}
+    can_write: bool = False
 
     def __init_subclass__(cls):
         # 检查子类是否定义了 'name' 静态属性
@@ -95,11 +96,6 @@ class Plugin(ABC):
 
     def get_data_by_id(self, id: str) -> Dict:
         return self.sensors[id].get_formatted_data()
-
-    @abstractmethod
-    def validate_query(self, name) -> (bool, dict):
-        """校验查询参数是否合法"""
-        pass
 
     # 获取所有传感器状态
     @abstractmethod
@@ -195,54 +191,38 @@ class Plugin(ABC):
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body) -> (bool, Dict):
+    def write_modbus(self, body, id=None) -> tuple[bool, str]:
         config = []
         write_values = []
         result_index_list = []
-        print(body)
-        if isinstance(body, dict):
-            body = [body]
-        
-        for item in body:
-            id = item.get("@odata.id", "").split("/")[-1]
-            oem = item.get("Oem", {})
-            if id == self.name:
-                result_index_list = []
-                for cfg in self.merged_config:
-                    key = cfg['key']
-                    write_value = oem.get(key, None)
-                    if write_value != None:
-                        config.append(cfg)
-                        write_values.append({key: write_value})
-                break
-            elif self.validate_query(id)[0]:
-                result_index_list.append(int(id) - 1)
-                device_config = self.config["devices"][id]
-                for key, value in device_config.items():
-                    if key not in oem:
-                        continue
-                    cfg = {}
-                    cfg['key'] = key
-                    cfg['address'] = value['address']
-                    cfg['write_method'] = self.config['defaults']['param_defaults'][key].get('write_method', None)
-                    cfg['count'] = 1
-                    cfg['slave'] = 1
-                    config.append(cfg)
-                    write_values.append({key: oem[key]})
 
-        if len(config) == 0:
-            # return False, get_redfish_error_result("Invalid body", 1)
-            return False, "Invalid body"
-        
+        if id == None:
+            result_index_list = []
+            for cfg in self.merged_config:
+                key = cfg['key']
+                write_value = body.get(key, None)
+                if write_value != None:
+                    config.append(cfg)
+                    write_values.append({key: write_value})
+        elif self.validate_query(id)[0]:
+            result_index_list.append(int(id) - 1)
+            device_config = self.config["devices"][id]
+            for key, value in device_config.items():
+                if key not in body:
+                    continue
+                cfg = {}
+                cfg['key'] = key
+                cfg['address'] = value['address']
+                cfg['write_method'] = self.config['defaults']['param_defaults'][key].get('write_method', None)
+                cfg['count'] = 1
+                cfg['slave'] = 1
+                config.append(cfg)
+                write_values.append({key: body[key]})
+
         write_success = self.write_modbus_by_config(config, write_values)
 
         if write_success:
-            self.update_data()
-            new_data = self.get_data()
-            result = new_data if len(result_index_list) == 0 else [new_data[index] for index in result_index_list]
-
-            # return True, get_redfish_result({self.name: result}, self.name, self.name)
-            return True, result
+            return True, 'write success'
         return False, "wirte error !"
 
     def write_modbus_by_config(
@@ -281,6 +261,32 @@ class Plugin(ABC):
 
             self.modbus_client = modbus_client_manager.current_client
         return self.modbus_client
+
+    def validate_query(self, name):
+        """校验查询参数是否合法"""
+        is_valid_pass = self.validate(name)
+        if not is_valid_pass:
+            return False, "Invalid name",
+
+        return  True, None
+
+    def validate_body(self, values):
+        """校验请求体是否合法"""
+        if values.get("Power"):
+            if values["Power"] not in ['On', 'Off']:
+                return False, "Invalid Power"
+            values['Status'] = True if values["Power"] == 'On' else False
+            print('values', values)
+        if values.get("DutyCycle"):
+            duty_cycle = values["DutyCycle"]
+            if not isinstance(duty_cycle, int):
+                return False,  "DutyCycle must be an integer",
+            if duty_cycle < 0 or duty_cycle > 100:
+                return False,  "DutyCycle must be between 0 and 100",
+        if 'Power' not in values and 'DutyCycle' not in values:
+            return False, "Invalid body"
+
+        return True, None
 
 sensor_state = {
     'no_work': 0,

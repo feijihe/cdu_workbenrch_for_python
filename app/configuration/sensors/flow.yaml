@@ -6,6 +6,7 @@ defaults:
     value:
       read_method: read_holding_registers
 devices:
-  Flow_Rate:
+  # Flow_Rate:
+  Rate_Flow:
     value:
       address: 3394

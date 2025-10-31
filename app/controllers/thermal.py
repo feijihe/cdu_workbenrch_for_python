@@ -6,7 +6,7 @@ from unittest import result
 from quart import Quart, jsonify, request
 import time
 # from app.utils import get_response_data
-from app.controllers.utils import get_redfish_result, get_redfish_error_result, redfish_version
+from app.controllers.utils import get_redfish_thermal_result, get_redfish_error_result, get_redfish_result
 from app.controllers.ErrorValidator import error_validator
 
 def create_thermal_routes(app: Quart, path: str):
@@ -18,7 +18,7 @@ def create_thermal_routes(app: Quart, path: str):
         data = plugin_manager.get_all_plugin_data()
         # result.update(data)
 
-        return jsonify(get_redfish_result(data, "Thermal", "Thermal")), 200
+        return jsonify(get_redfish_thermal_result(data, "Thermal", "Thermal")), 200
 
     @app.route(f"{path}/<string:name>", methods=["GET"])
     @error_validator.validator()
@@ -27,10 +27,10 @@ def create_thermal_routes(app: Quart, path: str):
             data = plugin_manager.get_all_sensor_data()
             # data = measure_time(plugin_manager.get_all_plugin_data)
             
-            return get_redfish_result(data, "Sensors", "Sensor")
+            return get_redfish_thermal_result(data, "Sensors", "Sensor")
         if name =='Components':
             data = plugin_manager.get_all_component_data()
-            return get_redfish_result(data, "Components", "Component")
+            return get_redfish_thermal_result(data, "Components", "Component")
 
         plugin = plugin_manager.get_plugin_by_name(name)
         if plugin is None:
@@ -39,7 +39,7 @@ def create_thermal_routes(app: Quart, path: str):
         try:
             result = plugin.get_data()
             
-            return jsonify(get_redfish_result({name: result}, name, name)), 200
+            return jsonify(get_redfish_thermal_result({name: result}, name, name)), 200
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -48,7 +48,6 @@ def create_thermal_routes(app: Quart, path: str):
     @app.route(f"{path}/<string:name>/<string:id>", methods=["GET"])
     @error_validator.validator()
     async def get_thermal_by_id(name: str, id: str):
-        print(f'id: {id}, name: {name}')
         plugin = plugin_manager.get_plugin_by_name(name)
         if plugin is None:
             return jsonify(get_redfish_error_result(f"Thermal device {name} with ID {id} not found", 1)), 404
@@ -61,8 +60,10 @@ def create_thermal_routes(app: Quart, path: str):
 
             response = plugin.get_data_by_id(id)
 
-            return jsonify(get_redfish_result(response, name, name)), 200
+            return jsonify(get_redfish_thermal_result(response, name, name)), 200
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             return jsonify(get_redfish_error_result("Modbus操作失败: " + str(e), 1)), 500
     
     @app.route(f"{path}/<string:name>", methods=["PATCH"])
@@ -77,64 +78,49 @@ def create_thermal_routes(app: Quart, path: str):
         if(body is None):
             return jsonify(get_redfish_error_result("values is None", 1)), 400
         
-        values = []
-        id_set = set()
-        if not isinstance(body, list):
-            # 去重，按照后的为准
-            body = [body]
-            for item in body.reverse():
-                oem = item.get('Oem', None)
-                odata_id = item.get('@odata.id', None)
-                if oem is None or odata_id is None:
-                    return jsonify(get_redfish_error_result("Oem or @odata.id is None", 1)), 400
-                if not odata_id in id_set:
-                    id_set.add(odata_id)
-                    values.insert(0, item)
-
         plugin = plugin_manager.get_plugin_by_name(name)
         try:
-            success, result = plugin.write_modbus(values)
+            valid, result = plugin.validate_body(body)
+            if not valid:
+                return jsonify(get_redfish_error_result(result, 1)), 400
+            success, result = plugin.write_modbus(body)
             if not success:
-                return jsonify(result), 500
+                return jsonify(get_redfish_error_result(result, 1)), 500
             
-            return jsonify(result), 200
+            return jsonify(get_redfish_result(1, result)), 200
         except Exception as e:
             return jsonify(get_redfish_error_result("异常错误: " + str(e), 1)), 500
     
-    # @app.route(f"{path}/<string:name>/<string:id>", methods=["PATCH"])
-    # @error_validator.validator()
-    # async def set_thermal_by_id(name: str, id: str):
-    #     if not plugin_manager.check_plugin_can_write(name):
-    #         return jsonify({
-    #             "message": f"Thermal device {name} not found",
-    #             "code": 1
-    #         }), 404
-    #     values = await request.json
-    #     if(values is None):
-    #         return jsonify({"error": 'values is None'}), 400
+    @app.route(f"{path}/<string:name>/<string:id>", methods=["PATCH"])
+    @error_validator.validator()
+    async def set_thermal_by_id(name: str, id: str):
+        if not plugin_manager.check_plugin_can_write(name):
+            return jsonify({
+                "message": f"Thermal device {name} not found",
+                "code": 1
+            }), 404
+        values = await request.json
+        if(values is None):
+            return jsonify({"error": 'values is None'}), 400
 
-    #     plugin = plugin_manager.get_plugin_by_name(name)
-    #     try:
-    #         valid, result = plugin.validate_query(id) # 校验查询参数是否合法
+        plugin = plugin_manager.get_plugin_by_name(name)
+        try:
+            valid, result = plugin.validate_query(id) # 校验查询参数是否合法
+            if not valid:
+                return jsonify(result), 400
+            valid, result = plugin.validate_body(values)
+            if not valid:
+                return jsonify(result), 400
+            success, res = plugin.write_modbus(values, id)
+            if not success:
+                return jsonify(get_redfish_error_result(res, 1)), 500
 
-    #         if not valid:
-    #             return jsonify(result), 400
-
-    #         res = plugin.write_modbus(values, id)
-
-    #         return jsonify({
-    #             "@odata.id": request.path,
-    #             "@odata.type": f"#Thermal.{plugin.redfish_version}.Thermal",
-    #             "@odata.context": f"/redfish/v1/$metadata#Thermal.{plugin.redfish_version}.Thermal",
-    #             "Id": name,
-    #             "Name": name,
-    #             name: res
-    #         }), 200
-    #     except Exception as e:
-    #         return jsonify({
-    #             "message": "Modbus操作失败: " + str(e),
-    #             "code": 1,
-    #         }), 500
+            return jsonify(get_redfish_result(1, res)), 200
+        except Exception as e:
+            return jsonify({
+                "message": "Modbus操作失败: " + str(e),
+                "code": 1,
+            }), 500
 
 def check_name_safe(name) -> bool:
     name_list = ('Fans', 'Pump', 'Temperature', 'Pressure', 'Flow')

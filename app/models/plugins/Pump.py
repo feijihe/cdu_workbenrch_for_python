@@ -10,6 +10,7 @@ class Pump(Plugin):
     name = "Pumps"
     is_sensor = False
     sensors: Dict[str, PumpSensor] = {}
+    can_write = True
 
     def __init__(self):
         super().__init__()
@@ -28,40 +29,8 @@ class Pump(Plugin):
     def validate_query(self, name):
         is_valid_pass = self.validate(name)
         if not is_valid_pass:
-            return False, {
-                    "code": 1,
-                    "message": "Invalid pump ID, must be 1/2/3",
-                }
-
-        return True, None
-    
-    def validate_body(self, values):
-        """校验请求体是否合法"""
-        if values.get("Status"):
-            if values["Status"] not in ['On', 'Off']:
-                return False, {
-                    "code": 1,
-                    "message": "Invalid Status",
-                },
-        if values.get("DutyCycle"):
-            if not isinstance(values["DutyCycle"], int):
-                return False, {
-                    "code": 1,
-                    "message": "Invalid DutyCycle",
-                },
-        if values.get("Speed"):
-            if not isinstance(values["Speed"], int):
-                return False, {
-                    "code": 1,
-                    "message": "Invalid Speed",
-                },
-        if 'Status' not in values and 'DutyCycle' not in values and 'Speed' not in values:
-            return False, {
-                "code": 1,
-                "message": "Invalid body",
-            },
-        
-        return True, None
+            return False, message
+        return self.write_modbus(body, id)
 
     def get_sensor_state(self) -> Dict:
         sensor_state = {}
