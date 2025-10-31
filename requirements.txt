@@ -8,3 +8,9 @@ pyyaml==6.0.2
 pyserial==3.5
 
 pysnmp==7.1.22
+
+apscheduler==3.11.0
+
+tzdata==2025.2
+
+tzlocal==5.3.1

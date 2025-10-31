@@ -8,6 +8,7 @@ class PumpSensor(Sensor):
         super()
         self.name = name
         self.config = config
+        self.count = 0
 
     def close(self):
         from app import modbus_client_manager
@@ -102,18 +103,18 @@ class PumpSensor(Sensor):
 
     def update_data(self, data: Dict):
         self.data = data
-        from app import alarm_log
-        if 'Speed' in self.data and self.state == sensor_state['error']:
-            self.count += 1
-            print(f'Pump {self.name} 产生告警')
-            alarm_log.add_real_time_alarm(options={
-                'type': 'LeakageLiquid',
-                'severity': 'Low',
-                'description': f'Pump {self.name} is working abnormal',
-                'value': self.data['Speed'],
-                'status': 'Active'
-            })
-            if self.count == 10:
-                print('save log to file')
-                alarm_log.save_log_2_file()
-        return super().update_data(data)
+        # from app import alarm_log
+        # if 'Speed' in self.data and self.state == sensor_state['error']:
+        #     self.count += 1
+        #     print(f'Pump {self.name} 产生告警')
+        #     alarm_log.add_real_time_alarm(options={
+        #         'type': 'LeakageLiquid',
+        #         'severity': 'Low',
+        #         'description': f'Pump {self.name} is working abnormal',
+        #         'value': self.data['Speed'],
+        #         'status': 'Active'
+        #     })
+        #     if self.count == 10:
+        #         print('save log to file')
+        #         alarm_log.save_log_2_file()
+        # return super().update_data(data)

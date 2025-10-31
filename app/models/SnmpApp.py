@@ -49,7 +49,7 @@ class SnmpAPP():
         self.mibInstance = {GET: [], GETNEXT: [], SET: []}
         self.mibInstrIdx = {GET: {}, GETNEXT: {}, SET: {}}
 
-    def oid(self, oid_str, methods: list = [GET, GETNEXT]):
+    def oid(self, oid_str, methods: list[str] = [GET, GETNEXT]):
         def decorator(func):
             mib = MIB(oid_str, func)
             for method in methods:
@@ -148,11 +148,12 @@ class SnmpAPP():
         return wholeMsg
 
     def _get_response(self, res, msgVer):
+        pMod = api.PROTOCOL_MODULES[msgVer]
         type_map = {
-            'int': getattr(api.PROTOCOL_MODULES[msgVer], 'Integer' if msgVer == 0 else 'Integer32'),
-            'str': api.PROTOCOL_MODULES[msgVer].OctetString,
-            'float': lambda x: api.PROTOCOL_MODULES[msgVer].OctetString(str(x)),
-            'bool': lambda x: api.PROTOCOL_MODULES[msgVer].Integer(1 if x else 0)
+            'int': pMod.Integer if msgVer == 0 else pMod.Integer32,
+            'str': pMod.OctetString,
+            'float': lambda x: pMod.OctetString(str(x)),
+            'bool': lambda x: pMod.Integer(1 if x else 0)
         }
         data_type = type(res).__name__
         if data_type in type_map:
@@ -162,18 +163,18 @@ class SnmpAPP():
                 type_name, value = res
                 # 使用字典映射而不是直接下标访问模块
                 type_map = {
-                    'Integer32': api.PROTOCOL_MODULES[msgVer].Integer32,
-                    'OctetString': api.PROTOCOL_MODULES[msgVer].OctetString,
-                    'Counter32': api.PROTOCOL_MODULES[msgVer].Counter32,
-                    'Gauge32': api.PROTOCOL_MODULES[msgVer].Gauge32,
-                    'Unsigned32': api.PROTOCOL_MODULES[msgVer].Unsigned32,
-                    'TimeTicks': api.PROTOCOL_MODULES[msgVer].TimeTicks,
+                    'Integer32': pMod.Integer32,
+                    'OctetString': pMod.OctetString,
+                    'Counter32': pMod.Counter32,
+                    'Gauge32': pMod.Gauge32,
+                    'Unsigned32': pMod.Unsigned32,
+                    'TimeTicks': pMod.TimeTicks,
                 }
                 if type_name in type_map:
                     return type_map[type_name](value)
 
         # 其他类型默认转换为OctetString
-        return api.PROTOCOL_MODULES[msgVer].OctetString(str(res))
+        return pMod.OctetString(str(res))
 
     def run(self, host='localhost', port=161, community='public'):
         self.community = community

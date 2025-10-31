@@ -151,12 +151,9 @@ class ControlMode:
         temperature_plugin = plugin_manager.get_plugin_by_name('Temperature')
         current_flow = flow_plugin.data[-1]["value"] # Edit 流量值传感器
         current_temperature = temperature_plugin.data[-1]["value"] # Edit 温度值传感器
-        print('current_flow: ', current_flow, 'current_temperature: ', current_temperature)
         
         pump_duty_cycle = flow_pid.calculate(current_flow)
         fan_duty_cycle = fan_pid.calculate(current_temperature)
-        print('pump_duty_cycle: ', pump_duty_cycle)
-        print('fan_duty_cycle: ', fan_duty_cycle)
         pump_res = pump_plugin.write_modbus({
             "DutyCycle": int(pump_duty_cycle)
         })

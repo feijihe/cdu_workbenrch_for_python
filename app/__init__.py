@@ -2,25 +2,15 @@ from quart import Quart
 import asyncio
 import threading
 from .controllers import create_routes, bind_get_request, bind_set_request
-from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler
-from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSeriaClient, ModbusClientsManager, MBServerApp
+from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler, get_global_config
+from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSerialClient, ModbusClientsManager, MBServerApp, AlarmLog
 from .models.Emiter import emiter
+import yaml
 
+global_config = get_global_config()
 
-MODBUS_TCP_HOST = '192.168.1.150'
-MODBUS_TCP_PORT = 5000
+alarm_log = AlarmLog()
 
-MODBUS_RTU_PORT = 'COM3'
-MODBUS_RTU_BAUDRATE = 115200
-
-MODBUS_CLIENT_TIMEOUT = 4
-
-MB_SERVER_HOST = '0.0.0.0'
-MB_SERVER_PORT = 5020
-
-SNMP_HOST = '0.0.0.0'
-SNMP_PORT = 1163
-SNMP_COMMUNITY = 'public'
 
 modbus_client_manager = ModbusClientsManager() 
 
@@ -89,10 +79,7 @@ def create_quart_app(controller=None):
     async def start_async_tasks():
         # 配置前端路由
         create_routes(app)
-        TCP_client = ModbusTcpClient(host=MODBUS_TCP_HOST, port=MODBUS_TCP_PORT, timeout=MODBUS_CLIENT_TIMEOUT)
-        modbus_client_manager.add_client(TCP_client)
-        RTU_client = ModbusSeriaClient(port=MODBUS_RTU_PORT, baudrate=MODBUS_RTU_BAUDRATE, timeout=MODBUS_CLIENT_TIMEOUT)
-        modbus_client_manager.add_client(RTU_client)
+        init_modbus_clients()
 
         def run_update_plugin_data():
             global _is_update_date
@@ -100,43 +87,12 @@ def create_quart_app(controller=None):
                 plugin_manager.update_plugin_data()
 
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
-        
-        @emiter.on("modbus_connected_change")
-        def connected_change(is_connected: bool):
-            global _is_update_date
-            _is_update_date = is_connected # 当Modbus连接建立时, 启动插件数据更新任务
-            if is_connected:
-                print('Modbus连接已建立, 启动插件数据更新任务')
-            else:
-                print('Modbus连接已断开, 取消插件数据更新任务')
 
-        modbus_client_manager.init_finish()
 
-        from app.models.plugins import Fan, Pump, Pressure, Flow, Temperature
+        register_plugins()
+        run_snmp_app()
+        run_mb_server_app()
 
-        plugin_manager.register_plugin(Fan())
-        plugin_manager.register_plugin(Pump())
-        plugin_manager.register_plugin(Pressure())
-        plugin_manager.register_plugin(Flow())
-        plugin_manager.register_plugin(Temperature())
-        plugin_manager.register_finish() # 插件注册完成
-
-        plugin_manager._update_merge_config()
-
-        snmp_app = create_snmp_app()
-        mb_server_app = create_mb_server_app()
-        def run_snmp_app():
-            snmp_app.run_with_thread(host=SNMP_HOST, port=SNMP_PORT, community=SNMP_COMMUNITY)
-            app.snmp_app = snmp_app
-        def run_mb_server_app():
-            mb_server_app.run(host=MB_SERVER_HOST, port=MB_SERVER_PORT)
-            app.mb_server_app = mb_server_app
-        # 创建并启动SNMP应用线程
-        snmp_thread = threading.Thread(target=run_snmp_app, daemon=True, name='SNMP-App')
-        snmp_thread.start()
-        # 创建并启动Modbus服务器应用线程
-        mb_server_thread = threading.Thread(target=run_mb_server_app, daemon=True, name='MB-Server-App')
-        mb_server_thread.start()
         # 初始化控制模式
         # app.control_mode = ControlMode(app, {"mode": 0, "interval": 5}) # 创建控制模式实例并注册到app
         
@@ -156,7 +112,9 @@ def create_quart_app(controller=None):
         if hasattr(app, 'snmp_app'):
             app.snmp_app.stop()
 
-    return app
+    http_config = global_config['http']
+    app.run(host=http_config['host'], port=http_config['port'], debug=False)
+    # return app
 
 def create_snmp_app():
     snmp_app = SnmpAPP()
@@ -177,6 +135,21 @@ def create_snmp_app():
 
     return snmp_app
 
+def run_snmp_app():
+    snmp_app = create_snmp_app()
+    snmp_config = global_config['snmp']
+    if not snmp_config['enable']:
+        return
+
+    snmp_params = snmp_config['params']
+    
+    def run_snmp_app():
+        snmp_app.run_with_thread(host=snmp_params['host'], port=snmp_params['port'], community=snmp_params['community'])
+    # 创建并启动SNMP应用线程
+    snmp_thread = threading.Thread(target=run_snmp_app, daemon=True, name='SNMP-App')
+    snmp_thread.start()
+    
+
 def create_mb_server_app():
     mb_server_app = MBServerApp(
         address_length=4096,
@@ -192,5 +165,55 @@ def create_mb_server_app():
     def on_read(event_name, address, result):
         print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
 
+    @mb_server_app.add_event_listener('write')
+    def on_write(event_name, address, value):
+        print(f"写入事件: {event_name}, 地址: {address}, 值: {value}")
+
 
     return mb_server_app
+
+def run_mb_server_app():
+    mb_server_app = create_mb_server_app()
+    serial_params = global_config['modbus_server']['serial']['params']
+
+    def run_mb_server_app():
+        mb_server_app.run_serial_server(port=serial_params['port'], baudrate=serial_params['baudrate'])
+        # mb_server_app.run_tcp_server(host=mb_server_config['tcp']['host'], port=mb_server_config['tcp']['port'])
+
+    # 创建并启动Modbus服务器应用线程
+    mb_server_thread = threading.Thread(target=run_mb_server_app, daemon=True, name='MB-Server-App')
+    mb_server_thread.start()
+
+def register_plugins():
+    from app.models.plugins import Fan, Pump, Pressure, Flow, Temperature
+
+    plugin_manager.register_plugin(Fan())
+    plugin_manager.register_plugin(Pump())
+    plugin_manager.register_plugin(Pressure())
+    plugin_manager.register_plugin(Flow())
+    plugin_manager.register_plugin(Temperature())
+    plugin_manager.register_finish() # 插件注册完成
+
+def init_modbus_clients():
+    modbus_client_config = global_config['modbus_client']
+    tcp_config = modbus_client_config['tcp']
+    serial_config = modbus_client_config['serial']
+    if not tcp_config['enable'] and not serial_config['enable']:
+        return
+    
+    TCP_client = ModbusTcpClient(host=tcp_config['params']['host'], port=tcp_config['params']['port'], timeout=tcp_config['params']['timeout'])
+    modbus_client_manager.add_client(TCP_client)
+    RTU_client = ModbusSerialClient(port=serial_config['params']['port'], baudrate=serial_config['params']['baudrate'], timeout=serial_config['params']['timeout'])
+    modbus_client_manager.add_client(RTU_client)
+    
+
+    @emiter.on("modbus_connected_change")
+    def connected_change(is_connected: bool):
+        global _is_update_date
+        _is_update_date = is_connected # 当Modbus连接建立时, 启动插件数据更新任务
+        if is_connected:
+            print('Modbus连接已建立, 启动插件数据更新任务')
+        else:
+            print('Modbus连接已断开, 取消插件数据更新任务')
+
+    modbus_client_manager.init_finish()

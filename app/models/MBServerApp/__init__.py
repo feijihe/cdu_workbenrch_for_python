@@ -1,4 +1,4 @@
-from pymodbus.server import StartTcpServer
+from pymodbus.server import StartTcpServer, StartSerialServer
 from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext
 from pymodbus.pdu.device import ModbusDeviceIdentification
 # from pymodbus.datastore.store import BaseModbusDataBlock
@@ -44,7 +44,7 @@ class MBServerApp:
                 return block
         raise ValueError(f"未知数据类型: {data_type}")
 
-    def run(self, host: str, port: int):
+    def run_tcp_server(self, host: str, port: int):
         """启动Modbus服务器应用"""
 
         try:
@@ -59,14 +59,42 @@ class MBServerApp:
                 identity=self.identity,
                 address=(host, port)
             )
-            
+
         except Exception as e:
             print(f"Modbus服务器应用启动失败: {e}")
             raise
         except KeyboardInterrupt:
             print("\n关闭Modbus TCP服务器...")
             print("服务器已关闭")
+    
+    def run_serial_server(self, port: str, baudrate: int = 9600, timeout: float = 1.0):
+        """启动Modbus串口服务器应用"""
 
+        try:
+            # 执行所有注册的before_serving函数
+            for func in self.before_serving_funcs:
+                run_async_scheduler(func)
+
+            # 启动服务器
+            print(f"{get_formatted_datetime()} Running Modbus Serial Server on {port} (CTRL + C to quit)")
+            StartSerialServer(
+                context=self.store,
+                identity=self.identity,
+                port=port,
+                baudrate=baudrate,
+                timeout=timeout,
+                data_bits=8,
+                parity='N',
+                stop_bits=1,
+            )
+
+        except Exception as e:
+            print(f"Modbus串口服务器应用启动失败: {e}")
+            raise
+        except KeyboardInterrupt:
+            print("\n关闭Modbus串口服务器...")
+            print("服务器已关闭")
+    
     def add_event_listener(self, event_type: str):
         """添加事件监听器装饰器
         
