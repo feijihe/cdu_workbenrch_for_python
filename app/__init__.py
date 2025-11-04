@@ -2,28 +2,26 @@ from quart import Quart
 import asyncio
 import threading
 from .controllers import create_routes, bind_get_request, bind_set_request
-from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler, get_global_config
-from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSerialClient, ModbusClientsManager, MBServerApp, AlarmLog
+from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler, get_global_config, set_timeout
+from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSerialClient, ModbusClientsManager, MBServerApp, AlarmLog, SerialPortMonitor
 from .models.Emiter import emiter
 import yaml
+from typing import Dict, List
 
 global_config = get_global_config()
 
 alarm_log = AlarmLog()
 
-
 modbus_client_manager = ModbusClientsManager() 
 
 plugin_manager = PluginManager()
 
-setting_object = FileStore("app/configuration/config.json", "app/configuration/default.json")
+setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
 setting_config = setting_object.config
 
 fan_pid = get_pid_object(setting_object.config["PIDControl"]["Fan"], "Fan", setting_object.config["TargetConfig"]["TargetTemperature"])
 flow_pid = get_pid_object(setting_object.config["PIDControl"]["Flow"], "Flow", setting_object.config["TargetConfig"]["TargetFlow"])
 pressure_pid = get_pid_object(setting_object.config["PIDControl"]["Pressure"], "Pressure", setting_object.config["TargetConfig"]["TargetPressureDiff"])
-
-_is_update_date = False # 是否更新插件数据
 
 # 监听配置文件变化, 变化后更新pid
 @setting_object.change()
@@ -52,6 +50,29 @@ def setting_change(config):
         "Dt": unit_convert(pressure_pid_config['Dt'], pressure_pid_config['Unit']),
         "taget_value": config["TargetConfig"]["TargetPressureDiff"],
     })
+
+
+@emiter.on('plugin_control')
+def plugin_control(name: str, values: Dict, id: str = None):
+    plugin = plugin_manager.get_plugin_by_name(name)
+    if not plugin:
+        return
+    try:
+        if not id == None:
+            valid, result = plugin.validate_query(id) # 校验查询参数是否合法
+            if not valid:
+                return result
+        valid, result = plugin.validate_body(values)
+        if not valid:
+            return result
+        success, res = plugin.write_modbus(values, id)
+        if not success:
+            return res
+        return True
+    except Exception as e:
+        return "异常错误: " + str(e)
+
+_is_update_date = False # 是否更新插件数据
 
 def create_quart_app(controller=None):
     app = Quart(__name__)
@@ -88,13 +109,22 @@ def create_quart_app(controller=None):
 
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
 
-
         register_plugins()
         run_snmp_app()
         run_mb_server_app()
 
+        pid_controllers = {
+            'fan_pid': fan_pid,
+            'flow_pid': flow_pid,
+            'pressure_pid': pressure_pid
+        }
         # 初始化控制模式
-        # app.control_mode = ControlMode(app, {"mode": 0, "interval": 5}) # 创建控制模式实例并注册到app
+        app.control_mode = ControlMode(
+            app, 
+            plugin_manager=plugin_manager, 
+            pid_controllers=pid_controllers, 
+            option={"mode": 0, "interval": 5}
+        ) # 创建控制模式实例并注册到app
         
     # 使用after_serving钩子在应用停止时清理资源
     @app.after_serving
@@ -148,7 +178,6 @@ def run_snmp_app():
     # 创建并启动SNMP应用线程
     snmp_thread = threading.Thread(target=run_snmp_app, daemon=True, name='SNMP-App')
     snmp_thread.start()
-    
 
 def create_mb_server_app():
     mb_server_app = MBServerApp(
@@ -167,7 +196,8 @@ def create_mb_server_app():
 
     @mb_server_app.add_event_listener('write')
     def on_write(event_name, address, value):
-        print(f"写入事件: {event_name}, 地址: {address}, 值: {value}")
+        # print(f"写入事件: {event_name}, 地址: {address}, 值: {value}")
+        pass
 
 
     return mb_server_app
