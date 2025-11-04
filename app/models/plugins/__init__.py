@@ -91,11 +91,17 @@ class Plugin(ABC):
         self.modbus_client = None
         self._get_client()
 
-    def get_data(self) -> Dict:
-        return [sensor.get_formatted_data() for sensor in self.sensors.values()]
+    def get_redfish_data(self) -> Dict:
+        return [sensor.get_redfish_data() for sensor in self.sensors.values()]
 
-    def get_data_by_id(self, id: str) -> Dict:
-        return self.sensors[id].get_formatted_data()
+    def get_redfish_data_by_id(self, id: str) -> Dict:
+        return self.sensors[id].get_redfish_data()
+
+    def get_cdu_data(self) -> Dict:
+        return [sensor.get_cdu_data() for sensor in self.sensors.values()]
+    
+    def get_cdu_data_by_id(self, id: str) -> Dict:
+        return self.sensors[id].get_cdu_data()
 
     # 获取所有传感器状态
     @abstractmethod
@@ -237,7 +243,6 @@ class Plugin(ABC):
                 return []
             for i,cfg in enumerate(config_list):
                 value = values[i][cfg["key"]]
-                print('value', value)
                 write_method = cfg["write_method"]
                 if cfg["count"] > 1:
                     value = [value for i in range(cfg["count"])]
@@ -272,11 +277,12 @@ class Plugin(ABC):
 
     def validate_body(self, values):
         """校验请求体是否合法"""
-        if values.get("Power"):
-            if values["Power"] not in ['On', 'Off']:
-                return False, "Invalid Power"
-            values['Status'] = True if values["Power"] == 'On' else False
-            print('values', values)
+        if values.get("Power") or values.get("Status"):
+            power_value = values.get("Power", values.get("Status"))
+            if power_value not in ['On', 'Off']:
+                return False, "Invalid Power/Status value"
+            values['Status'] = True if power_value == 'On' else False
+
         if values.get("DutyCycle"):
             duty_cycle = values["DutyCycle"]
             if not isinstance(duty_cycle, int):

@@ -20,8 +20,22 @@ class TemperatureSensor(Sensor):
     def state(self) -> int:
         return self.state
 
+    def get_cdu_data(self) -> dict:
+        res = {}
+        res.update(self.data)
+        name_split = self.name.split("_")
+        res['value'] = (res['value'] / 1000 - 4) * 0.85
+        res["name"] = name_split[-1]
+        res["label"] = name_split[0]
+        res['value'] = (res['value'] / 1000 - 4) * 0.85
+        res["unit"] = "℃"
+        res["type"] = "temperature"
+
+        return res
+
+
     # 格式化数据
-    def get_formatted_data(self) -> Dict:
+    def get_redfish_data(self) -> Dict:
         res = {}
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Temperatures/{self.name}'
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'

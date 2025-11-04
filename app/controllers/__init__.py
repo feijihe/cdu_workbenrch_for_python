@@ -1,8 +1,9 @@
 from quart import Quart, send_from_directory, jsonify, Response, request
 # from app.controllers.fan import create_fan_routes
-from app.controllers.thermal import create_thermal_routes
+from app.controllers.redfish.thermal import create_thermal_routes
 from app.controllers.configuration import configuration_bp
 from app.controllers.control_mode import control_mode_bp
+from app.controllers.cdu import create_components_routes
 from app.models import SnmpAPP
 
 def create_routes(app: Quart):
@@ -13,6 +14,8 @@ def create_routes(app: Quart):
     # 先注册蓝图，确保API路由优先匹配
     app.register_blueprint(configuration_bp)
     app.register_blueprint(control_mode_bp)
+    # app.register_blueprint(cdu_bp, url_prefix='/cdu')
+    create_components_routes(app, '/cdu')
     create_thermal_routes(app, '/redfish/v1/Chassis/1/Thermal')
 
     # @app.route('/redfish/v1/SessionService/Sessions', methods=['POST'])

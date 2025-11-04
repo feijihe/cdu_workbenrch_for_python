@@ -26,7 +26,12 @@ class Sensor(ABC):
         self.data = data
 
     @abstractmethod
-    def get_formatted_data(self) -> dict:
+    def get_redfish_data(self) -> dict:
+        """格式化传感器数据"""
+        pass
+
+    @abstractmethod
+    def get_cdu_data(self) -> dict:
         """格式化传感器数据"""
         pass
 

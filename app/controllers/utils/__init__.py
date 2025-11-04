@@ -40,3 +40,9 @@ def get_redfish_thermal_result(data, id, name):
     result.update(data)
     return result
 
+def get_response_data(result):
+    return {
+        "code": 0,
+        "data": result,
+        "message": ""
+    }

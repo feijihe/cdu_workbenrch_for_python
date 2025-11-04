@@ -1,7 +1,5 @@
 from typing import Any
 
-
-from turtle import update
 from unittest import result
 from quart import Quart, jsonify, request
 import time
@@ -16,7 +14,6 @@ def create_thermal_routes(app: Quart, path: str):
     @error_validator.validator()
     async def get_thermal():
         data = plugin_manager.get_all_plugin_data()
-        # result.update(data)
 
         return jsonify(get_redfish_thermal_result(data, "Thermal", "Thermal")), 200
 
@@ -37,7 +34,7 @@ def create_thermal_routes(app: Quart, path: str):
             return jsonify(get_redfish_error_result(f"Thermal device {name} not found", 1)), 404
 
         try:
-            result = plugin.get_data()
+            result = plugin.get_redfish_data()
             
             return jsonify(get_redfish_thermal_result({name: result}, name, name)), 200
         except Exception as e:
@@ -58,7 +55,7 @@ def create_thermal_routes(app: Quart, path: str):
             if not valid:
                 return jsonify(result), 400
 
-            response = plugin.get_data_by_id(id)
+            response = plugin.get_redfish_data_by_id(id)
 
             return jsonify(get_redfish_thermal_result(response, name, name)), 200
         except Exception as e:

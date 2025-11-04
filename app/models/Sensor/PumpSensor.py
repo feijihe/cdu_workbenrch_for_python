@@ -47,8 +47,18 @@ class PumpSensor(Sensor):
             return sensor_state['error']
         else:
             return sensor_state['work']
+    
+    def get_cdu_data(self) -> dict:
+        res = {}
+        res.update(self.data)
+        res['state'] = 1
+        res['Status'] = 1 if res['Status'] else 0
+        res["Id"] = f'{self.name}'
+        res["Name"] = f'Pump {self.name}'
+        return res
 
-    def get_formatted_data(self) -> Dict:
+
+    def get_redfish_data(self) -> Dict:
         res = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}'
