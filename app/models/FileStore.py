@@ -1,10 +1,11 @@
 import json
+import yaml
 import os
 
 EVENT_NAME = 'change'
 
 class FileStore:
-    def __init__(self, config_path: str, default_path: str):
+    def __init__(self, config_path: str, default_path: str = ''):
         self.config_path = config_path
         self.default_path = default_path
         self.config_change_callback = {}
@@ -17,8 +18,8 @@ class FileStore:
             self.config = self.load_config()
     
     def load_config(self):
-        with open(self.config_path, "r") as f:
-            config = json.load(f) 
+        config = self._read_file(self.config_path)
+
         return config
     
     def save_config(self) -> bool:
@@ -39,8 +40,17 @@ class FileStore:
         return decorator
 
     def get_default_config(self):
+        if self.default_path == '':
+            return None
         if os.path.exists(self.default_path):
-            with open(self.default_path, "r") as f:
-                config = json.load(f)
+            config = self._read_file(self.default_path)
             return config
         return {}
+
+    def _read_file(self, path: str):
+        with open(path, "r") as f:
+            if path.endswith('.json'):
+                config = json.load(f)
+            elif path.endswith('.yaml'):
+                config = yaml.safe_load(f) or {}
+        return config
