@@ -183,6 +183,13 @@ def run_mb_server_app():
     # 创建并启动Modbus服务器应用线程
     mb_server_thread = threading.Thread(target=run_mb_server_app, daemon=True, name='MB-Server-App')
     mb_server_thread.start()
+    
+    @emiter.on('mb_server_set_values')
+    def on_set_values(data_type, address, values):
+        # print(f"写入事件: {data_type}, 地址: {address}, 值: {values}")
+        if isinstance(values, int):
+            values = [values]
+        mb_server_app.set_values(data_type, address, values)
 
 def register_plugins():
     from app.models.plugins import Fan, Pump, Pressure, Flow, Temperature
