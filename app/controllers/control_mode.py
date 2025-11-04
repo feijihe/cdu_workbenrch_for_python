@@ -10,7 +10,7 @@ def get_control_mode():
     return jsonify({"mode": current_mode}), 200
 
 
-@control_mode_bp.route('/control-mode', methods=["PATCH"])
+@control_mode_bp.route('/control-mode', methods=["POST"])
 async def set_control_mode():
     """设置当前控制模式"""
     data = await request.get_json()  # 从请求体中获取JSON数据
@@ -19,7 +19,7 @@ async def set_control_mode():
         return jsonify({"error": "Missing mode field"}), 400  # 如果mode字段不存在，返回错误响应
 
     # logger.info(f"set_control_mode: {mode}")
-    result = current_app.control_mode.set_current_mode(mode) 
+    result = current_app.control_mode.set_current_mode(mode)
 
     return jsonify({
         "code": 0 if result else 1,
