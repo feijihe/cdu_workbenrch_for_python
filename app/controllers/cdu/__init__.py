@@ -3,7 +3,6 @@ import time
 from app.controllers.utils import get_response_data
 
 def create_components_routes(app: Quart, path: str):
-    print('path: ', path)
     from app import plugin_manager
 
     @app.route(f"{path}/components/<string:name>", methods=["GET"])
