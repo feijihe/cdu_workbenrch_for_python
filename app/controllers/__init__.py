@@ -12,8 +12,8 @@ def create_routes(app: Quart):
     static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../static_resources')
 
     # 先注册蓝图，确保API路由优先匹配
-    app.register_blueprint(configuration_bp)
-    app.register_blueprint(control_mode_bp)
+    app.register_blueprint(configuration_bp, url_prefix='/cdu')
+    app.register_blueprint(control_mode_bp, url_prefix='/cdu')
     # app.register_blueprint(cdu_bp, url_prefix='/cdu')
     create_components_routes(app, '/cdu')
     create_thermal_routes(app, '/redfish/v1/Chassis/1/Thermal')
