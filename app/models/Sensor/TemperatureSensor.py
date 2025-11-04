@@ -1,9 +1,11 @@
 from . import Sensor
 from typing import Dict, Any
+from app.models.Emiter import emiter
 
 
 class TemperatureSensor(Sensor):
     data: Dict = {}
+    index: int = 400
     def __init__(self, name: str, config: Dict):
         self.name = name
         self.config = config
@@ -15,6 +17,10 @@ class TemperatureSensor(Sensor):
     
     def open(self):
         pass
+
+    def update_data(self, data):
+        self.data = data
+        # emiter.emit('mb_server_set_values', 'holding_registers', )
 
     @property
     def state(self) -> int:

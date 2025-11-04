@@ -3,7 +3,8 @@ from typing import Dict, Any
 
 
 class PressureSensor(Sensor):
-    data: Dict
+    data: Dict = {}
+    index: int = 600
     def __init__(self, name: str, config: Dict):
         self.name = name
         self.config = config

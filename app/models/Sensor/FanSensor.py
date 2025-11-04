@@ -5,6 +5,7 @@ from typing import Dict, Any
 class FanSensor(Sensor):
     state = 'working'
     data: Dict = {}
+    index: int = 200
     def __init__(self, name: str, config: Dict):
         super()
         self.name = name
@@ -101,4 +102,3 @@ class FanSensor(Sensor):
         res["Name"] = f'Fan {self.name}'
 
         return res
-

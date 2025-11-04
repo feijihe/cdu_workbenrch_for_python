@@ -3,6 +3,7 @@ from pymodbus.client import ModbusTcpClient
 from typing import Any, Dict, Optional, Type, List
 from .utils import get_is_consecutive, merge_modbus_data
 from ..Sensor import Sensor
+from app.models.Emiter import emiter
 
 # 延迟导入容器，用于解决循环引用问题
 class LazyPluginImporter:
@@ -138,11 +139,16 @@ class Plugin(ABC):
                 item[key] = read_result.get(config['address'], None)
             data.append(item)
         self.update_data(data)
-        # self.data = data
 
     def update_data(self, data):
+        i = 0
         for item in data:
             sensor = self.sensors[item['Id']]
+            for key, value in item.items():
+                if key == 'Id':
+                    continue
+                emiter.emit('mb_server_set_values', 'holding_registers', sensor.index + i, value)
+                i += 1
             sensor.update_data(item)
         # self.data = self.read_modbus_by_config(self.merged_config)
 

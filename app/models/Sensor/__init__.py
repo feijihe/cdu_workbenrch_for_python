@@ -7,6 +7,7 @@ class Sensor(ABC):
     state: str
     data: Dict
     redfish_version: str = 'v1_7_0'
+    index: int = 0
 
     def __init__(self, name: str, config: Dict):
         self.name = name

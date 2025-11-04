@@ -53,7 +53,7 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
             self.app.trigger_event('read', self.name, address, result)
             self.app.trigger_event('read_specific', self.name, address, result)
                 
-        return result   
+        return result
     
     def setValues(self, address: int, values: List[int]) -> Union[None, ExcCodes]:
         """写入值时触发监听"""

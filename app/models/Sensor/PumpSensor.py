@@ -4,6 +4,7 @@ from typing import Dict
 class PumpSensor(Sensor):
     name: str = ''
     data: Dict = {}
+    index: int = 300
     def __init__(self, name: str, config: Dict):
         super()
         self.name = name
