@@ -1,4 +1,5 @@
 from typing import Dict, List, Callable
+from unittest import result
 
 
 
@@ -7,11 +8,15 @@ class Emiter:
         self.name = name
         self._events: Dict[str, List[Callable]] = {}
     
-    def emit(self, event: str, data: Dict):
+    def emit(self, event: str, *args, **kwargs):
         """发送事件"""
         callbacks = self._events.get(event, [])
+        result = []
         for callback in callbacks:
-            callback(data)
+            res = callback(*args, **kwargs)
+            if res is not None:
+                result.append(res)
+        return result
     
     def on(self, event: str):
         """注册事件回调"""
