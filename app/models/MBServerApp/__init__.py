@@ -1,4 +1,5 @@
 from pymodbus.server import StartTcpServer, StartSerialServer
+import serial
 from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext
 from pymodbus.pdu.device import ModbusDeviceIdentification
 # from pymodbus.datastore.store import BaseModbusDataBlock
@@ -83,9 +84,13 @@ class MBServerApp:
                 port=port,
                 baudrate=baudrate,
                 timeout=timeout,
-                data_bits=8,
-                parity='N',
-                stop_bits=1,
+                framer="rtu",
+                bytesize=serial.EIGHTBITS,
+                parity=serial.PARITY_NONE,
+                stopbits=serial.STOPBITS_ONE,
+                xonxoff=False,
+                rtscts=False,
+                dsrdtr=False,
             )
 
         except Exception as e:
