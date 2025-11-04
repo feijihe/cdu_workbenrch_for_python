@@ -24,12 +24,13 @@ class PluginManager:
 
     # 注册插件
     def register_plugin(self, plugin: Plugin):
-        self.plugin_dict[plugin.name] = plugin
+        self.plugin_dict[plugin.name.lower()] = plugin
         config = plugin.config
         self._update_config(config)
 
     # 获取插件
     def get_plugin_by_name(self, name: str) -> Plugin | None:
+        name = name.lower()
         return self.plugin_dict.get(name, None)
 
     # 更新插件数据
@@ -45,7 +46,7 @@ class PluginManager:
     def get_all_plugin_data(self) -> Dict[str, Dict]:
         data = {}
         for name, plugin in self.plugin_dict.items():
-            data[name] = plugin.get_data()
+            data[name] = plugin.get_cdu_data()
         return data
     
     # 获取所有传感器数据
@@ -53,7 +54,7 @@ class PluginManager:
         data = []
         for plugin in self.plugin_dict.values():
             if plugin.is_sensor:
-                _data = plugin.get_data()
+                _data = plugin.get_cdu_data()
                 data.extend(_data)
         return data
 
