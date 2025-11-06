@@ -171,10 +171,8 @@ def run_snmp_app():
     if not snmp_config['enable']:
         return
 
-    snmp_params = snmp_config['params']
-    
     def run_snmp_app():
-        snmp_app.run_with_thread(host=snmp_params['host'], port=snmp_params['port'], community=snmp_params['community'])
+        snmp_app.run_with_thread(host=snmp_config['host'], port=snmp_config['port'], community=snmp_config['community'])
     # 创建并启动SNMP应用线程
     snmp_thread = threading.Thread(target=run_snmp_app, daemon=True, name='SNMP-App')
     snmp_thread.start()
@@ -203,15 +201,51 @@ def create_mb_server_app():
     return mb_server_app
 
 def run_mb_server_app():
+    global _global_mb_server_app
     mb_server_app = create_mb_server_app()
-    serial_params = global_config['modbus_server']['serial']['params']
+    _global_mb_server_app = mb_server_app  # 保存全局引用以便清理时停止
+    
+    # 获取配置
+    mb_server_config = global_config.get('modbus_server', {})
+    
 
-    def run_mb_server_app():
-        mb_server_app.run_serial_server(port=serial_params['port'], baudrate=serial_params['baudrate'])
-        # mb_server_app.run_tcp_server(host=mb_server_config['tcp']['host'], port=mb_server_config['tcp']['port'])
+    tcp_config = mb_server_config.get('tcp', {})
+    serial_config = mb_server_config.get('serial', {})
+    print('serial_config = ', serial_config)
+    
+    # 处理串口端口自动检测
+    serial_port = serial_config.get('port', 'auto')
+    if serial_port == 'auto':
+        try:
+            ports = SerialPortMonitor.get_ports_info()
+            if ports:
+                serial_config['port'] = ports[0]
+                print(f"自动检测到串口: {serial_config.get('port', 'auto')}")
+            else:
+                print("警告: 未找到可用的串口设备")
+                serial_config['port'] = None  # 设为None表示不启动串口服务器
+        except Exception as e:
+            print(f"串口自动检测失败: {e}")
+            serial_config['port'] = None
+    else:
+        is_connected = SerialPortMonitor.is_port_connected(serial_port)
 
-    # 创建并启动Modbus服务器应用线程
-    mb_server_thread = threading.Thread(target=run_mb_server_app, daemon=True, name='MB-Server-App')
+        if not is_connected:
+            print(f"警告: 串口 {serial_port} 未连接")
+            serial_config['port'] = None  # 设为None表示不启动串口服务器
+    
+    def run_dual_servers():
+        # 使用新方法在同一线程中运行TCP和Serial服务器
+        # print(f"准备启动服务器: TCP={tcp_config}, Serial={serial_config}")
+        # if tcp_config['enable'] and serial_config['enable']:
+        #     mb_server_app.run_servers_together(tcp_config, serial_config)
+        if tcp_config['enable']:
+            mb_server_app.run_tcp_server(host=tcp_config['host'], port=tcp_config['port'])
+        elif serial_config['enable']:
+            mb_server_app.run_serial_server(port=serial_config['port'], baudrate=serial_config['baudrate'], timeout=serial_config['timeout'])
+    
+    # 创建并启动Modbus双服务器应用线程
+    mb_server_thread = threading.Thread(target=run_dual_servers, daemon=True, name='MB-Dual-Servers')
     mb_server_thread.start()
     
     @emiter.on('mb_server_set_values')
@@ -237,12 +271,14 @@ def init_modbus_clients():
     serial_config = modbus_client_config['serial']
     if not tcp_config['enable'] and not serial_config['enable']:
         return
-    
-    TCP_client = ModbusTcpClient(host=tcp_config['params']['host'], port=tcp_config['params']['port'], timeout=tcp_config['params']['timeout'])
-    modbus_client_manager.add_client(TCP_client)
-    RTU_client = ModbusSerialClient(port=serial_config['params']['port'], baudrate=serial_config['params']['baudrate'], timeout=serial_config['params']['timeout'])
-    modbus_client_manager.add_client(RTU_client)
-    
+    # 初始化TCP客户端
+    if tcp_config['enable']:
+        TCP_client = ModbusTcpClient(host=tcp_config['host'], port=tcp_config['port'], timeout=tcp_config['timeout'])
+        modbus_client_manager.add_client(TCP_client)
+    # 初始化RTU客户端
+    if serial_config['enable']:
+        RTU_client = ModbusSerialClient(port=serial_config['port'], baudrate=serial_config['baudrate'], timeout=serial_config['timeout'])
+        modbus_client_manager.add_client(RTU_client)
 
     @emiter.on("modbus_connected_change")
     def connected_change(is_connected: bool):

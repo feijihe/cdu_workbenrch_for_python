@@ -16,7 +16,8 @@ class SerialPortMonitor:
         self.previous_ports = set()
         self.callback = callback
     
-    def get_ports_info(self) -> List[Dict]:
+    @staticmethod
+    def get_ports_info() -> List[Dict]:
         """
         获取当前所有可用串口的详细信息
         
@@ -40,7 +41,8 @@ class SerialPortMonitor:
             ports_info.append(port_dict)
         return ports_info
     
-    def is_port_connected(self, port_name: str) -> bool:
+    @staticmethod
+    def is_port_connected(port_name: str) -> bool:
         """
         检查特定串口是否已连接
         

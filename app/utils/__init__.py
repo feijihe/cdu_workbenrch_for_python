@@ -213,46 +213,36 @@ def get_global_config():
         'modbus_client': {
             'tcp': {
                 'enable': True,
-                'params': {
-                    'host': '127.0.0.1',
-                    'port': 502,
-                    'timeout': 2
-                }
+                'host': '127.0.0.1',
+                'port': 502,
+                'timeout': 2
             },
             'serial': {
                 'enable': True,
-                'params': {
-                    'port': 'COM1',
-                    'baudrate': 9600,
-                    'timeout': 2
-                }
+                'port': 'COM1',
+                'baudrate': 9600,
+                'timeout': 2
             }
         },
         'snmp': {
-            'enable': True,
-            'params': {
-                'host': '0.0.0.0',
-                'port': 161,
-                'community': 'public',
-                'version': '2c'
-            }
+            'enable': False,
+            'host': '0.0.0.0',
+            'port': 161,
+            'community': 'public',
+            'version': '2c'
         },
         'modbus_server': {
             'tcp': {
-                'enable': True,
-                'params': {
-                    'host': '0.0.0.0',
-                    'port': 502,
-                    'timeout': 2
-                }
+                'enable': False,
+                'host': '0.0.0.0',
+                'port': 502,
+                'timeout': 2
             },
             'serial': {
-                'enable': True,
-                'params': {
-                    'port': 'COM1',
-                    'baudrate': 9600,
-                    'timeout': 2
-                }
+                'enable': False,
+                'port': 'auto',
+                'baudrate': 9600,
+                'timeout': 2
             }
         }
     }
