@@ -1,18 +1,20 @@
 from abc import ABC, abstractmethod
 from typing import Dict, Any
+from app.utils.evaluate_expression import evaluate_expression
 
 class Sensor(ABC):
     name: str
     config: Dict
+    default_config: Dict
     state: str
     data: Dict
     redfish_version: str = 'v1_7_0'
     index: int = 0
 
-    def __init__(self, name: str, config: Dict):
+    def __init__(self, name: str, config: Dict, default_config: Dict):
         self.name = name
         self.config = config
-        pass
+        self.default_config = default_config
 
     @abstractmethod
     def close(self):
@@ -43,6 +45,28 @@ class Sensor(ABC):
             int: 0 1 3 4
         """
         pass
+
+    def _format_data(self, key: str):
+        """格式化数据"""
+        value = self.data.get(key, 0)
+        params_config = self.default_config.get('param_defaults', None)
+        if params_config is None:
+            return value
+        param_config = params_config.get(key, None)
+        if param_config is None:
+            return value
+        formula: str = param_config.get('formula', None)
+        if formula is None:
+            return value
+        
+        expression = formula.replace(f'${key}', str(value))
+        try:
+            return evaluate_expression(expression)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            print(f'evaluate_expression error: {e}')
+            return value
 
 sensor_state = {
     'no_work': 0,

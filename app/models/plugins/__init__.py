@@ -4,6 +4,8 @@ from typing import Any, Dict, Optional, Type, List
 from .utils import get_is_consecutive, merge_modbus_data
 from ..Sensor import Sensor
 from app.models.Emiter import emiter
+import re
+from app.utils.evaluate_expression import evaluate_expression
 
 # 延迟导入容器，用于解决循环引用问题
 class LazyPluginImporter:
@@ -75,7 +77,10 @@ class Plugin(ABC):
     redfish_version: str = 'v1.7.0'
     name: str = ''
     sensors: Dict[str, Sensor] = {}
+    computed_sensors: Dict[str, str] = {}
     can_write: bool = False
+    data = []
+    SensorClass = Sensor
 
     def __init_subclass__(cls):
         # 检查子类是否定义了 'name' 静态属性
@@ -109,21 +114,11 @@ class Plugin(ABC):
     def get_sensor_state(self) -> Dict:
         pass
 
-    # # 计算传感器状态
-    # @abstractmethod
-    # def calculate_state(self, data: Dict) -> int:
-    #     pass
-
-    # @abstractmethod
-    # def update_data(self, data):
-    #     pass
-
-    @abstractmethod
     def init_sensors(self):
         """初始化传感器"""
-        pass
-        # for id, config in self.config['devices'].items():
-        #     self.sensors[id] = Sensor(id, config)
+        default_config = self.config['defaults']
+        for id, config in self.config['devices'].items():
+            self.sensors[id] = self.SensorClass(id, config, default_config)
 
     def validate(self, name) -> bool:
         return name in self.config["devices"].keys()
@@ -142,15 +137,38 @@ class Plugin(ABC):
 
     def update_data(self, data):
         i = 0
-        for item in data:
+        for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             for key, value in item.items():
                 if key == 'Id':
                     continue
-                emiter.emit('mb_server_set_values', 'holding_registers', sensor.index + i, value)
+                if len(self.data) == 0 or self.data[index].get(key, None) != value:
+                    emiter.emit('mb_server_set_values', 'holding_registers', sensor.index + i, value)
                 i += 1
             sensor.update_data(item)
-        # self.data = self.read_modbus_by_config(self.merged_config)
+        self.data = data
+    
+    def get_computed_sensor_value(self) -> List[Dict]:
+        """获取计算传感器值"""
+        if not self.sensors or not self.computed_sensors :
+            print('name = ', self.name)
+            return []
+        result = []
+        print(self.name ,self.computed_sensors, self.sensors)
+        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
+        for id, expression in self.computed_sensors.items():
+            _expression = expression
+            ex_tokens = re.findall(ex_pattern, expression)
+
+            sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
+            for index,[sensor_id, key] in enumerate(sensor_ids_and_keys):
+                sensor = self.sensors.get(sensor_id, None)
+                if sensor == None:
+                    continue
+                _expression = _expression.replace(ex_tokens[index], str(sensor.data[key]))
+            
+            result.append({'Id': id, 'value': evaluate_expression(_expression)})
+        return result
 
     def read_modbus_by_config(self, config):
         """通过配置读取 Modbus 数据，使用 ModbusClientModel 进行读取

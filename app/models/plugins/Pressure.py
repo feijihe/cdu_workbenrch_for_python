@@ -10,6 +10,8 @@ class Pressure(Plugin):
     name = "Pressures"
     is_sensor = True
     sensors: Dict[str, PressureSensor] = {}
+    computed_sensors: Dict[str, str] = {}
+    SensorClass = PressureSensor
 
     def __init__(self):
         super().__init__()
@@ -17,14 +19,7 @@ class Pressure(Plugin):
         with open('app/configuration/sensors/pressure.yaml', 'r', encoding='utf-8') as file:
             self.config = yaml.safe_load(file)
             self.merged_config = generate_merged_config(self.config)
-        # self.data = self.read_modbus_by_config(self.merged_config)
-        # self.data = []
         self.init_sensors()
-
-    def init_sensors(self):
-        """初始化传感器"""
-        for id, config in self.config['devices'].items():
-            self.sensors[id] = PressureSensor(id, config)
 
     def get_sensor_state(self) -> Dict:
         sensor_state = {}

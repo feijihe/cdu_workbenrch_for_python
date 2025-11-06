@@ -5,6 +5,7 @@ defaults:
   param_defaults:
     value:
       read_method: read_holding_registers
+      formula: '($value / 1000 - 4) * 0.85'
 devices:
   Supply_Temperature_T1:
     value:
@@ -15,3 +16,11 @@ devices:
   Ambient_T3:
     value:
       address: 3330
+
+computed_devices:
+  Supply_Temperature_Avg:
+    value:
+      expression: (Supply_Temperature_T1.value + Supply_Temperature_T2.value) / 2
+  Ambient_Temperature_Avg:
+    value:
+      expression: (Ambient_T3.value + Supply_Temperature_T2.value) / 2

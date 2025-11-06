@@ -4,24 +4,33 @@ from . import Plugin, sensor_state
 from typing import Dict
 import yaml
 from app.models.Sensor import TemperatureSensor
+import re
 
 
 class Temperature(Plugin):
     name = "Temperatures"
     is_sensor = True
     sensors: Dict[str, TemperatureSensor] = {}
+    computed_sensors: Dict[str, str] = {}
+    SensorClass = TemperatureSensor
 
     def __init__(self):
         super().__init__()
+        self.init_config()
+        self.init_sensors()
+    
+    def init_config(self):
         with open('app/configuration/sensors/temperature.yaml', 'r', encoding='utf-8') as file:
             self.config = yaml.safe_load(file)
             self.merged_config = generate_merged_config(self.config)
-        self.init_sensors()
 
-    def init_sensors(self):
-        """初始化传感器"""
-        for id, config in self.config['devices'].items():
-            self.sensors[id] = TemperatureSensor(id, config)
+        computed_devices = self.config.get('computed_devices', None)
+        if computed_devices != None:
+            for id, config in computed_devices.items():
+                expression = config.get('value', {}).get('expression', None) # (Supply_Temperature_T1.value + Supply_Temperature_T2.value) / 2
+                if expression == None:
+                    continue
+                self.computed_sensors[id] = expression
 
     def get_sensor_state(self) -> Dict:
         sensor_state = {}

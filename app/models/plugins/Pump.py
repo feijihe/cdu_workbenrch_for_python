@@ -12,16 +12,13 @@ class Pump(Plugin):
     is_sensor = False
     sensors: Dict[str, PumpSensor] = {}
     can_write = True
+    computed_sensors: Dict[str, str] = {}
+    SensorClass = PumpSensor
 
     def __init__(self):
         super().__init__()
         self.init_config()
         self.init_sensors()
-
-    def init_sensors(self):
-        """初始化传感器"""
-        for id, config in self.config['devices'].items():
-            self.sensors[id] = PumpSensor(id, config)
 
     def get_sensor_state(self) -> Dict:
         sensor_state = {}

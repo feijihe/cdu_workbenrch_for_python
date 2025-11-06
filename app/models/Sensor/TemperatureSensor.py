@@ -6,11 +6,9 @@ from app.models.Emiter import emiter
 class TemperatureSensor(Sensor):
     data: Dict = {}
     index: int = 400
-    def __init__(self, name: str, config: Dict):
-        self.name = name
-        self.config = config
+    def __init__(self, name: str, config: Dict, default_config: Dict):
+        super().__init__(name, config, default_config)  
         self.data = {}
-        super().__init__(name, config)  
 
     def close(self):
         pass
@@ -30,15 +28,13 @@ class TemperatureSensor(Sensor):
         res = {}
         res.update(self.data)
         name_split = self.name.split("_")
-        res['value'] = (res['value'] / 1000 - 4) * 0.85
+        res['value'] = self._format_data('value')
         res["name"] = name_split[-1]
         res["label"] = name_split[0]
-        res['value'] = (res['value'] / 1000 - 4) * 0.85
         res["unit"] = "℃"
         res["type"] = "temperature"
 
         return res
-
 
     # 格式化数据
     def get_redfish_data(self) -> Dict:
@@ -48,7 +44,7 @@ class TemperatureSensor(Sensor):
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res["Id"] = self.name
         res["Name"] = self.name
-        res['Reading'] = (self.data["value"] / 1000 - 4) * 0.85
+        res['Reading'] = self._format_data('value')
         res['ReadingUnits'] = '℃'
         res['Status'] = {
             "Health": "Ok",

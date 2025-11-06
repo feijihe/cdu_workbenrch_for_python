@@ -55,7 +55,9 @@ class PluginManager:
         for plugin in self.plugin_dict.values():
             if plugin.is_sensor:
                 _data = plugin.get_cdu_data()
+                computed_data = plugin.get_computed_sensor_value()
                 data.extend(_data)
+                data.extend(computed_data)
         return data
 
     # 检查插件是否支持写入

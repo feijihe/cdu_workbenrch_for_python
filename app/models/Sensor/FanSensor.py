@@ -6,11 +6,8 @@ class FanSensor(Sensor):
     state = 'working'
     data: Dict = {}
     index: int = 200
-    def __init__(self, name: str, config: Dict):
-        super()
-        self.name = name
-        self.config = config
-        pass
+    def __init__(self, name: str, config: Dict, default_config: Dict):
+        super().__init__(name, config, default_config)
 
     def close(self):
         from app import modbus_client_manager
@@ -47,11 +44,13 @@ class FanSensor(Sensor):
     
     def get_cdu_data(self):
         res = {}
-        res.update(self.data)
         res['state'] = 1
-        res['Status'] = 1 if res['Status'] else 0
+        res['Status'] = 1 if self.data['Status'] else 0
         res["Id"] = f'{self.name}'
         res["Name"] = f'Fan {self.name}'
+        res['DutyCycle'] = self._format_data("DutyCycle")
+        res['Speed'] = self._format_data("Speed")
+        res['Current'] = self._format_data("Current")
 
         return res
 
@@ -65,20 +64,20 @@ class FanSensor(Sensor):
             "State": "Enabled" if self.data['Status'] else "Disabled",
         }
         res['DutyCycle'] = {
-            "Reading": self.data['DutyCycle'],
+            "Reading": self._format_data("DutyCycle"),
             "Desired": 80,
             "Min": 0,
             "Max": 100,
             "Units": "Percent",
         }
         res['Speed'] = {
-            "Reading": self.data['Speed'],
+            "Reading": self._format_data("Speed"),
             "Min": 2000,
             "Max": 16000,
             "Units": "RPM",
         }
         res['ElectricalCurrent'] = {
-            "Reading": self.data['Current'],
+            "Reading": self._format_data("Current"),
             "Min": 0,
             "Max": 1,
             "Units": "Amps",

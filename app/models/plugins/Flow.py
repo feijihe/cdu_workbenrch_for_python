@@ -11,6 +11,8 @@ class Flow(Plugin):
     name = "Flows"
     is_sensor = True
     sensors: Dict[str, FlowSensor] = {}
+    computed_sensors: Dict[str, str] = {}
+    SensorClass = FlowSensor
 
     def __init__(self):
         super().__init__()
@@ -20,11 +22,6 @@ class Flow(Plugin):
             self.merged_config = generate_merged_config(self.config)
 
         self.init_sensors()
-
-    def init_sensors(self):
-        """初始化传感器"""
-        for id, config in self.config['devices'].items():
-            self.sensors[id] = FlowSensor(id, config)
 
     def get_data_by_id(self, id) -> Dict:
         data = self.data[int(id) - 1]

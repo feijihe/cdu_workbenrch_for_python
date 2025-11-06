@@ -5,10 +5,8 @@ class PumpSensor(Sensor):
     name: str = ''
     data: Dict = {}
     index: int = 300
-    def __init__(self, name: str, config: Dict):
-        super()
-        self.name = name
-        self.config = config
+    def __init__(self, name: str, config: Dict, default_config: Dict):
+        super().__init__(name, config, default_config)
         self.count = 0
 
     def close(self):
@@ -51,9 +49,11 @@ class PumpSensor(Sensor):
     
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
+        res['DutyCycle'] = self._format_data("DutyCycle")
+        res['Speed'] = self._format_data("Speed")
+        res['Current'] = self._format_data("Current")
         res['state'] = 1
-        res['Status'] = 1 if res['Status'] else 0
+        res['Status'] = 1 if self.data['Status'] else 0
         res["Id"] = f'{self.name}'
         res["Name"] = f'Pump {self.name}'
         return res
@@ -70,7 +70,7 @@ class PumpSensor(Sensor):
         }
         if 'DutyCycle' in self.data:
             res['DutyCycle'] = {
-                "Reading": self.data['DutyCycle'],
+                "Reading": self._format_data("DutyCycle"),
                 "Desired": 80,
                 "Min": 0,
                 "Max": 100,
@@ -78,14 +78,14 @@ class PumpSensor(Sensor):
             }
         if 'Speed' in self.data:
             res['Speed'] = {
-                "Reading": self.data['Speed'],
+                "Reading": self._format_data("Speed"),
                 "Min": 2000,
                 "Max": 16000,
                 "Units": "RPM",
             }
         if 'Current' in self.data:
             res['ElectricalCurrent'] = {
-                "Reading": self.data['Current'],
+                "Reading": self._format_data("Current"),
                 "Min": 0,
                 "Max": 1,
                 "Units": "Amps",
@@ -106,7 +106,6 @@ class PumpSensor(Sensor):
                     }
                 }
             }
-        # res["Oem"] = oem
         res["Id"] = f'{self.name}' 
         res["Name"] = f'Pump {self.name}'
 

@@ -5,6 +5,7 @@ defaults:
     DutyCycle:
       read_method: read_holding_registers
       write_method: write_registers
+      formula: '$DutyCycle / 100'
     Speed:
       read_method: read_holding_registers
     Current:

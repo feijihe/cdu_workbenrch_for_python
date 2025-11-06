@@ -5,6 +5,7 @@ defaults:
   param_defaults:
     value:
       read_method: read_holding_registers
+      formula: '($value / 1000 - 4) * 0.7'
 devices:
   # Flow_Rate:
   Rate_Flow:

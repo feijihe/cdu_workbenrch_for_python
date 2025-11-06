@@ -5,11 +5,8 @@ from typing import Dict, Any
 class FlowSensor(Sensor):
     data: Dict = {}
     index: int = 500
-    def __init__(self, name: str, config: Dict):
-        self.name = name
-        self.config = config
-        self.data = {}
-        super().__init__(name, config)  
+    def __init__(self, name: str, config: Dict, default_config: Dict):
+        super().__init__(name, config, default_config)  
 
     def close(self):
         pass
@@ -27,7 +24,7 @@ class FlowSensor(Sensor):
         name_split = self.name.split("_")
         res["name"] = name_split[0]
         res["label"] = name_split[-1]
-        res["value"] = (res["value"] / 1000 - 4) * 0.7 # 电流值转换成流量值，转换公式需要确认
+        res["value"] = self._format_data("value")
         res["unit"] = 'LPM'
         res["type"] = 'flow'
 
@@ -41,7 +38,7 @@ class FlowSensor(Sensor):
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res["Id"] = self.name
         res["Name"] = self.name
-        res['Reading'] = (self.data["value"] / 1000 - 4) * 0.7
+        res['Reading'] = self._format_data("value")
         res['ReadingUnits'] = 'L/Min'
         res['Status'] = {
             "Health": "Ok",
