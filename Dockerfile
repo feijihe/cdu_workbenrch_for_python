@@ -18,4 +18,4 @@ COPY . .
 EXPOSE 5000
 
 # 启动命令
-CMD ["hypercorn", "run:app"]
+CMD ["hypercorn", "run:app", "--bind", "0.0.0.0:5000"]
