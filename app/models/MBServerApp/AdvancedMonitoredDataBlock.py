@@ -11,7 +11,6 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         super().__init__()
         self.values = values
         self.name = name
-        # self.logger = logger or OperationLogger()
         self.app = app
         self.operation_count = 0
         self.alerts = []
@@ -73,7 +72,7 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         #     'success': True
         # }
         # self.logger.log_operation(operation)
-        # 触发读取事件
+        # 触发写入事件
         if self.app != None and hasattr(self.app, 'trigger_event'):
             self.app.trigger_event('write', self.name, address, values)
             self.app.trigger_event('write_specific', self.name, address, values)
@@ -104,8 +103,9 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     
     def _on_write_operation(self, address: int, values: List[int]):
         """写入操作监听处理"""
-        timestamp = datetime.now().strftime('%H:%M:%S')
-        print(f"[{timestamp}] ✏️ 写入 {self.name} - 地址: {address}, 值: {values}")
+        pass
+        # timestamp = datetime.now().strftime('%H:%M:%S')
+        # print(f"[{timestamp}] ✏️ 写入 {self.name} - 地址: {address}, 值: {values}")
         
         # 自定义处理
         # self._custom_write_handler(address, values)

@@ -211,7 +211,6 @@ def run_mb_server_app(config):
 
     tcp_config = mb_server_config.get('tcp', {})
     serial_config = mb_server_config.get('serial', {})
-    print('serial_config = ', serial_config)
     
     # 处理串口端口自动检测
     serial_port = serial_config.get('port', 'auto')

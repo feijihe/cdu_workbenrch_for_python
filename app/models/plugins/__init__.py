@@ -151,10 +151,8 @@ class Plugin(ABC):
     def get_computed_sensor_value(self) -> List[Dict]:
         """获取计算传感器值"""
         if not self.sensors or not self.computed_sensors :
-            print('name = ', self.name)
             return []
         result = []
-        print(self.name ,self.computed_sensors, self.sensors)
         ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
         for id, expression in self.computed_sensors.items():
             _expression = expression
@@ -163,7 +161,7 @@ class Plugin(ABC):
             sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
             for index,[sensor_id, key] in enumerate(sensor_ids_and_keys):
                 sensor = self.sensors.get(sensor_id, None)
-                if sensor == None:
+                if sensor == None or not sensor.data.get(key, None):
                     continue
                 _expression = _expression.replace(ex_tokens[index], str(sensor.data[key]))
             
