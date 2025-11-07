@@ -157,15 +157,19 @@ class Plugin(ABC):
         for id, expression in self.computed_sensors.items():
             _expression = expression
             ex_tokens = re.findall(ex_pattern, expression)
+            is_valid = True
 
             sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
             for index,[sensor_id, key] in enumerate(sensor_ids_and_keys):
                 sensor = self.sensors.get(sensor_id, None)
-                if sensor == None or not sensor.data.get(key, None):
+                value = sensor.data.get(key, None)
+                if sensor == None or value == None:
+                    is_valid = False
                     continue
-                _expression = _expression.replace(ex_tokens[index], str(sensor.data[key]))
+                _expression = _expression.replace(ex_tokens[index], str(value))
             
-            result.append({'Id': id, 'value': evaluate_expression(_expression)})
+            if is_valid:
+                result.append({'Id': id, 'value': evaluate_expression(_expression)})
         return result
 
     def read_modbus_by_config(self, config):
