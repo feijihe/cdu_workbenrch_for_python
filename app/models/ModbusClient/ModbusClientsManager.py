@@ -13,6 +13,7 @@ class ModbusClientsManager:
         self.on_connected_change_callback = None
         self.last_connected_client = None
         self._default_client = None
+        self._closed = False  # 标记是否已关闭
     
     @property
     def current_client(self):
@@ -89,9 +90,14 @@ class ModbusClientsManager:
         return None
 
     def close(self):
+        """关闭所有客户端连接并停止检查线程"""
+        self._closed = True  # 标记为已关闭，停止检查线程
         for name, client in self.clients.items():
-            client.close()
-            print(f'Close modbus client: {name}')
+            try:
+                client.close()
+                print(f'Close modbus client: {name}')
+            except Exception as e:
+                print(f'关闭客户端 {name} 时出错: {e}')
 
     # 装饰器
     def on_connected_change(self):
@@ -129,12 +135,19 @@ class ModbusClientsManager:
 
     # 检查链接状态， 如果链接失败， 则尝试重新连接
     def check_connected(self):
+        # 如果已关闭，不再检查连接
+        if self._closed:
+            return
+        
         connected = False
         if not self._default_client.connected:
             if self._default_client._connect():
                 connected = True
 
         for name, client in self.clients.items():
+            # 如果已关闭，停止检查
+            if self._closed:
+                return
             if client == self._default_client and  client.connected:
                 connected = True
                 break
