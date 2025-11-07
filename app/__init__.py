@@ -8,7 +8,7 @@ from .models.Emiter import emiter
 import yaml
 from typing import Dict, List
 
-global_config = get_global_config()
+# global_config = get_global_config()
 
 alarm_log = AlarmLog()
 
@@ -74,7 +74,7 @@ def plugin_control(name: str, values: Dict, id: str = None):
 
 _is_update_date = False # 是否更新插件数据
 
-def create_quart_app(controller=None):
+def create_quart_app(config, controller=None):
     app = Quart(__name__)
 
     # 日志配置
@@ -100,7 +100,7 @@ def create_quart_app(controller=None):
     async def start_async_tasks():
         # 配置前端路由
         create_routes(app)
-        init_modbus_clients()
+        init_modbus_clients(config)
 
         def run_update_plugin_data():
             global _is_update_date
@@ -110,8 +110,8 @@ def create_quart_app(controller=None):
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
 
         register_plugins()
-        run_snmp_app()
-        run_mb_server_app()
+        run_snmp_app(config)
+        run_mb_server_app(config)
 
         pid_controllers = {
             'fan_pid': fan_pid,
@@ -142,9 +142,9 @@ def create_quart_app(controller=None):
         if hasattr(app, 'snmp_app'):
             app.snmp_app.stop()
 
-    http_config = global_config['http']
-    app.run(host=http_config['host'], port=http_config['port'], debug=False)
-    # return app
+    # http_config = global_config['http']
+    # app.run(host=http_config['host'], port=http_config['port'], debug=False)
+    return app
 
 def create_snmp_app():
     snmp_app = SnmpAPP()
@@ -165,9 +165,9 @@ def create_snmp_app():
 
     return snmp_app
 
-def run_snmp_app():
+def run_snmp_app(config):
     snmp_app = create_snmp_app()
-    snmp_config = global_config['snmp']
+    snmp_config = config['snmp']
     if not snmp_config['enable']:
         return
 
@@ -200,13 +200,13 @@ def create_mb_server_app():
 
     return mb_server_app
 
-def run_mb_server_app():
+def run_mb_server_app(config):
     global _global_mb_server_app
     mb_server_app = create_mb_server_app()
     _global_mb_server_app = mb_server_app  # 保存全局引用以便清理时停止
     
     # 获取配置
-    mb_server_config = global_config.get('modbus_server', {})
+    mb_server_config = config.get('modbus_server', {})
     
 
     tcp_config = mb_server_config.get('tcp', {})
@@ -265,8 +265,8 @@ def register_plugins():
     plugin_manager.register_plugin(Temperature())
     plugin_manager.register_finish() # 插件注册完成
 
-def init_modbus_clients():
-    modbus_client_config = global_config['modbus_client']
+def init_modbus_clients(config):
+    modbus_client_config = config['modbus_client']
     tcp_config = modbus_client_config['tcp']
     serial_config = modbus_client_config['serial']
     if not tcp_config['enable'] and not serial_config['enable']:
