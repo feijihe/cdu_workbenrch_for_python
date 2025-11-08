@@ -7,10 +7,15 @@ defaults:
       read_method: read_holding_registers
       write_method: write_registers
       formula: '$DutyCycle / 100'
+      unit: '%'
+      min: 0
+      max: 100
     Speed:
       read_method: read_holding_registers
+      unit: 'RPM'
     Current:
       read_method: read_holding_registers
+      unit: 'A'
     Status:
       read_method: read_coils
       write_method: write_coil

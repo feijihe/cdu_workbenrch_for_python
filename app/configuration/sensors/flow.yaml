@@ -6,6 +6,9 @@ defaults:
     value:
       read_method: read_holding_registers
       formula: '($value / 1000 - 4) * 0.7'
+      unit: 'L/min'
+      min: 0
+      max: 1000
 devices:
   # Flow_Rate:
   Rate_Flow:

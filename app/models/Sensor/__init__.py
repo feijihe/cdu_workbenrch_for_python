@@ -10,6 +10,7 @@ class Sensor(ABC):
     data: Dict
     redfish_version: str = 'v1_7_0'
     index: int = 0
+    type: str = 'sensor'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
         self.name = name

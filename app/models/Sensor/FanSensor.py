@@ -6,8 +6,11 @@ class FanSensor(Sensor):
     state = 'working'
     data: Dict = {}
     index: int = 200
+    type: str = 'fan'
+
     def __init__(self, name: str, config: Dict, default_config: Dict):
         super().__init__(name, config, default_config)
+        self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
         from app import modbus_client_manager
@@ -68,19 +71,19 @@ class FanSensor(Sensor):
             "Desired": 80,
             "Min": 0,
             "Max": 100,
-            "Units": "Percent",
+            "Units": self.param_defaults.get('DutyCycle', {}).get('unit', '%'),
         }
         res['Speed'] = {
             "Reading": self._format_data("Speed"),
             "Min": 2000,
             "Max": 16000,
-            "Units": "RPM",
+            "Units": self.param_defaults.get('Speed', {}).get('unit', 'RPM'),
         }
         res['ElectricalCurrent'] = {
             "Reading": self._format_data("Current"),
             "Min": 0,
             "Max": 1,
-            "Units": "Amps",
+            "Units": self.param_defaults.get('Current', {}).get('unit', 'Amps'),
         }
         res['Actions'] = {
             "#Fan.ResetMetrics": {

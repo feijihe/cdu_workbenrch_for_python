@@ -6,6 +6,9 @@ defaults:
     value:
       read_method: read_holding_registers
       formula: '($value / 1000 - 4) * 0.85'
+      unit: '℃'
+      min: -40
+      max: 80
 devices:
   Supply_Temperature_T1:
     value:

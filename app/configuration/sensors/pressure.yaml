@@ -5,7 +5,10 @@ defaults:
   param_defaults:
     value:
       read_method: read_holding_registers
-      formula: ($value / 1000 - 4) * 0.8
+      formula: ($value / 1000 - 4) * 0.85
+      unit: 'PSI'
+      min: 0
+      max: 1000
 devices:
   Supply_Pressure_P1:
     value:

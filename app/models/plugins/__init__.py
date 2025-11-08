@@ -156,7 +156,7 @@ class Plugin(ABC):
         ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
         for id, expression in self.computed_sensors.items():
             _expression = expression
-            ex_tokens = re.findall(ex_pattern, expression)
+            ex_tokens: List[str] = re.findall(ex_pattern, expression)
             is_valid = True
 
             sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
@@ -169,7 +169,15 @@ class Plugin(ABC):
                 _expression = _expression.replace(ex_tokens[index], str(value))
             
             if is_valid:
-                result.append({'Id': id, 'value': evaluate_expression(_expression)})
+                result.append({
+                    'Id': id, 
+                    'name': id, 
+                    'label': id, 
+                    'type': sensor.type, 
+                    'unit': sensor.param_defaults.get('value', {}).get('unit', ''), 
+                    'value': evaluate_expression(_expression),
+                    'is_sensor': 0
+                })
         return result
 
     def read_modbus_by_config(self, config):
