@@ -66,9 +66,10 @@ class FanSensor(Sensor):
             "Health": "Ok" if self.data['Status'] else "Warning",
             "State": "Enabled" if self.data['Status'] else "Disabled",
         }
+        duty_cycle_reading = self._format_data("DutyCycle")
         res['DutyCycle'] = {
-            "Reading": self._format_data("DutyCycle"),
-            "Desired": 80,
+            "Reading": duty_cycle_reading,
+            "Desired": duty_cycle_reading,
             "Min": 0,
             "Max": 100,
             "Units": self.param_defaults.get('DutyCycle', {}).get('unit', '%'),
