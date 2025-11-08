@@ -97,7 +97,7 @@ def evaluate_expression(expression):
             
         return result
     except Exception as e:
-        raise ValueError(f"计算错误: {e}")
+        raise ValueError(f"计算错误: {e}; expression = {expression}")
 
 # 测试函数
 def test_evaluate_expression():
