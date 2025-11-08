@@ -135,33 +135,83 @@ class ModbusClientsManager:
 
     # 检查链接状态， 如果链接失败， 则尝试重新连接
     def check_connected(self):
+        """
+        轻量级连接检查，优化执行时间
+        1. 首先检查是否已关闭
+        2. 只检查当前已连接的客户端是否保持连接
+        3. 如果当前无连接，只尝试连接默认客户端
+        4. 避免频繁打印日志和复杂逻辑
+        """
         # 如果已关闭，不再检查连接
         if self._closed:
             return
         
-        connected = False
-        if not self._default_client.connected:
-            if self._default_client._connect():
-                connected = True
-
-        for name, client in self.clients.items():
-            # 如果已关闭，停止检查
-            if self._closed:
+        # 快速检查：如果已经有连接，只需验证现有连接是否仍然有效
+        if self.last_connected and self.last_connected_client:
+            # 只需检查现有连接是否仍然有效
+            # 避免不必要的重新连接尝试，减少执行时间
+            if self.last_connected_client.connected:
+                # 连接仍然有效，无需任何操作
                 return
-            if client == self._default_client and  client.connected:
-                connected = True
-                break
-            if not client.connected:
-                print(f'{name} client is not connected, try to connect.')
-                if client._connect():
-                    connected = True
-                    # 使用默认客户端
-                    if client == self._default_client:
-                        print(f'Current client is {name} client.')
-                        self._current_client_name = name
-                        self.last_connected_client = client
-                    break
             else:
-                connected = True
+                # 连接已断开，需要重新连接
+                connected = False
+        else:
+            # 没有现有连接，开始检查
+            connected = False
+        
+        # 优先尝试默认客户端连接（如果尚未连接）
+        if not connected and self._default_client and not self._default_client.connected:
+            try:
+                # 尝试连接默认客户端
+                if self._default_client._connect():
+                    connected = True
+                    self._current_client_name = self._default_client.name
+                    self.last_connected_client = self._default_client
+                    # 仅在连接状态变化时打印日志
+                    if connected != self.last_connected:
+                        self._change_last_connected(connected)
+                    return  # 连接成功后直接返回
+            except Exception as e:
+                # 捕获异常但不打印详细信息，避免日志过多
+                pass
+        
+        # 如果默认客户端连接失败，尝试其他客户端（但限制重试频率）
+        if not connected:
+            for name, client in self.clients.items():
+                # 如果已关闭，停止检查
+                if self._closed:
+                    return
+                    
+                # 跳过默认客户端，已经检查过了
+                if client == self._default_client:
+                    continue
+                    
+                # 只检查未连接的客户端
+                if not client.connected:
+                    try:
+                        # 尝试连接
+                        if client._connect():
+                            connected = True
+                            self._current_client_name = name
+                            self.last_connected_client = client
+                            # 仅在连接状态变化时打印日志
+                            if connected != self.last_connected:
+                                self._change_last_connected(connected)
+                            return  # 连接成功后直接返回
+                    except Exception as e:
+                        # 捕获异常但不打印详细信息
+                        pass
+                else:
+                    # 发现已连接的客户端
+                    connected = True
+                    self._current_client_name = name
+                    self.last_connected_client = client
+                    # 仅在连接状态变化时打印日志
+                    if connected != self.last_connected:
+                        self._change_last_connected(connected)
+                    return  # 找到连接后直接返回
+        
+        # 最终检查连接状态是否变化
         if connected != self.last_connected:
             self._change_last_connected(connected)
