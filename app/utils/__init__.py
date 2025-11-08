@@ -4,41 +4,41 @@ from typing import Any
 from .cronScheduler import CronScheduler
 import yaml
 
-async def async_scheduler(task_function, interval=1.0):
+async def async_scheduler(task_function, interval=2.0):
     """
-    异步任务调度器，每秒执行传入的函数
+    异步任务调度器，按指定间隔执行传入的函数
     
     参数:
     task_function: 要执行的异步或同步函数
-    interval: 执行间隔（秒），默认为1秒
-    once: 是否只执行一次，默认为False
+    interval: 执行间隔（秒），默认为2秒（优化后）
     
     返回:
     asyncio.Task: 任务对象，可用于取消任务
-    
-    用法示例:
-    >>> async def my_task():
-    >>>     print("Task executed")
-    >>> 
-    >>> task = async_scheduler(my_task, once=True)
-    >>> # 稍后取消任务
-    >>> task.cancel()
     """
     async def schedule_task():
         while True:
-            # 等待指定间隔
-            await asyncio.sleep(interval)
+            # 记录开始时间，用于性能监控
+            start_time = asyncio.get_event_loop().time()
+            
+            # 使用ensure_future执行任务，避免阻塞事件循环
             try:
                 if asyncio.iscoroutinefunction(task_function):
-                    # 执行异步函数
+                    # 异步函数直接等待
                     await task_function()
                 else:
-                    # 执行同步函数
-                    task_function()
+                    # 同步函数在默认执行器中运行，避免阻塞事件循环
+                    await asyncio.to_thread(task_function)
             except Exception as e:
                 import traceback
                 traceback.print_exc()
                 print(f"异步任务执行错误: {e}")
+            
+            # 计算实际执行时间
+            execution_time = asyncio.get_event_loop().time() - start_time
+            # 动态调整睡眠时间，确保总间隔接近目标值
+            sleep_time = max(0.1, interval - execution_time)  # 至少睡眠0.1秒
+            
+            await asyncio.sleep(sleep_time)
     
     # 创建并启动任务
     task = asyncio.create_task(schedule_task())
