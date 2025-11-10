@@ -21,14 +21,11 @@
    ```
 
 ## Build and Run with Podman
-1. Install Podman:
-   **Debian**
-      The podman package is available in the Debian 11 (Bullseye) repositories and later.
-
-      ```sh
-      sudo apt-get -y install podman
-      ```
-   - Follow the instructions for your operating system on the [Podman installation page](https://podman.io/getting-started/installation).
+1. Install Podman:  
+   ```sh
+   sudo apt -y install podman
+   ```
+   _Follow the instructions for your operating system on the [Podman installation page](https://podman.io/getting-started/installation)._
 
 
 1. Build the Podman image:
@@ -42,9 +39,9 @@
    ```
 
 3. Access the application:
-   - Web UI: `http://localhost:5000`
-   - Modbus TCP Server: `localhost:5020`
-   - SNMP Server: `localhost:1161`
+   - Web UI: `http://<host_ip>:5000`
+   - Modbus TCP Server: `http://<host_ip>:5020`
+   - SNMP Server: `http://<host_ip>:1161`
 
 
 _note: The Modbus TCP Server and SNMP Server are running in the container. You can access them from the host machine._
