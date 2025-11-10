@@ -1,8 +1,9 @@
 
-from app.models.plugins import Plugin
-from typing import Dict
+from app.models.plugins import Plugin, get_plugin_by_name
+from typing import Dict, Any
 import time
 from app.models.utils import merge_contiguous_addresses
+import yaml
 
 class PluginManager:
     def __init__(self):
@@ -22,6 +23,21 @@ class PluginManager:
             'write': []
         }
 
+    def init_plugins(self):
+        with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
+            self.sensors_config = yaml.safe_load(file)
+
+        for plugin_config in self.sensors_config['plugins']:
+            plugin_name = list(plugin_config.keys())[0]
+            try:
+                PluginClass = get_plugin_by_name(plugin_name.lower())
+                plugin = PluginClass(plugin_config[plugin_name])
+                self.register_plugin(plugin)
+                print(f'Plugin {plugin_name} registered')
+            except ValueError as e:
+                print(e)
+                continue
+        self._update_merge_config()
     # 注册插件
     def register_plugin(self, plugin: Plugin):
         self.plugin_dict[plugin.name.lower()] = plugin

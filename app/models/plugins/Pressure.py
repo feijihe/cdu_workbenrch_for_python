@@ -1,7 +1,7 @@
 from copy import deepcopy
 from .utils import generate_merged_config
 from . import Plugin, sensor_state
-from typing import Dict
+from typing import Dict, Any
 import yaml
 from app.models.Sensor import PressureSensor
 
@@ -13,12 +13,9 @@ class Pressure(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = PressureSensor
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, config: Dict[str, Any]):
+        super().__init__(config)
         self.names = ["Supply_Pressure_P1", "Supply_Pressure_P2"]
-        with open('app/configuration/sensors/pressure.yaml', 'r', encoding='utf-8') as file:
-            self.config = yaml.safe_load(file)
-            self.merged_config = generate_merged_config(self.config)
         self.init_sensors()
 
     def get_sensor_state(self) -> Dict:

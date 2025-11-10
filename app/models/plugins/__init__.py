@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from pymodbus.client import ModbusTcpClient
 from typing import Any, Dict, Optional, Type, List
-from .utils import get_is_consecutive, merge_modbus_data
+from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config
 from ..Sensor import Sensor
 from app.models.Emiter import emiter
 import re
@@ -91,11 +91,10 @@ class Plugin(ABC):
             raise TypeError(f"子类 {cls.__name__} 的 'name' 属性必须是字符串类型")
         super().__init_subclass__()
 
-    def __init__(self) -> None:
-        # from app.controllers.thermal import redfish_version
+    def __init__(self, config: Dict[str, Any]) -> None:
         # 初始化时不直接导入，避免循环依赖
-        self.modbus_client = None
-        self._get_client()
+        self.config = config
+        self.merged_config = generate_merged_config(self.config)
 
     def get_redfish_data(self) -> Dict:
         return [sensor.get_redfish_data() for sensor in self.sensors.values()]
@@ -205,7 +204,6 @@ class Plugin(ABC):
                     if is_consecutive:
                         address = cfg["address"][0]
                         count = len(cfg["address"])
-                        print(f'Update plugin {self.name} address {address} count {count}')
                         data = modbus_client.read(cfg['read_method'], address, count, cfg['slave'])
                         # 处理返回None的情况
                         if data is None:
@@ -292,15 +290,6 @@ class Plugin(ABC):
             print(f"批量写入Modbus发生错误: {str(e)}")
             return []
 
-    def _get_client(self):
-        """获取modbus客户端"""
-        if self.modbus_client is None or not self.modbus_client.connected:
-            # 运行时动态导入，避免循环依赖
-            from app import modbus_client_manager
-
-            self.modbus_client = modbus_client_manager.current_client
-        return self.modbus_client
-
     def validate_query(self, name):
         """校验查询参数是否合法"""
         is_valid_pass = self.validate(name)
@@ -336,3 +325,25 @@ sensor_state = {
     'warning': 3,
     'error': 4
 }
+
+def get_plugin_by_name(name:str) -> Plugin:
+    # from . import Fan, Pump, Flow, Pressure, Temperature
+    from .Fan import Fan
+    from .Pump import Pump
+    from .Flow import Flow
+    from .Pressure import Pressure
+    from .Temperature import Temperature
+
+    plugin_class_dict = {
+        'fan': Fan,
+        'pump': Pump,
+        'flow': Flow,
+        'pressure': Pressure,
+        'temperature': Temperature,
+    }
+
+    plugin_class = plugin_class_dict.get(name, None)
+    if plugin_class is None:
+        raise ValueError(f"Plugin {name} not found")
+    return plugin_class
+

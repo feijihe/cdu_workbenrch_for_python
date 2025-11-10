@@ -1,0 +1,140 @@
+---
+plugins:
+  - pump:
+      defaults:
+        count: 1
+        slave: 1
+        param_defaults:
+          DutyCycle:
+            read_method: read_holding_registers
+            write_method: write_registers
+            formula: '$DutyCycle / 100'
+            unit: '%'
+            min: 0
+            max: 100
+          Speed:
+            read_method: read_holding_registers
+            unit: 'RPM'
+          Current:
+            read_method: read_holding_registers
+            unit: 'A'
+          Status:
+            read_method: read_coils
+            write_method: write_coil
+      devices:
+        '1':
+          DutyCycle:
+            address: 2640
+          Speed:
+            address: 2128
+          Current:
+            address: 2129
+          Status:
+            address: 784
+        '2':
+          DutyCycle:
+            address: 2672
+          Speed:
+            address: 2160
+          Current:
+            address: 2161
+          Status:
+            address: 785
+        '3':
+          Status:
+            address: 786
+      group_list:
+        - devices:
+            - '1'
+            - '2'
+          auto_switch: True
+          # operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
+          operating_cycle: 30 # 30 seconds
+          cron: '*/30 * * * * *' # every 30 seconds
+
+        - devices:
+            - '3'
+            - '4'
+          auto_switch: False
+  - flow:
+      defaults:
+        count: 1
+        slave: 1
+        param_defaults:
+          value:
+            read_method: read_holding_registers
+            formula: '($value / 1000 - 4) * 0.7'
+            unit: 'L/min'
+            min: 0
+            max: 1000
+      devices:
+        Rate_Flow:
+          value:
+            address: 3394
+  - pressure:
+      defaults:
+        count: 1
+        slave: 1
+        param_defaults:
+          value:
+            read_method: read_holding_registers
+            formula: ($value / 1000 - 4) * 0.85
+            unit: 'PSI'
+            min: 0
+            max: 1000
+      devices:
+        Supply_Pressure_P1:
+          value:
+            address: 3392
+        Supply_Pressure_P2:
+          value:
+            address: 3393
+        Supply_Pressure_P3:
+          value:
+            address: 3392
+        Supply_Pressure_P4:
+          value:
+            address: 3393
+  - temperature:
+      defaults:
+        count: 1
+        slave: 1
+        param_defaults:
+          value:
+            read_method: read_holding_registers
+            formula: '($value / 1000 - 4) * 0.85'
+            unit: '℃'
+            min: -40
+            max: 80
+      devices:
+        Supply_Temperature_P1:
+          value:
+            address: 3394
+        Supply_Temperature_P2:
+          value:
+            address: 3395
+        Supply_Temperature_P3:
+          value:
+            address: 3396
+        Supply_Temperature_P4:
+          value:
+            address: 3397
+
+computed_devices:
+  Supply_Temperature_Avg:
+    value:
+      expression: (Supply_Temperature_T1.value + Supply_Temperature_T2.value) / 2
+  Ambient_Temperature_Avg:
+    value:
+      expression: (Ambient_T3.value + Supply_Temperature_T2.value) / 2
+
+properties:
+  - name: 'DutyCycle'
+    address: 2640
+    data_type: 'uint16'
+    scale: 100
+    unit: '%'
+    min: 0
+    max: 100
+    read_method: read_holding_registers
+    write_method: write_registers 

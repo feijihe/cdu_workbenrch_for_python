@@ -2,7 +2,7 @@ from copy import deepcopy
 from app.utils import async_scheduler, format_times, get_next_item_in_list, schedule_cron_job, get_formatted_datetime
 from .utils import generate_merged_config
 from . import Plugin, sensor_state
-from typing import Dict
+from typing import Dict, Any
 import yaml
 from app.models.Sensor import PumpSensor
 
@@ -15,8 +15,8 @@ class Pump(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = PumpSensor
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, config: Dict[str, Any]):
+        super().__init__(config)
         self.init_config()
         self.init_sensors()
 
@@ -28,9 +28,6 @@ class Pump(Plugin):
         return sensor_state
 
     def init_config(self):
-        with open('app/configuration/sensors/pump.yaml', 'r', encoding='utf-8') as file:
-            self.config = yaml.safe_load(file)
-            self.merged_config = generate_merged_config(self.config)
         group_list = self.config.get('group_list', [])
 
         for group in group_list:

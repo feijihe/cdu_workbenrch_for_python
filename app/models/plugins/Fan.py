@@ -1,7 +1,7 @@
 from copy import deepcopy
 from .utils import generate_merged_config
 from . import Plugin, sensor_state
-from typing import Dict
+from typing import Dict, Any
 import yaml
 from app.models.Sensor import FanSensor
 
@@ -15,11 +15,8 @@ class Fan(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = FanSensor
 
-    def __init__(self):
-        super().__init__()
-        with open('app/configuration/sensors/fan.yaml', 'r', encoding='utf-8') as file:
-            self.config = yaml.safe_load(file)
-            self.merged_config = generate_merged_config(self.config)
+    def __init__(self, config: Dict[str, Any]):
+        super().__init__(config)
 
         self.init_sensors()
 

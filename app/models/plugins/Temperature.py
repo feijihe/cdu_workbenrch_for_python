@@ -1,7 +1,7 @@
 from copy import deepcopy
 from .utils import generate_merged_config
 from . import Plugin, sensor_state
-from typing import Dict
+from typing import Dict, Any
 import yaml
 from app.models.Sensor import TemperatureSensor
 import re
@@ -14,16 +14,12 @@ class Temperature(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = TemperatureSensor
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, config: Dict[str, Any]):
+        super().__init__(config)
         self.init_config()
         self.init_sensors()
     
     def init_config(self):
-        with open('app/configuration/sensors/temperature.yaml', 'r', encoding='utf-8') as file:
-            self.config = yaml.safe_load(file)
-            self.merged_config = generate_merged_config(self.config)
-
         computed_devices = self.config.get('computed_devices', None)
         if computed_devices != None:
             for id, config in computed_devices.items():

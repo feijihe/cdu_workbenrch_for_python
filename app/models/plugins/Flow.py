@@ -2,7 +2,6 @@ from copy import deepcopy
 from .utils import generate_merged_config
 from . import Plugin, sensor_state
 from typing import Dict
-from app import setting_object
 import yaml
 from app.models.Sensor import FlowSensor
 
@@ -14,12 +13,9 @@ class Flow(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = FlowSensor
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, config):
+        super().__init__(config)
         self.names = ["Flow_Rate"]
-        with open('app/configuration/sensors/flow.yaml', 'r', encoding='utf-8') as file:
-            self.config = yaml.safe_load(file)
-            self.merged_config = generate_merged_config(self.config)
 
         self.init_sensors()
 
@@ -36,23 +32,3 @@ class Flow(Plugin):
             state_value['state'] = sensor.state
             sensor_state[sensor.name] = state_value
 
-    def _format_data(self, data: Dict, name: str) -> Dict:
-        res = {}
-        res.update(data)
-        oem = {}
-        res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
-        name_split = name.split("_")
-        res['@odata.id'] = f'/redfish/v1/Thermal/{self.name}/{name}'
-        res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        res["Id"] = f'{name}'
-        res["Name"] = f'{name_split[0]} {name_split[-1]}'
-        oem['Reading'] = (data["value"] / 1000 - 4) * 0.7
-        oem['ReadingUnit'] = 'L/Min'
-        oem['PhysicalContext'] = 'FlowRate'
-        oem['Status'] = {
-            "Health": "Ok",
-            "State": "Enabled",
-        }
-        res["Oem"] = oem
-
-        return res
