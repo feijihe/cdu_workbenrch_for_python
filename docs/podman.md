@@ -22,7 +22,7 @@ podman images
 podman build -t <镜像名称>:<版本> .
 ```
 
-启动容易
+启动容器
 
 ```bash
 podman start <容器名称>
