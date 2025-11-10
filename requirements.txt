@@ -1,0 +1,18 @@
+# 核心框架
+quart==0.20.0
+
+pymodbus==3.11.3
+
+pyyaml==6.0.2
+
+pyserial==3.5
+
+pysnmp==7.1.22
+
+apscheduler==3.11.0
+
+tzdata==2025.2
+
+tzlocal==5.3.1
+
+hypercorn==0.16.0

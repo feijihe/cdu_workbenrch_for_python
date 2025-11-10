@@ -1,0 +1,203 @@
+{
+  "TemperatureConfig": {
+    "Config": [
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      },
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      },
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      },
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      },
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      }
+    ]
+  },
+  "PressureConfig": {
+    "BaseConfig": [
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      },
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      },
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      }
+    ],
+    "DiffConfig": [
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      },
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      }
+    ]
+  },
+  "FlowConfig": {
+    "Config": [
+      {
+        "LowAlarmLimit": 30,
+        "HighAlarmLimit": 60,
+        "OverHighAlarm": 30,
+        "Offset": 20
+      }
+    ]
+  },
+  "TargetConfig": {
+    "TargetTemperature": 30,
+    "TargetPressureDiff": 10,
+    "TargetFlow": 40,
+    "TargetMultiTemperature": 30,
+    "TargetMultiPressureDiff": 10,
+    "TargetMultiFlow": 40
+  },
+  "PIDControl": {
+    "Fan": {
+      "Kp": 5,
+      "Ki": 2,
+      "Kd": 3,
+      "Dt": {
+        "value": 10,
+        "unit": "S"
+      }
+    },
+    "Flow": {
+      "Kp": 0.3,
+      "Ki": 0,
+      "Kd": 0.1,
+      "Dt": {
+        "value": 2,
+        "unit": "S"
+      }
+    },
+    "Pressure": {
+      "Kp": 2,
+      "Ki": 0,
+      "Kd": 0,
+      "Dt": {
+        "value": 5,
+        "unit": "S"
+      }
+    }
+  },
+  "FansConfig": {
+    "MinSpeed": 20,
+    "MaxSpeed": 100
+  },
+  "PumpsConfig": {
+    "LastPumpWorkNum": 0,
+    "SelectedPumpModeIndex": 0,
+    "Interval": 24,
+    "MinSpeed": 20,
+    "MaxSpeed": 100
+  },
+  "FillAndDrainConfig": {
+    "Enable": true,
+    "AutoFillenable": false,
+    "PressureLimit": 35,
+    "FillTime": 60,
+    "DrainTime": 60
+  },
+  "MultiMachineConfig": {
+    "Enable": true
+  },
+  "AlarmConfig": {
+    "GeneralAlarmtime": 0.5,
+    "LowLiquidLevelTime": 20,
+    "LeakageliquidAlarmTime": 2,
+    "NoFlowAlarmTime": 30,
+    "FlowLowHighAlarmTime": 3,
+    "RedundancyDetectionAlarmTime": 10,
+    "RedundancyAmplitudeAlarm": 1,
+    "FanNoSpeedAlarm": 100,
+    "FanNoCurrentAlarm": 0.1,
+    "PumpNoSpeedAlarm": 100,
+    "PumpNoCurrentAlarm": 0.1,
+    "DewpointAlarmEnabled": false
+  },
+  "FilterConfig": {
+    "Enable": true,
+    "PressureDiffConfig": [
+      {
+        "FilterPressure": 1,
+        "LowLimit": 8,
+        "UpperLimit": 16
+      },
+      {
+        "FilterPressure": 1,
+        "LowLimit": 8,
+        "UpperLimit": 16
+      },
+      {
+        "FilterPressure": 1,
+        "LowLimit": 8,
+        "UpperLimit": 16
+      },
+      {
+        "FilterPressure": 1,
+        "LowLimit": 8,
+        "UpperLimit": 16
+      },
+      {
+        "FilterPressure": 1,
+        "LowLimit": 8,
+        "UpperLimit": 16
+      },
+      {
+        "FilterPressure": 1,
+        "LowLimit": 8,
+        "UpperLimit": 16
+      },
+      {
+        "FilterPressure": 1,
+        "LowLimit": 17,
+        "UpperLimit": 26
+      },
+      {
+        "FilterPressure": 1,
+        "LowLimit": 9,
+        "UpperLimit": 18
+      }
+    ]
+  },
+  "LogConfig": {
+    "Interval": 1,
+    "Day": 1
+  }
+}

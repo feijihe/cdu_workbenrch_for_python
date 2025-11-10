@@ -1,0 +1,275 @@
+import asyncio
+from app.models.PID import PID
+from typing import Any
+from .cronScheduler import CronScheduler
+import yaml
+
+async def async_scheduler(task_function, interval=2.0):
+    """
+    异步任务调度器，按指定间隔执行传入的函数
+    
+    参数:
+    task_function: 要执行的异步或同步函数
+    interval: 执行间隔（秒），默认为2秒（优化后）
+    
+    返回:
+    asyncio.Task: 任务对象，可用于取消任务
+    """
+    async def schedule_task():
+        while True:
+            # 记录开始时间，用于性能监控
+            start_time = asyncio.get_event_loop().time()
+            
+            # 使用ensure_future执行任务，避免阻塞事件循环
+            try:
+                if asyncio.iscoroutinefunction(task_function):
+                    # 异步函数直接等待
+                    await task_function()
+                else:
+                    # 同步函数在默认执行器中运行，避免阻塞事件循环
+                    await asyncio.to_thread(task_function)
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                print(f"异步任务执行错误: {e}")
+            
+            # 计算实际执行时间
+            execution_time = asyncio.get_event_loop().time() - start_time
+            # 动态调整睡眠时间，确保总间隔接近目标值
+            sleep_time = max(0.1, interval - execution_time)  # 至少睡眠0.1秒
+            
+            await asyncio.sleep(sleep_time)
+    
+    # 创建并启动任务
+    task = asyncio.create_task(schedule_task())
+    return task
+
+def set_timeout(func, timeout=1.0):
+    """
+    设置函数超时时间
+    
+    参数:
+    func: 要执行的函数（支持异步和同步函数）
+    timeout: 超时时间（秒），默认为1秒
+    
+    返回:
+    asyncio.Task: 任务对象，可用于取消任务
+    """
+    async def timeout_task():
+        await asyncio.sleep(timeout)
+        # 检测func是否为异步函数
+        if asyncio.iscoroutinefunction(func):
+            # 异步函数需要使用await调用
+            await func()
+
+        else:
+            # 同步函数直接调用
+            func()
+    
+    # 创建并启动任务
+    task = asyncio.create_task(timeout_task())
+    return task
+
+
+def run_async_scheduler(func, *args, **kwargs):
+    """
+    运行异步任务调度器
+    
+    参数:
+    func: 要执行的异步函数
+    *args: 传递给异步函数的参数
+    """
+    try:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        # 在新的事件循环中运行异步任务
+        loop.run_until_complete(func(*args, **kwargs))
+        # 保持事件循环运行
+        loop.run_forever()
+    except Exception as e:
+        print(f"异步调度器运行错误: {e}")
+    finally:
+        loop.close()
+
+def unit_convert(value, unit):
+    if unit == "S":
+        return value * 1000
+    elif unit == "MS":
+        return value
+
+pid_dict: dict[str, PID] = {}
+
+def get_pid_object(config, name: str, target_value):
+    pid = pid_dict.get(name, None)
+    option = {
+        "Kp": config["Kp"],
+        "Ki": config["Ki"],
+        "Kd": config["Kd"],
+        "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
+        "taget_value": target_value,
+    }
+
+    if pid is not None:
+        pid.change_option(option)
+        return pid
+
+    pid_dict[name] = PID(option)
+
+    return pid_dict[name]
+
+def format_times(s: int) -> (list[int], list[str]):
+    """
+    格式化时间，将秒转换为更大的时间单位
+    """
+    if s < 60:
+        return [s], ["秒"]
+    elif s < 3600:
+        m = s // 60
+        s = s % 60
+        return [m, s], ["分钟", "秒"]
+    elif s < 86400:
+        h = s // 3600
+        m = s // 60 % 60
+        s = s % 60
+        return [h, m, s], ["小时", "分钟", "秒"]
+    else:
+        d = s // 86400
+        h = s // 3600 % 24
+        m = s // 60 % 60
+        s = s % 60
+        return [d, h, m, s], ["天", "小时", "分钟", "秒"]
+
+def get_next_item_in_list(item_list: list, cur_item: Any=None) -> Any:
+    """
+    获取列表中当前项的下一项
+    """
+    if len(item_list) == 0:
+        return None
+    if len(item_list) == 1:
+        return item_list[0]
+    if cur_item is None:
+        return item_list[0]
+    if cur_item not in item_list:
+        return item_list[0]
+    current_index = item_list.index(cur_item)
+    if current_index == len(item_list) - 1:
+        return item_list[0]
+    else:
+        return item_list[current_index + 1]
+
+def get_formatted_datetime(timestamp=None, tz_offset=8):
+    """
+    获取格式为 '[YYYY-MM-DD HH:MM:SS +TZOFFSET]' 的时间字符串
+    
+    参数:
+    timestamp: 指定的时间戳，如果为None则使用当前时间
+    tz_offset: 时区偏移，默认8（北京时间）
+    
+    返回:
+    str: 格式化的时间字符串，如 '[2025-10-28 13:42:33 +0800]'
+    """
+    from datetime import datetime
+    
+    # 如果没有提供时间戳，使用当前时间
+    if timestamp is None:
+        dt = datetime.now()
+    else:
+        dt = datetime.fromtimestamp(timestamp)
+    
+    # 调整时区偏移
+    tz_str = f"{tz_offset:+03d}00"  # 格式化为 +0800 这样的形式
+    
+    # 格式化时间
+    formatted_time = f"[{dt.strftime('%Y-%m-%d %H:%M:%S')} {tz_str}]"
+    
+    return formatted_time
+
+# 辅助函数
+def schedule_cron_job(func, cron_expression, *args, **kwargs):
+    """
+    辅助函数：根据 cron 表达式执行任务函数
+    
+    Args:
+        func: 要执行的函数
+        cron_expression: cron 表达式
+        *args, **kwargs: 传递给函数的参数
+    
+    Returns:
+        job_id: 任务ID
+    """
+    # 创建全局调度器实例
+    if not hasattr(schedule_cron_job, 'scheduler'):
+        schedule_cron_job.scheduler = CronScheduler()
+    
+    return schedule_cron_job.scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
+
+def get_global_config():
+    # 默认配置模板
+    default_config = {
+        'http': {
+            'host': '0.0.0.0',
+            'port': 5000
+        },
+        'modbus_client': {
+            'tcp': {
+                'enable': True,
+                'host': '127.0.0.1',
+                'port': 502,
+                'timeout': 2
+            },
+            'serial': {
+                'enable': True,
+                'port': 'COM1',
+                'baudrate': 9600,
+                'timeout': 2
+            }
+        },
+        'snmp': {
+            'enable': False,
+            'host': '0.0.0.0',
+            'port': 161,
+            'community': 'public',
+            'version': '2c'
+        },
+        'modbus_server': {
+            'tcp': {
+                'enable': False,
+                'host': '0.0.0.0',
+                'port': 502,
+                'timeout': 2
+            },
+            'serial': {
+                'enable': False,
+                'port': 'auto',
+                'baudrate': 9600,
+                'timeout': 2
+            }
+        }
+    }
+    
+    try:
+        with open('app/configuration/global.config.yaml', 'r') as file:
+            global_config = yaml.safe_load(file) or {}
+        
+        # 递归合并默认配置和实际配置
+        def merge_configs(default, actual):
+            if not isinstance(actual, dict):
+                return default
+            
+            result = default.copy()
+            for key, value in actual.items():
+                if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+                    # 递归合并嵌套字典
+                    result[key] = merge_configs(result[key], value)
+                else:
+                    # 直接覆盖或添加非嵌套值
+                    result[key] = value
+            return result
+        
+        # 应用默认值
+        global_config = merge_configs(default_config, global_config)
+        return global_config
+    except Exception as e:
+        print(f"读取全局配置文件失败: {e}")
+        # 如果读取失败，返回默认配置
+        return default_config

@@ -1,0 +1,24 @@
+---
+defaults:
+  count: 1
+  slave: 1
+  param_defaults:
+    value:
+      read_method: read_holding_registers
+      formula: ($value / 1000 - 4) * 0.85
+      unit: 'PSI'
+      min: 0
+      max: 1000
+devices:
+  Supply_Pressure_P1:
+    value:
+      address: 3392
+  Supply_Pressure_P2:
+    value:
+      address: 3393
+  Supply_Pressure_P3:
+    value:
+      address: 3392
+  Supply_Pressure_P4:
+    value:
+      address: 3393

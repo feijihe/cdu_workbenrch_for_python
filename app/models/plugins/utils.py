@@ -1,0 +1,198 @@
+
+# 合并配置, 将多个连续地址的配置合并为一个配置项
+# 例如:
+# 输入:
+# {
+#     "Supply_Pressure_P1": {
+#         "key": "value",
+#         "address": 3392,
+#         "count": 1,
+#         "slave": 1,
+#         "method": "read_holding_registers",
+#     },
+#     "Supply_Pressure_P2": {
+#         "key": "value",
+#         "address": 3393,
+#         "count": 1,
+#         "slave": 1,
+#         "method": "read_holding_registers",
+#     },
+# }
+# 输出:
+# [
+#     {
+#         "key": "value",
+#         "address": 3392,
+#         "count": 2,
+#         "slave": 1,
+#         "method": "read_holding_registers",
+#     },
+# ]
+
+from types import NoneType
+
+
+def generate_merged_config(config):
+    defaults = config.get('defaults')
+    devices = config.get('devices')
+    # 按key、slave和method分组所有配置项
+    key_slave_method_groups = {}
+    for device_id, device_configs in devices.items():
+        for key in device_configs:
+            item = device_configs[key]
+            # key = config_item["key"]
+            slave = item.get("slave", defaults.get("slave"))
+            read_method = item.get("read_method", defaults["param_defaults"][key].get("read_method", None))
+            write_method = item.get("write_method", defaults["param_defaults"][key].get("write_method", None))
+            group_key = (key, slave, read_method, write_method)
+            if group_key not in key_slave_method_groups:
+                key_slave_method_groups[group_key] = []
+            key_slave_method_groups[group_key].append(item["address"])
+
+    merged_config = []
+    # 处理每个组
+    for (key, slave, read_method, write_method), addresses in key_slave_method_groups.items():
+        # 排序地址
+        sorted_addresses = sorted(addresses)
+
+        # 找出所有连续的地址段
+        continuous_segments = []
+        i = 0
+        while i < len(sorted_addresses):
+            start = sorted_addresses[i]
+            j = i + 1
+            while (
+                j < len(sorted_addresses)
+                and sorted_addresses[j] == sorted_addresses[j - 1] + 1
+            ):
+                j += 1
+            continuous_segments.append({"start": start, "count": j - i})
+            i = j
+
+        # 处理连续段
+        single_addresses = []
+        for segment in continuous_segments:
+            if segment["count"] > 1:
+                # 如果有单独地址积累，先添加它们
+                if single_addresses:
+                    merged_config.append(
+                        {
+                            "key": key,
+                            "address": single_addresses[0] if len(single_addresses) == 1 else single_addresses,
+                            "count": len(single_addresses),
+                            "slave": slave,
+                            "read_method": read_method,
+                            "write_method": write_method,
+                        }
+                    )
+                    single_addresses = []
+                # 添加长段
+                merged_config.append(
+                    {
+                        "key": key,
+                        "address": segment["start"],
+                        "count": segment["count"],
+                        "slave": slave,
+                        "read_method": read_method,
+                        "write_method": write_method,
+                    }
+                )
+            else:
+                # 积累单独地址
+                single_addresses.append(segment["start"])
+
+        # 添加剩余的单独地址
+        if single_addresses:
+            merged_config.append(
+                {
+                    "key": key,
+                    "address": single_addresses[0] if len(single_addresses) == 1 else single_addresses,
+                    "count": len(single_addresses),
+                    "slave": slave,
+                    "read_method": read_method,
+                    "write_method": write_method,
+                }
+            )
+
+    return merged_config
+
+
+def get_is_consecutive(addresses):
+    if not isinstance(addresses, list):
+        return False
+    sorted_addresses = sorted(addresses)
+    for i in range(1, len(sorted_addresses)):
+        if sorted_addresses[i] != sorted_addresses[i - 1] + 1:
+            return False
+    return True
+
+# 辅助函数：处理Modbus响应并提取数据
+def process_modbus_response(response, address=None, total_count=None, is_single=False):
+    # 检查错误
+    if response.isError():
+        error_msg = f"地址 {address} 读取错误: {response}" if address else f"读取错误: {response}"
+        print(error_msg)
+        return None
+    
+    # 根据读取方法提取数据
+    if read_method == "read_coils" or read_method == "read_discrete_inputs":
+        if is_single:
+            return response.bits[0]
+        return response.bits[:total_count] if total_count else response.bits
+    else:
+        if is_single:
+            return response.registers[0]
+        return response.registers[:total_count] if total_count else response.registers
+
+def find(lst, fn):
+    for i in range(len(lst)):
+        if fn(lst[i], i, lst):
+            return lst[i]
+    return None
+
+
+def merge_modbus_data(config_list, result_list):
+    """
+    将 Modbus 配置列表和结果列表合并为统一格式的数据
+    
+    参数:
+    config_list: 配置信息列表，包含每个键的元信息
+    result_list: 结果数据列表，与配置列表一一对应
+    
+    返回:
+    合并后的数据列表，每个元素是一个包含所有键的字典
+    """
+    # 步骤1: 收集每个键对应的值列表
+    key_to_lists = {}
+    for config, values in zip(config_list, result_list):
+        key = config['key']
+        if key not in key_to_lists:
+            key_to_lists[key] = []
+        key_to_lists[key].append(values)
+    
+    # 步骤2: 将每个键的值列表连接成一个列表
+    key_to_combined = {}
+    for key, lists in key_to_lists.items():
+        combined = []
+        for lst in lists:
+            combined.extend(lst)
+        key_to_combined[key] = combined
+    
+    # 步骤3: 确定最大长度（所有键中最长的值列表长度）
+    max_length = max(len(values) for values in key_to_combined.values())
+    
+    # 步骤4: 确保所有键的值列表长度一致（不足的用None填充）
+    for key in key_to_combined:
+        current_length = len(key_to_combined[key])
+        if current_length < max_length:
+            key_to_combined[key].extend([None] * (max_length - current_length))
+    
+    # 步骤5: 创建结果列表
+    result = []
+    for i in range(max_length):
+        obj = {}
+        for key in key_to_combined:
+            obj[key] = key_to_combined[key][i]
+        result.append(obj)
+    
+    return result
