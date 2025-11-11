@@ -85,6 +85,23 @@ def plugin_control(name: str, values: Dict, id: str = None):
 
 _is_update_date = False # 是否更新插件数据
 
+system_info = {
+    "run": False,
+}
+
+@emiter.on('change_system_run_state')
+def change_system_run_state(run_state: bool):
+    if system_info['run'] == run_state:
+        return False
+    system_info['run'] = run_state
+    emiter.emit('on_change_system_run_state', run_state)
+    if run_state:
+        plugin_manager.system_run()
+    else:
+        plugin_manager.system_stop()
+    
+    return True
+
 def create_quart_app(config, controller=None):
     app = Quart(__name__)
 

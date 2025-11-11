@@ -1,6 +1,7 @@
 from quart import Quart, jsonify, request
 import time
 from app.controllers.utils import get_response_data
+from app.models.Emiter import emiter
 
 def create_components_routes(app: Quart, path: str):
     from app import plugin_manager
@@ -120,3 +121,28 @@ def create_components_routes(app: Quart, path: str):
         data = plugin_manager.get_all_sensor_data()
             
         return jsonify(get_response_data(data)), 200
+
+    @app.route(f"{path}/system-state", methods=["GET"])
+    async def get_system_state():
+        from app import system_info
+        return jsonify(get_response_data({
+            "status": 1 if system_info['run'] else 0
+        })), 200
+    
+    @app.route(f"{path}/system-state", methods=["POST"])
+    async def set_system_state():
+        values = await request.json
+        if(values is None):
+            return jsonify({"error": 'values is None'}), 400
+        if 'status' not in values:
+            return jsonify({"error": 'status is None'}), 400
+        status = values['status']
+        if status not in [0, 1]:
+            return jsonify({"error": 'status is invalid'}), 400
+        
+        is_success = emiter.emit('change_system_run_state', status == 1)
+
+        return jsonify({
+            'code': 0 if is_success else 1,
+            'message': 'success' if is_success else 'failed',
+        }), 200
