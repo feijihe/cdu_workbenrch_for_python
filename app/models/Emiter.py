@@ -1,6 +1,4 @@
 from typing import Dict, List, Callable
-from unittest import result
-
 
 
 class Emiter:

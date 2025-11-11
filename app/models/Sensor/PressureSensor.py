@@ -1,5 +1,5 @@
 from . import Sensor
-from typing import Dict, Any
+from typing import Dict
 
 
 class PressureSensor(Sensor):

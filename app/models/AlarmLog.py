@@ -1,4 +1,4 @@
-from typing import Dict, Literal, TypedDict
+from typing import Literal, TypedDict
 from app.utils import get_formatted_datetime, schedule_cron_job
 from datetime import datetime
 

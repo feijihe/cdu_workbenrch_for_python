@@ -1,6 +1,5 @@
 from . import Sensor
-from typing import Dict, Any
-from app.models.Emiter import emiter
+from typing import Dict
 
 
 class TemperatureSensor(Sensor):
@@ -21,7 +20,6 @@ class TemperatureSensor(Sensor):
 
     def update_data(self, data):
         self.data = data
-        # emiter.emit('mb_server_set_values', 'holding_registers', )
 
     @property
     def state(self) -> int:

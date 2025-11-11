@@ -1,7 +1,6 @@
 
 from app.models.plugins import Plugin
-from typing import Dict, Any, List
-import time
+from typing import Dict, List
 from app.models.utils import merge_contiguous_addresses
 from app.utils.evaluate_expression import evaluate_expression
 import yaml
@@ -159,8 +158,6 @@ class PluginManager:
 
     def get_computed_sensor_value(self) -> List[Dict]:
         """获取计算传感器值"""
-        # if not self.sensors or not self.computed_sensors :
-        #     return []
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
         ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号

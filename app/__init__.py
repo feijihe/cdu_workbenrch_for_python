@@ -1,14 +1,10 @@
 from quart import Quart
-import asyncio
 import threading
 from .controllers import create_routes, bind_get_request, bind_set_request
 from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler, get_global_config, set_timeout
 from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSerialClient, ModbusClientsManager, MBServerApp, AlarmLog, SerialPortMonitor
 from .models.Emiter import emiter
-import yaml
 from typing import Dict, List
-
-# global_config = get_global_config()
 
 alarm_log = AlarmLog()
 

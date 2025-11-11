@@ -1,5 +1,5 @@
 from . import Sensor, sensor_state
-from typing import Dict, Any
+from typing import Dict
 from app.models.Emiter import emiter
 
 

@@ -1,4 +1,3 @@
-import asyncio
 from pymodbus.client import ModbusTcpClient as BaseModbusTcpClient
 from .utils import read_handler, write_handler
 

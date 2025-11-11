@@ -1,11 +1,7 @@
-from abc import ABC, abstractmethod
-from pymodbus.client import ModbusTcpClient
-from typing import Any, Dict, Optional, Type, List
+from typing import Any, Dict
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
-import re
-from app.utils.evaluate_expression import evaluate_expression
 from app.utils import get_next_item_in_list, format_times, set_timeout
 
 # 延迟导入容器，用于解决循环引用问题
@@ -70,7 +66,7 @@ def __getattr__(name):
     raise AttributeError(f"模块 'app.models.plugins' 没有属性 '{name}'")
 
 
-class Plugin(ABC):
+class Plugin():
     modbus_client = None
     config: Dict[str, Any] = {}
     merged_config: Dict[str, Any] = {}
@@ -97,7 +93,6 @@ class Plugin(ABC):
         self.config = config
         self.merged_config = generate_merged_config(self.config)
         self.sensors: Dict[str, Sensor] = {}
-        self.computed_sensors: Dict[str, str] = {}
         self.data = []
 
         self.init_sensors()
@@ -294,14 +289,6 @@ class Plugin(ABC):
 
     def init_config(self):
         group_list = self.config.get('group_list', [])
-        computed_devices = self.config.get('computed_devices', None)
-
-        if computed_devices != None:
-            for id, config in computed_devices.items():
-                expression = config.get('value', {}).get('expression', None) # (Supply_Temperature_T1.value + Supply_Temperature_T2.value) / 2
-                if expression == None:
-                    continue
-                self.computed_sensors[id] = expression
 
         for group in group_list:
             devices = group.get('devices', [])

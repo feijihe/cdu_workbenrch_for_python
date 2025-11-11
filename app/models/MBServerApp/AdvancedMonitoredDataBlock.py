@@ -1,6 +1,6 @@
 from pymodbus.datastore.store import BaseModbusDataBlock
 from datetime import datetime
-from typing import List, Union, Dict, Any, Callable
+from typing import List, Union
 # from .OperationLogger import OperationLogger
 from pymodbus.constants import ExcCodes
 

@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Dict, Any
+from typing import Dict
 from app.utils.evaluate_expression import evaluate_expression
 
 class Sensor(ABC):
