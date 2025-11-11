@@ -70,6 +70,18 @@ def evaluate_expression(expression):
         tokens = []
         i = 0
         while i < len(expr):
+            # 检查是否为负数的情况
+            if expr[i] == '-' and (i == 0 or expr[i-1] in '()+-*/'):
+                # 这可能是一个负数的开始
+                j = i + 1
+                if j < len(expr) and (expr[j].isdigit() or expr[j] == '.'):
+                    # 找到数字部分
+                    while j < len(expr) and (expr[j].isdigit() or expr[j] == '.'):
+                        j += 1
+                    tokens.append(expr[i:j])  # 将'-'和后面的数字作为一个token
+                    i = j
+                    continue
+            
             if expr[i] in '()+-*/':
                 tokens.append(expr[i])
                 i += 1
@@ -109,6 +121,7 @@ def test_evaluate_expression():
         ('8 / 4 + 2 * 3', 8.0),
         ('1 + 2 * 3 - 4 / 2', 5.0),
         ('3.5 * 2', 7.0),
+        ('(-3 + 5) / 2', 1.0),
     ]
     
     for expr, expected in test_cases:
@@ -121,5 +134,4 @@ def test_evaluate_expression():
 
 # 使用示例
 if __name__ == "__main__":
-    print("\n更多测试:")
     test_evaluate_expression()
