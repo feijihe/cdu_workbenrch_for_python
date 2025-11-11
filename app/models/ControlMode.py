@@ -52,6 +52,15 @@ class ControlMode:
 
         # 初始化日志记录器
         self.logger = logging.getLogger("ControlMode")
+
+        self.system_running = False
+        @emiter.on('on_change_system_run_state')
+        def on_change_system_run_state(run_state: bool):
+            self.system_running = run_state
+            if not run_state:
+                # 系统停止时，取消所有任务
+                if not self._task == None:
+                    self._task.cancel()
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -71,7 +80,6 @@ class ControlMode:
             return True
         self.current_mode = mode
         try:
-            print(type(mode), mode)
             # 取消当前任务
             if not self._task == None:
                 self._task.cancel()
