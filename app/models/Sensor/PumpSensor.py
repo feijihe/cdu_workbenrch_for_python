@@ -1,5 +1,6 @@
 from . import Sensor, sensor_state
 from typing import Dict
+from app.models.Emiter import emiter
 
 class PumpSensor(Sensor):
     name: str = ''
@@ -13,30 +14,18 @@ class PumpSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        from app import modbus_client_manager
-
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
-        try:
-            modbus_client = modbus_client_manager.get_connected_client()
-            modbus_client.write_registers(duty_address, values=[0])
-            modbus_client.write_coil(status_address, bool(0))
-        except Exception as e:
-            print(f"Error closing pump {self.name}: {e}")
-        pass
+
+        emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
+        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
     
     def open(self):
-        from app import modbus_client_manager
-
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
-        try:
-            modbus_client = modbus_client_manager.get_connected_client()
-            modbus_client.write_registers(duty_address, values=[100])
-            modbus_client.write_coil(status_address, bool(1))
-        except Exception as e:
-            print(f"Error opening pump {self.name}: {e}")
-        pass
+
+        emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
+        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
 
     @property
     def state(self) -> int:

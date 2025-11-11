@@ -15,17 +15,9 @@ class Pump(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = PumpSensor
 
-    def __init__(self, config: Dict[str, Any]):
-        super().__init__(config)
+    def __init__(self, properties: Dict[str, Any], config: Dict[str, Any]):
+        super().__init__(properties, config)
         self.init_config()
-        self.init_sensors()
-
-    def get_sensor_state(self) -> Dict:
-        sensor_state = {}
-        for sensor in self.sensors.values():
-            sensor_state[sensor.name] = sensor.state
-
-        return sensor_state
 
     def init_config(self):
         group_list = self.config.get('group_list', [])
@@ -38,7 +30,6 @@ class Pump(Plugin):
         
     def auto_switch(self, device_id_list: list, operating_cycle: int, current_device_id: str=None):
         """切换泵的状态"""
-
         from app.utils import set_timeout
         if current_device_id is None:
             current_device_id = device_id_list[0]

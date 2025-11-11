@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from pymodbus.client import ModbusTcpClient
 from typing import Any, Dict, Optional, Type, List
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config
-from ..Sensor import Sensor
+from ..Sensor import Sensor, FanSensor, PumpSensor, FlowSensor, TemperatureSensor, PressureSensor
 from app.models.Emiter import emiter
 import re
 from app.utils.evaluate_expression import evaluate_expression
@@ -74,12 +74,8 @@ class Plugin(ABC):
     config: Dict[str, Any] = {}
     merged_config: Dict[str, Any] = {}
     is_sensor: bool = False
-    redfish_version: str = 'v1.7.0'
     name: str = ''
-    sensors: Dict[str, Sensor] = {}
-    computed_sensors: Dict[str, str] = {}
     can_write: bool = False
-    data = []
     SensorClass = Sensor
 
     def __init_subclass__(cls):
@@ -91,10 +87,19 @@ class Plugin(ABC):
             raise TypeError(f"子类 {cls.__name__} 的 'name' 属性必须是字符串类型")
         super().__init_subclass__()
 
-    def __init__(self, config: Dict[str, Any]) -> None:
-        # 初始化时不直接导入，避免循环依赖
+    def __init__(self, properties: Dict[str, Any], config: Dict[str, Any]) -> None:
+        self.name = properties.get('name', '')
+        self.is_sensor = properties.get('is_sensor', False)
+        self.can_write = properties.get('can_write', False)
+        self.SensorClass = get_sensor_class_by_name(self.name)
+
         self.config = config
         self.merged_config = generate_merged_config(self.config)
+        self.sensors: Dict[str, Sensor] = {}
+        self.computed_sensors: Dict[str, str] = {}
+        self.data = []
+
+        self.init_sensors()
 
     def get_redfish_data(self) -> Dict:
         return [sensor.get_redfish_data() for sensor in self.sensors.values()]
@@ -109,9 +114,15 @@ class Plugin(ABC):
         return self.sensors[id].get_cdu_data()
 
     # 获取所有传感器状态
-    @abstractmethod
     def get_sensor_state(self) -> Dict:
-        pass
+        sensor_state = {}
+        for sensor in self.sensors.values():
+            state_value = {}
+            state_value['value'] = sensor.data['value']
+            state_value['state'] = sensor.state
+            sensor_state[sensor.name] = state_value
+
+        return sensor_state
 
     def init_sensors(self):
         """初始化传感器"""
@@ -326,7 +337,7 @@ sensor_state = {
     'error': 4
 }
 
-def get_plugin_by_name(name:str) -> Plugin:
+def get_plugin_class_by_name(name:str) -> Plugin:
     # from . import Fan, Pump, Flow, Pressure, Temperature
     from .Fan import Fan
     from .Pump import Pump
@@ -347,3 +358,17 @@ def get_plugin_by_name(name:str) -> Plugin:
         raise ValueError(f"Plugin {name} not found")
     return plugin_class
 
+def get_sensor_class_by_name(name:str) -> Sensor:
+    sensor_class_dict = {
+        'Pressures': PressureSensor,
+        'Temperatures': TemperatureSensor,
+        'Flows': FlowSensor,
+        'Pumps': PumpSensor,
+        'Fans': FanSensor,
+    }
+
+    sensor_class = sensor_class_dict.get(name, None)
+    if sensor_class is None:
+        # raise ValueError(f"Sensor {name} not found")
+        return Sensor
+    return sensor_class

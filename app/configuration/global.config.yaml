@@ -26,13 +26,13 @@ snmp:
 
 modbus_server:
   tcp:
-    enable: true
+    enable: True
     host: 0.0.0.0
     port: 5020
     timeout: 4
   serial:
-    enable: true
-    port: COM3
+    enable: True
+    port: COM8
     baudrate: 115200
     timeout: 4
     data_bits: 8

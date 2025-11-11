@@ -1,5 +1,5 @@
 
-from app.models.plugins import Plugin, get_plugin_by_name
+from app.models.plugins import Plugin, get_plugin_class_by_name
 from typing import Dict, Any
 import time
 from app.models.utils import merge_contiguous_addresses
@@ -30,8 +30,11 @@ class PluginManager:
         for plugin_config in self.sensors_config['plugins']:
             plugin_name = list(plugin_config.keys())[0]
             try:
-                PluginClass = get_plugin_by_name(plugin_name.lower())
-                plugin = PluginClass(plugin_config[plugin_name])
+                options = plugin_config[plugin_name]
+                properties = options['properties']
+                config = options['config']
+                PluginClass = get_plugin_class_by_name(plugin_name)
+                plugin = PluginClass(properties, config)
                 self.register_plugin(plugin)
                 print(f'Plugin {plugin_name} registered')
             except ValueError as e:

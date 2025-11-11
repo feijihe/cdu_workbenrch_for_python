@@ -14,10 +14,9 @@ class Temperature(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = TemperatureSensor
 
-    def __init__(self, config: Dict[str, Any]):
-        super().__init__(config)
+    def __init__(self, properties: Dict[str, Any], config: Dict[str, Any]):
+        super().__init__(properties, config)
         self.init_config()
-        self.init_sensors()
     
     def init_config(self):
         computed_devices = self.config.get('computed_devices', None)
@@ -27,35 +26,3 @@ class Temperature(Plugin):
                 if expression == None:
                     continue
                 self.computed_sensors[id] = expression
-
-    def get_sensor_state(self) -> Dict:
-        sensor_state = {}
-        for sensor in self.sensors.values():
-            state_value = {}
-            state_value['value'] = sensor.data['value']
-            state_value['state'] = sensor.state
-            sensor_state[sensor.name] = state_value
-
-        return sensor_state
-
-    def calculate_state(self, data: Dict) -> int:
-        return sensor_state['work']
-
-    # 格式化数据
-    def _format_data(self, data: Dict, name: str) -> Dict:
-        res = {}
-        oem = {}
-        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/{self.name}/{name}'
-        res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
-        res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        res["Id"] = f'{name}'
-        res["Name"] = name.split("_")[-1]
-        oem['ReadingCelsius'] = (data["value"] / 1000 - 4) * 0.85
-        oem['ReadingUnit'] = '℃'
-        oem['Status'] = {
-            "Health": "Ok",
-            "State": "Enabled",
-        }
-        res["Oem"] = oem
-
-        return res

@@ -15,10 +15,5 @@ class Fan(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = FanSensor
 
-    def __init__(self, config: Dict[str, Any]):
-        super().__init__(config)
-
-        self.init_sensors()
-
-    def get_sensor_state(self) -> Dict:
-        return {"Fans": [sensor.state for sensor in self.sensors.values()]}
+    def __init__(self,properties: Dict[str, Any], config: Dict[str, Any]):
+        super().__init__(properties, config)

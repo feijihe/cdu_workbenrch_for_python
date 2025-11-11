@@ -13,37 +13,6 @@ class Pressure(Plugin):
     computed_sensors: Dict[str, str] = {}
     SensorClass = PressureSensor
 
-    def __init__(self, config: Dict[str, Any]):
-        super().__init__(config)
+    def __init__(self, properties: Dict[str, Any], config: Dict[str, Any]):
+        super().__init__(properties, config)
         self.names = ["Supply_Pressure_P1", "Supply_Pressure_P2"]
-        self.init_sensors()
-
-    def get_sensor_state(self) -> Dict:
-        sensor_state = {}
-        for sensor in self.sensors.values():
-            state_value = {}
-            state_value['value'] = sensor.data['value']
-            state_value['state'] = sensor.state
-            sensor_state[sensor.name] = state_value
-
-        return sensor_state
-
-    def _format_data(self, data: Dict, name: str) -> Dict:
-        res = {}
-        oem = {}
-        res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
-        name_split = name.split("_")
-        res['@odata.id'] = f'/redfish/v1/Thermal/{self.name}/{name}'
-        res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
-        res["Id"] = f'{name}'
-        res["Name"] = f'{name_split[0]} {name_split[-1]}'
-        oem['Reading'] = (data["value"] / 1000 - 4) * 0.8
-        oem['ReadingUnit'] = 'PSI'
-        oem['PhysicalContext'] = 'Pressure'
-        oem['Status'] = {
-            "Health": "Ok",
-            "State": "Enabled",
-        }
-        res["Oem"] = oem
-
-        return res
