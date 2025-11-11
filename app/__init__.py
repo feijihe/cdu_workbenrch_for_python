@@ -47,7 +47,6 @@ def setting_change(config):
         "taget_value": config["TargetConfig"]["TargetPressureDiff"],
     })
 
-
 @emiter.on('modbus_client_write')
 def modbus_client_write(write_method: str, address: int, values: List[int], device_id: int = 1):
     mb_client = modbus_client_manager.get_connected_client()
@@ -121,9 +120,9 @@ def create_quart_app(config, controller=None):
 
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
 
+        plugin_manager.init_plugins()
         run_snmp_app(config)
         run_mb_server_app(config)
-        plugin_manager.init_plugins()
 
         pid_controllers = {
             'fan_pid': fan_pid,
@@ -168,9 +167,9 @@ def create_snmp_app():
 
     @snmp_app.oid("1.3.6.1.2.1.1.1.0")
     def getFanData():
-        plugin = plugin_manager.get_plugin_by_name('Fans')
-        data = plugin.get_data()
-        return data[0]['DutyCycle']
+        plugin = plugin_manager.get_plugin_by_name('Pumps')
+        data = plugin.sensors['1']._format_data('DutyCycle')
+        return data
 
     bind_get_request(snmp_app) # 绑定 GET GETNEXT 请求处理函数
     bind_set_request(snmp_app) # 绑定 SET 请求处理函数
