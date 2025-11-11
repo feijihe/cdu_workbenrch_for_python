@@ -20,15 +20,6 @@ def create_thermal_routes(app: Quart, path: str):
     @app.route(f"{path}/<string:name>", methods=["GET"])
     @error_validator.validator()
     async def get_thermal_name(name: str):
-        if name == 'Sensors':
-            data = plugin_manager.get_all_sensor_data()
-            # data = measure_time(plugin_manager.get_all_plugin_data)
-            
-            return get_redfish_thermal_result(data, "Sensors", "Sensor")
-        if name =='Components':
-            data = plugin_manager.get_all_component_data()
-            return get_redfish_thermal_result(data, "Components", "Component")
-
         plugin = plugin_manager.get_plugin_by_name(name)
         if plugin is None:
             return jsonify(get_redfish_error_result(f"Thermal device {name} not found", 1)), 404
