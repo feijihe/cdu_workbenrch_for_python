@@ -52,6 +52,22 @@ def setting_change(config):
     })
 
 
+@emiter.on('modbus_client_write')
+def modbus_client_write(write_method: str, address: int, values: List[int], device_id: int = 1):
+    mb_client = modbus_client_manager.get_connected_client()
+    if not mb_client:
+        print("未连接Modbus客户端")
+        return
+    return mb_client.write(write_method, address, values, device_id)
+
+@emiter.on('modbus_client_read')
+def modbus_client_read(read_method: str, address: int, count: int = 1, device_id: int = 1):
+    mb_client = modbus_client_manager.get_connected_client()
+    if not mb_client:
+        print("未连接Modbus客户端")
+        return None
+    return mb_client.read(read_method, address, count, device_id)
+    
 @emiter.on('plugin_control')
 def plugin_control(name: str, values: Dict, id: str = None):
     plugin = plugin_manager.get_plugin_by_name(name)
@@ -90,7 +106,7 @@ def create_quart_app(config, controller=None):
     file_handler.setLevel(logging.INFO)
     app.logger.addHandler(file_handler)
     app.logger.setLevel(logging.INFO)
-    app.logger.info('Redfish API startup')
+    # app.logger.info('Redfish API startup')
 
     # # 存储控制器实例以便路由访问
     # app.config['CONTROLLER'] = controller
@@ -109,9 +125,9 @@ def create_quart_app(config, controller=None):
 
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
 
-        register_plugins()
         run_snmp_app(config)
         run_mb_server_app(config)
+        plugin_manager.init_plugins()
 
         pid_controllers = {
             'fan_pid': fan_pid,
@@ -253,16 +269,6 @@ def run_mb_server_app(config):
         if isinstance(values, int):
             values = [values]
         mb_server_app.set_values(data_type, address, values)
-
-def register_plugins():
-    from app.models.plugins import Fan, Pump, Pressure, Flow, Temperature
-
-    plugin_manager.register_plugin(Fan())
-    plugin_manager.register_plugin(Pump())
-    plugin_manager.register_plugin(Pressure())
-    plugin_manager.register_plugin(Flow())
-    plugin_manager.register_plugin(Temperature())
-    plugin_manager.register_finish() # 插件注册完成
 
 def init_modbus_clients(config):
     modbus_client_config = config['modbus_client']

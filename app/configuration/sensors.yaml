@@ -1,5 +1,26 @@
 ---
 plugins:
+  - valve:
+      properties:
+        name: 'Valves'
+        is_sensor: False
+        can_write: True
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          param_defaults:
+            DutyCycle:
+              read_method: read_holding_registers
+              write_method: write_registers
+              formula: '$DutyCycle / 100'
+              unit: '%'
+              min: 0
+              max: 100
+        devices:
+          M1:
+            DutyCycle:
+              address: 2440
   - pump:
       properties:
         name: 'Pumps'
@@ -142,19 +163,16 @@ plugins:
 
 computed_devices:
   Supply_Temperature_Avg:
+    unit: '℃'
+    type: 'temperature'
     value:
-      expression: (Supply_Temperature_T1.value + Supply_Temperature_T2.value) / 2
+      expression: (Temperatures.Supply_Temperature_P1.value + Temperatures.Supply_Temperature_P2.value) / 2
   Ambient_Temperature_Avg:
+    unit: '℃'
     value:
-      expression: (Ambient_T3.value + Supply_Temperature_T2.value) / 2
-
-properties:
-  - name: 'DutyCycle'
-    address: 2640
-    data_type: 'uint16'
-    scale: 100
-    unit: '%'
-    min: 0
-    max: 100
-    read_method: read_holding_registers
-    write_method: write_registers 
+      expression: (Temperatures.Supply_Temperature_P3.value + Temperatures.Supply_Temperature_P4.value) / 2
+  cooling_Capacity:
+    unit: 'kW'
+    type: 'other'
+    value:
+      expression: (Temperatures.Supply_Temperature_P1.value - Temperatures.Supply_Temperature_P3.value) * Pumps.2.DutyCycle

@@ -1,9 +1,11 @@
 
-from app.models.plugins import Plugin, get_plugin_class_by_name
-from typing import Dict, Any
+from app.models.plugins import Plugin
+from typing import Dict, Any, List
 import time
 from app.models.utils import merge_contiguous_addresses
+from app.utils.evaluate_expression import evaluate_expression
 import yaml
+import re
 
 class PluginManager:
     def __init__(self):
@@ -27,14 +29,13 @@ class PluginManager:
         with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
             self.sensors_config = yaml.safe_load(file)
 
-        for plugin_config in self.sensors_config['plugins']:
+        for plugin_config in self.sensors_config.get('plugins', []):
             plugin_name = list(plugin_config.keys())[0]
             try:
                 options = plugin_config[plugin_name]
                 properties = options['properties']
                 config = options['config']
-                PluginClass = get_plugin_class_by_name(plugin_name)
-                plugin = PluginClass(properties, config)
+                plugin = Plugin(properties, config)
                 self.register_plugin(plugin)
                 print(f'Plugin {plugin_name} registered')
             except ValueError as e:
@@ -74,9 +75,11 @@ class PluginManager:
         for plugin in self.plugin_dict.values():
             if plugin.is_sensor:
                 _data = plugin.get_cdu_data()
-                computed_data = plugin.get_computed_sensor_value()
                 data.extend(_data)
-                data.extend(computed_data)
+
+        computed_data = self.get_computed_sensor_value()
+        data.extend(computed_data)
+
         return data
 
     # 检查插件是否支持写入
@@ -143,3 +146,56 @@ class PluginManager:
             for i, val in enumerate(res):
                 read_result[start + i] = val
         return read_result
+
+    def system_run(self):
+        for plugin in self.plugin_dict.values():
+            if plugin.can_write:
+                plugin.write_modbus({'DutyCycle': 20, 'Power': True})
+
+    def system_stop(self):
+        for plugin in self.plugin_dict.values():
+            if plugin.can_write:
+                plugin.write_modbus({'DutyCycle': 0, 'Power': False})
+
+    def get_computed_sensor_value(self) -> List[Dict]:
+        """获取计算传感器值"""
+        # if not self.sensors or not self.computed_sensors :
+        #     return []
+        result = []
+        computed_devices = self.sensors_config.get('computed_devices', {})
+        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
+
+        for id, cfg in computed_devices.items():
+            expression: str = cfg.get('value', {}).get('expression', '')
+            if expression == '':
+                continue
+            _expression = expression
+            ex_tokens = re.findall(ex_pattern, expression)
+            is_valid = True
+            sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
+            for index,[plugin_name, sensor_id, key] in enumerate(sensor_ids_and_keys):
+                plugin = self.get_plugin_by_name(plugin_name)
+                if plugin is None:
+                    is_valid = False
+                    continue
+                sensor = plugin.sensors.get(sensor_id, None)
+                if sensor is None:
+                    is_valid = False
+                    continue
+                value = sensor._format_data(key)
+                if value is None:
+                    is_valid = False
+                    continue
+                _expression = _expression.replace(ex_tokens[index], str(value))
+            if is_valid:
+                print('_expression', _expression)
+                result.append({
+                    'Id': id, 
+                    'name': id, 
+                    'label': id, 
+                    'type': cfg.get('type', 'other'), 
+                    'unit': cfg.get('unit', ''), 
+                    'value': evaluate_expression(_expression),
+                    'is_sensor': 0
+                })
+        return result

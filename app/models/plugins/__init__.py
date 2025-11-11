@@ -1,11 +1,12 @@
 from abc import ABC, abstractmethod
 from pymodbus.client import ModbusTcpClient
 from typing import Any, Dict, Optional, Type, List
-from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config
-from ..Sensor import Sensor, FanSensor, PumpSensor, FlowSensor, TemperatureSensor, PressureSensor
+from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
+from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
 import re
 from app.utils.evaluate_expression import evaluate_expression
+from app.utils import get_next_item_in_list, format_times, set_timeout
 
 # 延迟导入容器，用于解决循环引用问题
 class LazyPluginImporter:
@@ -100,6 +101,7 @@ class Plugin(ABC):
         self.data = []
 
         self.init_sensors()
+        self.init_config()
 
     def get_redfish_data(self) -> Dict:
         return [sensor.get_redfish_data() for sensor in self.sensors.values()]
@@ -158,38 +160,6 @@ class Plugin(ABC):
             sensor.update_data(item)
         self.data = data
     
-    def get_computed_sensor_value(self) -> List[Dict]:
-        """获取计算传感器值"""
-        if not self.sensors or not self.computed_sensors :
-            return []
-        result = []
-        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
-        for id, expression in self.computed_sensors.items():
-            _expression = expression
-            ex_tokens: List[str] = re.findall(ex_pattern, expression)
-            is_valid = True
-
-            sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
-            for index,[sensor_id, key] in enumerate(sensor_ids_and_keys):
-                sensor = self.sensors.get(sensor_id, None)
-                value = sensor.data.get(key, None)
-                if sensor == None or value == None:
-                    is_valid = False
-                    continue
-                _expression = _expression.replace(ex_tokens[index], str(value))
-            
-            if is_valid:
-                result.append({
-                    'Id': id, 
-                    'name': id, 
-                    'label': id, 
-                    'type': sensor.type, 
-                    'unit': sensor.param_defaults.get('value', {}).get('unit', ''), 
-                    'value': evaluate_expression(_expression),
-                    'is_sensor': 0
-                })
-        return result
-
     def read_modbus_by_config(self, config):
         """通过配置读取 Modbus 数据，使用 ModbusClientModel 进行读取
 
@@ -199,13 +169,9 @@ class Plugin(ABC):
         返回:
             dict: 读取到的值字典，读取失败时抛出异常
         """
-        from app import modbus_client_manager
         try:
             result_list = []
             config_list = config if isinstance(config, list) else [config]
-            modbus_client = modbus_client_manager.current_client
-            if not modbus_client or not modbus_client.connected:
-                return result_list
             for cfg in config_list:
                 if "address" not in cfg or "slave" not in cfg or "read_method" not in cfg:
                     raise ValueError("Modbus配置缺少必要字段")
@@ -215,7 +181,9 @@ class Plugin(ABC):
                     if is_consecutive:
                         address = cfg["address"][0]
                         count = len(cfg["address"])
-                        data = modbus_client.read(cfg['read_method'], address, count, cfg['slave'])
+                        # data = modbus_client.read(cfg['read_method'], address, count, cfg['slave'])
+                        data = emiter.emit('modbus_client_read', cfg['read_method'], address, count, cfg['slave'])
+
                         # 处理返回None的情况
                         if data is None:
                             data = [None] * count
@@ -223,7 +191,7 @@ class Plugin(ABC):
                     else:
                         data = []
                         for addr in cfg["address"]:
-                            result = modbus_client.read(cfg['read_method'], addr, 1, cfg['slave'])
+                            result = emiter.emit('modbus_client_read', cfg['read_method'], addr, 1, cfg['slave']) 
                             # 处理返回None的情况
                             if result is None:
                                 data.append(None)
@@ -231,7 +199,7 @@ class Plugin(ABC):
                                 data.extend(result)
                         result_list.append(data)
                 else:
-                    data = modbus_client.read(cfg['read_method'], cfg['address'], cfg['count'], cfg['slave'])
+                    data = emiter.emit('modbus_client_read', cfg['read_method'], cfg['address'], cfg['count'], cfg['slave'])
                     # 处理返回None的情况
                     if data is None:
                         data = [None] * cfg['count']
@@ -277,13 +245,9 @@ class Plugin(ABC):
     def write_modbus_by_config(
         self, config: dict[str, Any] | list[dict[str, Any]], values, verify_write: bool = False
     ) -> list[bool]:
-        from app import modbus_client_manager
         try:
             # 确保config是列表格式
             config_list = config if isinstance(config, list) else [config]
-            modbus_client = modbus_client_manager.current_client
-            if not modbus_client or not modbus_client.connected:
-                return []
             for i,cfg in enumerate(config_list):
                 value = values[i][cfg["key"]]
                 write_method = cfg["write_method"]
@@ -292,7 +256,7 @@ class Plugin(ABC):
                     if write_method == 'write_coil':
                         write_method = 'write_coils'
                 
-                result = modbus_client.write(write_method, cfg['address'], values=value, device_id=cfg['slave'], verify_write=verify_write)
+                result = emiter.emit('modbus_client_write', write_method, cfg['address'], value, cfg['slave'] )
                 if not result:
                     return False
             return True
@@ -328,47 +292,47 @@ class Plugin(ABC):
 
         return True, None
 
-sensor_state = {
-    'no_work': 0,
-    'work': 1,
-    # 'cold_water': 1.
-    # 'hot_water': 2,
-    'warning': 3,
-    'error': 4
-}
+    def init_config(self):
+        group_list = self.config.get('group_list', [])
+        computed_devices = self.config.get('computed_devices', None)
 
-def get_plugin_class_by_name(name:str) -> Plugin:
-    # from . import Fan, Pump, Flow, Pressure, Temperature
-    from .Fan import Fan
-    from .Pump import Pump
-    from .Flow import Flow
-    from .Pressure import Pressure
-    from .Temperature import Temperature
+        if computed_devices != None:
+            for id, config in computed_devices.items():
+                expression = config.get('value', {}).get('expression', None) # (Supply_Temperature_T1.value + Supply_Temperature_T2.value) / 2
+                if expression == None:
+                    continue
+                self.computed_sensors[id] = expression
 
-    plugin_class_dict = {
-        'fan': Fan,
-        'pump': Pump,
-        'flow': Flow,
-        'pressure': Pressure,
-        'temperature': Temperature,
-    }
+        for group in group_list:
+            devices = group.get('devices', [])
+            auto_switch = group.get('auto_switch', False)
+            if auto_switch:
+                self.auto_switch(devices, group.get('operating_cycle', 0))
+        
+    def auto_switch(self, device_id_list: list, operating_cycle: int, current_device_id: str=None):
+        """切换传感器的状态"""
+        if current_device_id is None:
+            current_device_id = device_id_list[0]
+        def switch_sensor():
+            current_sensor = self.sensors[current_device_id]
+            next_device_id = get_next_item_in_list(device_id_list, current_device_id)
+            next_sensor = self.sensors[next_device_id]
 
-    plugin_class = plugin_class_dict.get(name, None)
-    if plugin_class is None:
-        raise ValueError(f"Plugin {name} not found")
-    return plugin_class
+            while next_sensor.state == sensor_state['error']:
+                print(f'传感器 {self.name} {next_device_id} 状态错误，切换到下一个继续尝试')
+                next_device_id = get_next_item_in_list(device_id_list, next_device_id)
+                next_sensor = self.sensors[next_device_id]
+                if next_device_id == current_device_id:
+                    print(f'当前运行传感器：{self.name} {current_device_id}， 已切换到最后一个传感器，无多余可用传感器')
+                    self.auto_switch(device_id_list, operating_cycle, current_device_id)
+                    return 
+            # 新开启新水泵，再关闭旧水泵
+            next_sensor.open()
+            current_sensor.close()
+            (times, units) = format_times(operating_cycle)
+            time_str = ' '.join([f'{time} {unit}' for time, unit in zip(times, units)])
+            print(f'{self.name} {current_device_id} 已运行 {time_str}, 切换到传感器 {next_device_id}')
 
-def get_sensor_class_by_name(name:str) -> Sensor:
-    sensor_class_dict = {
-        'Pressures': PressureSensor,
-        'Temperatures': TemperatureSensor,
-        'Flows': FlowSensor,
-        'Pumps': PumpSensor,
-        'Fans': FanSensor,
-    }
-
-    sensor_class = sensor_class_dict.get(name, None)
-    if sensor_class is None:
-        # raise ValueError(f"Sensor {name} not found")
-        return Sensor
-    return sensor_class
+            self.auto_switch(device_id_list, operating_cycle, next_device_id)
+        # schedule_cron_job(switch_sensor, cron)
+        set_timeout(switch_sensor, operating_cycle)

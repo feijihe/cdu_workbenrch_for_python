@@ -81,6 +81,7 @@ sensor_state = {
 __all__ = [
     'FanSensor',
     'PumpSensor',
+    'ValveSensor',
     'FlowSensor',
     'TemperatureSensor',
     'PressureSensor',
@@ -91,6 +92,7 @@ __all__ = [
 
 from .FanSensor import FanSensor
 from .PumpSensor import PumpSensor
+from .ValveSensor import ValveSensor
 from .FlowSensor import FlowSensor
 from .TemperatureSensor import TemperatureSensor
 from .PressureSensor import PressureSensor
