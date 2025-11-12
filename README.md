@@ -30,7 +30,7 @@
 
 1. Build the Podman image:
    ```sh
-   podman build -t cdu-workbench .
+   podman build --arch arm64 -t cdu-workbench .
    ```
 
 2. Run the container:

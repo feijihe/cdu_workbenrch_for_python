@@ -96,3 +96,22 @@ systemctl --user enable cdu.service
 ```bash
 systemctl --user start cdu.service
 ```
+
+配置镜像
+```bash
+sudo nano ~/.config/containers/registries.conf
+```
+输入以下内容
+```conf
+unqualified-search-registries = ["docker.io"]
+
+[[registry]]
+location = "docker.io"
+[[registry.mirror]]
+location = "docker.xuanyuan.run"
+```
+
+登录镜像仓库
+```bash
+podman login -u <用户名> -p <密码> docker.xuanyuan.run
+```
