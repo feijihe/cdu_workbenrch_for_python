@@ -4,7 +4,6 @@ from typing import Dict
 
 class PressureSensor(Sensor):
     data: Dict = {}
-    index: int = 600
     type: str = 'pressure'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):

@@ -5,6 +5,7 @@ plugins:
         name: 'Valves'
         is_sensor: False
         can_write: True
+        index: 200
       config:
         defaults:
           count: 1
@@ -26,6 +27,7 @@ plugins:
         name: 'Pumps'
         is_sensor: False
         can_write: True
+        index: 300
       config: 
         defaults:
           count: 1
@@ -87,6 +89,7 @@ plugins:
         name: 'Flows'
         is_sensor: True
         can_write: False
+        index: 400
       config: 
         defaults:
           count: 1
@@ -107,6 +110,7 @@ plugins:
         name: 'Pressures'
         is_sensor: True
         can_write: False
+        index: 500
       config:
         defaults:
           count: 1
@@ -136,6 +140,7 @@ plugins:
         name: 'Temperatures'
         is_sensor: True
         can_write: False
+        index: 600
       config:
         defaults:
           count: 1

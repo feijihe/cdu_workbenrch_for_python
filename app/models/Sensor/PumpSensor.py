@@ -5,7 +5,6 @@ from app.models.Emiter import emiter
 class PumpSensor(Sensor):
     name: str = ''
     data: Dict = {}
-    index: int = 300
     type: str = 'pump'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
@@ -34,6 +33,7 @@ class PumpSensor(Sensor):
         config = setting_object.config['AlarmConfig']
         if 'Speed' not in self.data or 'Current' not in self.data:
             return sensor_state['work']
+        print(self.data['Speed'], self.data['Current'])
         if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
             return sensor_state['error']
         else:

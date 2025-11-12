@@ -3,7 +3,6 @@ from typing import Dict
 
 class FlowSensor(Sensor):
     data: Dict = {}
-    index: int = 500
     type: str = 'flow'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):

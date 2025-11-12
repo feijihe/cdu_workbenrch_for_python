@@ -6,7 +6,6 @@ from app.models.Emiter import emiter
 class FanSensor(Sensor):
     state = 'working'
     data: Dict = {}
-    index: int = 200
     type: str = 'fan'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
