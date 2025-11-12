@@ -83,6 +83,23 @@ def plugin_control(name: str, values: Dict, id: str = None):
     except Exception as e:
         return "异常错误: " + str(e)
 
+@emiter.on('plugin_control_by_index')
+def plugin_control_by_index(index: int, address: int, values: Dict = None):
+    plugin = plugin_manager.get_plugin_by_index(index)
+    if not plugin:
+        return '未找到索引为{}的插件'.format(index)
+    try:
+        write_address, write_method = plugin._address_map.get(address, (None, None))
+        if not write_address:
+            return '未找到地址为{}的插件'.format(write_address)
+        if not write_method:
+            return '未找到地址为{}的插件的写入方法'.format(write_address)
+        emiter.emit('modbus_client_write', write_method, write_address, values)
+        return True
+    except Exception as e:
+        print('插件控制异常', e)
+        return "异常错误: " + str(e)
+
 _is_update_date = False # 是否更新插件数据
 
 system_info = {

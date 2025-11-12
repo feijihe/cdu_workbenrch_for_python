@@ -88,7 +88,7 @@ class MBServerApp:
         try:
             data_block = self.get_data_block(data_type)
             # 使用setValues方法设置多个值
-            result = data_block.setValues(address, values)
+            result = data_block.setValues(address, values, False)
             # 如果result为None表示成功
             success = result is None
             if success:
@@ -98,7 +98,7 @@ class MBServerApp:
                 print(f"✗ 设置 {data_type} 地址范围失败: {result}")
             return success
         except Exception as e:
-            print(f"✗ 设置多个值时出错: {e}")
+            print(f"✗ 设置多个值时出错: {e}", values)
             return False
     
     def update_data_block(self, data_type: str, values: List[int]) -> bool:

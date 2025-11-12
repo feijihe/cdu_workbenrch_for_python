@@ -74,6 +74,7 @@ class Plugin():
     name: str = ''
     can_write: bool = False
     SensorClass = Sensor
+    index: int = 0
 
     def __init_subclass__(cls):
         # 检查子类是否定义了 'name' 静态属性
@@ -88,12 +89,15 @@ class Plugin():
         self.name = properties.get('name', '')
         self.is_sensor = properties.get('is_sensor', False)
         self.can_write = properties.get('can_write', False)
+        self.index = properties.get('index', 0)
         self.SensorClass = get_sensor_class_by_name(self.name)
 
         self.config = config
         self.merged_config = generate_merged_config(self.config)
         self.sensors: Dict[str, Sensor] = {}
         self.data = []
+
+        self._address_map: Dict[int, int] = {}
 
         self.init_sensors()
         self.init_config()
@@ -133,24 +137,40 @@ class Plugin():
     def update_date_by_result(self, read_result: Dict[int, Any]):
         """根据读取结果更新插件数据"""
         data = []
+        address_map_data = []
         devices = self.config["devices"]
+        default_config = self.config['defaults']
         for device_id, device_config in devices.items():
             item = {}
+            address_map_data_item = {}
+            item['Id'] = device_id
             for key, config in device_config.items():
-                item['Id'] = device_id
                 item[key] = read_result.get(config['address'], None)
+                write_data = {}
+                write_data['value'] = read_result.get(config['address'], None)
+                write_data['address'] = config['address']
+                write_data['write_method'] = default_config.get('param_defaults', {}).get(key, {}).get('write_method', None)
+                # address_map_data.append(write_data)
+                address_map_data_item[key] = write_data
             data.append(item)
-        self.update_data(data)
+            address_map_data.append(address_map_data_item)
+        self.update_data(data, address_map_data)
 
-    def update_data(self, data):
+    def update_data(self, data, address_map_data):
         i = 0
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             for key, value in item.items():
                 if key == 'Id':
                     continue
-                if len(self.data) == 0 or self.data[index].get(key, None) != value:
-                    emiter.emit('mb_server_set_values', 'holding_registers', sensor.index + i, value)
+                if (len(self.data) == 0):
+                    map_address = self.index + i
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, value)
+                    config = address_map_data[index][key]
+                    self._address_map[map_address] = (config['address'], config['write_method'])
+                elif self.data[index].get(key, None) != value:
+                    map_address = self.index + i
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, value)
                 i += 1
             sensor.update_data(item)
         self.data = data
@@ -231,11 +251,7 @@ class Plugin():
                 config.append(cfg)
                 write_values.append({key: body[key]})
 
-        write_success = self.write_modbus_by_config(config, write_values)
-
-        if write_success:
-            return True, 'write success'
-        return False, "wirte error !"
+        return self.write_modbus_by_config(config, write_values)
 
     def write_modbus_by_config(
         self, config: dict[str, Any] | list[dict[str, Any]], values, verify_write: bool = False
@@ -253,8 +269,8 @@ class Plugin():
                 
                 result = emiter.emit('modbus_client_write', write_method, cfg['address'], value, cfg['slave'] )
                 if not result:
-                    return False
-            return True
+                    return False, "wirte error !"
+            return True, 'write success'
 
         except Exception as e:
             print(f"批量写入Modbus发生错误: {str(e)}")

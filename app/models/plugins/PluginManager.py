@@ -51,6 +51,12 @@ class PluginManager:
     def get_plugin_by_name(self, name: str) -> Plugin | None:
         name = name.lower()
         return self.plugin_dict.get(name, None)
+    
+    def get_plugin_by_index(self, index: int) -> Plugin | None:
+        for plugin in self.plugin_dict.values():
+            if plugin.index == index:
+                return plugin
+        return None
 
     # 更新插件数据
     def update_plugin_data(self):

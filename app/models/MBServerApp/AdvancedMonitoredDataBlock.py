@@ -4,6 +4,8 @@ from typing import List, Union
 # from .OperationLogger import OperationLogger
 from pymodbus.constants import ExcCodes
 
+from app.models.Emiter import emiter
+
 class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     """高级监听数据块"""
     
@@ -54,7 +56,7 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
                 
         return result
     
-    def setValues(self, address: int, values: List[int]) -> Union[None, ExcCodes]:
+    def setValues(self, address: int, values: List[int], is_listen: bool = True) -> Union[None, ExcCodes]:
         """写入值时触发监听"""
         self.operation_count += 1
         
@@ -77,7 +79,8 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
             self.app.trigger_event('write', self.name, address, values)
             self.app.trigger_event('write_specific', self.name, address, values)
         # 监听处理
-        self._on_write_operation(address, values)
+        if is_listen:
+            self._on_write_operation(address, values)
         
         # 更新数据
         for i, value in enumerate(values):
@@ -92,8 +95,9 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     
     def _on_read_operation(self, address: int, count: int, values: List[int]):
         """读取操作监听处理"""
-        timestamp = datetime.now().strftime('%H:%M:%S')
-        print(f"[{timestamp}] 📖 读取 {self.name} - 地址: {address}, 数量: {count}, 值: {values}")
+        pass
+        # timestamp = datetime.now().strftime('%H:%M:%S')
+        # print(f"[{timestamp}] 📖 读取 {self.name} - 地址: {address}, 数量: {count}, 值: {values}")
         
         # 自定义处理
         # self._custom_read_handler(address, count, values)
@@ -103,6 +107,8 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     
     def _on_write_operation(self, address: int, values: List[int]):
         """写入操作监听处理"""
+        index = address // 100 * 100
+        emiter.emit('plugin_control_by_index', index, address, values)
         pass
         # timestamp = datetime.now().strftime('%H:%M:%S')
         # print(f"[{timestamp}] ✏️ 写入 {self.name} - 地址: {address}, 值: {values}")
