@@ -5,100 +5,13 @@ from .utils import async_scheduler, get_pid_object, unit_convert, run_async_sche
 from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSerialClient, ModbusClientsManager, MBServerApp, AlarmLog, SerialPortMonitor
 from .models.Emiter import emiter
 from typing import Dict, List
+from .init_model import init_pid_and_settings, init_plugin_manager, init_modbus_client_manager, init_snmp_server, init_modbus_server, init_modbus_clients
 
-alarm_log = AlarmLog()
+# alarm_log = AlarmLog()
 
-modbus_client_manager = ModbusClientsManager() 
-
-plugin_manager = PluginManager()
-
-setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
-setting_config = setting_object.config
-
-fan_pid = get_pid_object(setting_object.config["PIDControl"]["Fan"], "Fan", setting_object.config["TargetConfig"]["TargetTemperature"])
-flow_pid = get_pid_object(setting_object.config["PIDControl"]["Flow"], "Flow", setting_object.config["TargetConfig"]["TargetFlow"])
-pressure_pid = get_pid_object(setting_object.config["PIDControl"]["Pressure"], "Pressure", setting_object.config["TargetConfig"]["TargetPressureDiff"])
-
-# 监听配置文件变化, 变化后更新pid
-@setting_object.change()
-def setting_change(config):
-    flow_pid_config = config["PIDControl"]["Flow"]
-    pressure_pid_config = config["PIDControl"]["Pressure"]
-    fan_pid_config = config["PIDControl"]["Fan"]
-    fan_pid.change_option({
-        "Kp": fan_pid_config["Kp"],
-        "Ki": fan_pid_config["Ki"],
-        "Kd": fan_pid_config["Kd"],
-        "Dt": unit_convert(fan_pid_config['Dt'], fan_pid_config['Unit']),
-        "taget_value": config["TargetConfig"]["TargetFan"],
-    })
-    flow_pid.change_option({
-        "Kp": flow_pid_config["Kp"],
-        "Ki": flow_pid_config["Ki"],
-        "Kd": flow_pid_config["Kd"],
-        "Dt": unit_convert(flow_pid_config['Dt'], flow_pid_config['Unit']),
-        "taget_value": config["TargetConfig"]["TargetFlow"],
-    })
-    pressure_pid.change_option({
-        "Kp": pressure_pid_config["Kp"],
-        "Ki": pressure_pid_config["Ki"],
-        "Kd": pressure_pid_config["Kd"],
-        "Dt": unit_convert(pressure_pid_config['Dt'], pressure_pid_config['Unit']),
-        "taget_value": config["TargetConfig"]["TargetPressureDiff"],
-    })
-
-@emiter.on('modbus_client_write')
-def modbus_client_write(write_method: str, address: int, values: List[int], device_id: int = 1):
-    mb_client = modbus_client_manager.get_connected_client()
-    if not mb_client:
-        print("未连接Modbus客户端")
-        return
-    return mb_client.write(write_method, address, values, device_id)
-
-@emiter.on('modbus_client_read')
-def modbus_client_read(read_method: str, address: int, count: int = 1, device_id: int = 1):
-    mb_client = modbus_client_manager.get_connected_client()
-    if not mb_client:
-        print("未连接Modbus客户端")
-        return None
-    return mb_client.read(read_method, address, count, device_id)
-    
-@emiter.on('plugin_control')
-def plugin_control(name: str, values: Dict, id: str = None):
-    plugin = plugin_manager.get_plugin_by_name(name)
-    if not plugin:
-        return
-    try:
-        if not id == None:
-            valid, result = plugin.validate_query(id) # 校验查询参数是否合法
-            if not valid:
-                return result
-        valid, result = plugin.validate_body(values)
-        if not valid:
-            return result
-        success, res = plugin.write_modbus(values, id)
-        if not success:
-            return res
-        return True
-    except Exception as e:
-        return "异常错误: " + str(e)
-
-@emiter.on('plugin_control_by_index')
-def plugin_control_by_index(index: int, address: int, values: Dict = None):
-    plugin = plugin_manager.get_plugin_by_index(index)
-    if not plugin:
-        return '未找到索引为{}的插件'.format(index)
-    try:
-        write_address, write_method = plugin._address_map.get(address, (None, None))
-        if not write_address:
-            return '未找到地址为{}的插件'.format(write_address)
-        if not write_method:
-            return '未找到地址为{}的插件的写入方法'.format(write_address)
-        emiter.emit('modbus_client_write', write_method, write_address, values)
-        return True
-    except Exception as e:
-        print('插件控制异常', e)
-        return "异常错误: " + str(e)
+modbus_client_manager = init_modbus_client_manager() 
+plugin_manager = init_plugin_manager()
+setting_object, fan_pid, flow_pid, pressure_pid = init_pid_and_settings()
 
 _is_update_date = False # 是否更新插件数据
 
@@ -145,7 +58,7 @@ def create_quart_app(config, controller=None):
     async def start_async_tasks():
         # 配置前端路由
         create_routes(app)
-        init_modbus_clients(config)
+        init_modbus_clients(config, modbus_client_manager)
 
         def run_update_plugin_data():
             global _is_update_date
@@ -155,8 +68,8 @@ def create_quart_app(config, controller=None):
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
 
         plugin_manager.init_plugins()
-        run_snmp_app(config)
-        run_mb_server_app(config)
+        init_snmp_server(config)
+        init_modbus_server(config)
 
         pid_controllers = {
             'fan_pid': fan_pid,
@@ -187,140 +100,4 @@ def create_quart_app(config, controller=None):
         if hasattr(app, 'snmp_app'):
             app.snmp_app.stop()
 
-    # http_config = global_config['http']
-    # app.run(host=http_config['host'], port=http_config['port'], debug=False)
     return app
-
-def create_snmp_app():
-    snmp_app = SnmpAPP()
-
-    # 注册处理函数
-    @snmp_app.oid('1.3.6.1.2.1.1.3.0')
-    def getSystemInfo():
-        return '0'
-
-    @snmp_app.oid("1.3.6.1.2.1.1.1.0")
-    def getFanData():
-        plugin = plugin_manager.get_plugin_by_name('Pumps')
-        data = plugin.sensors['1']._format_data('DutyCycle')
-        return data
-
-    bind_get_request(snmp_app) # 绑定 GET GETNEXT 请求处理函数
-    bind_set_request(snmp_app) # 绑定 SET 请求处理函数
-
-    return snmp_app
-
-def run_snmp_app(config):
-    snmp_app = create_snmp_app()
-    snmp_config = config['snmp']
-    if not snmp_config['enable']:
-        return
-
-    def run_snmp_app():
-        snmp_app.run_with_thread(host=snmp_config['host'], port=snmp_config['port'], community=snmp_config['community'])
-    # 创建并启动SNMP应用线程
-    snmp_thread = threading.Thread(target=run_snmp_app, daemon=True, name='SNMP-App')
-    snmp_thread.start()
-
-def create_mb_server_app():
-    mb_server_app = MBServerApp(
-        address_length=4096,
-        identity_info_name={
-            'VendorName': "CDU-20U",
-            'ProductCode': "CDU-20U",
-            'VendorUrl': "https://www.cdu.com",
-            'ProductName': "CDU-20U",
-        },
-    )
-
-    @mb_server_app.add_event_listener('read')
-    def on_read(event_name, address, result):
-        print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
-
-    @mb_server_app.add_event_listener('write')
-    def on_write(event_name, address, value):
-        # print(f"写入事件: {event_name}, 地址: {address}, 值: {value}")
-        pass
-
-
-    return mb_server_app
-
-def run_mb_server_app(config):
-    global _global_mb_server_app
-    mb_server_app = create_mb_server_app()
-    _global_mb_server_app = mb_server_app  # 保存全局引用以便清理时停止
-    
-    # 获取配置
-    mb_server_config = config.get('modbus_server', {})
-    
-
-    tcp_config = mb_server_config.get('tcp', {})
-    serial_config = mb_server_config.get('serial', {})
-    
-    # 处理串口端口自动检测
-    serial_port = serial_config.get('port', 'auto')
-    if serial_port == 'auto':
-        try:
-            ports = SerialPortMonitor.get_ports_info()
-            if ports:
-                serial_config['port'] = ports[0]
-                print(f"自动检测到串口: {serial_config.get('port', 'auto')}")
-            else:
-                print("警告: 未找到可用的串口设备")
-                serial_config['port'] = None  # 设为None表示不启动串口服务器
-        except Exception as e:
-            print(f"串口自动检测失败: {e}")
-            serial_config['port'] = None
-    else:
-        is_connected = SerialPortMonitor.is_port_connected(serial_port)
-
-        if not is_connected:
-            print(f"警告: 串口 {serial_port} 未连接")
-            serial_config['port'] = None  # 设为None表示不启动串口服务器
-    
-    def run_dual_servers():
-        # 使用新方法在同一线程中运行TCP和Serial服务器
-        # print(f"准备启动服务器: TCP={tcp_config}, Serial={serial_config}")
-        # if tcp_config['enable'] and serial_config['enable']:
-        #     mb_server_app.run_servers_together(tcp_config, serial_config)
-        if tcp_config['enable']:
-            mb_server_app.run_tcp_server(host=tcp_config['host'], port=tcp_config['port'])
-        elif serial_config['enable']:
-            mb_server_app.run_serial_server(port=serial_config['port'], baudrate=serial_config['baudrate'], timeout=serial_config['timeout'])
-    
-    # 创建并启动Modbus双服务器应用线程
-    mb_server_thread = threading.Thread(target=run_dual_servers, daemon=True, name='MB-Dual-Servers')
-    mb_server_thread.start()
-    
-    @emiter.on('mb_server_set_values')
-    def on_set_values(data_type, address, values):
-        # print(f"写入事件: {data_type}, 地址: {address}, 值: {values}")
-        if isinstance(values, int):
-            values = [values]
-        mb_server_app.set_values(data_type, address, values)
-
-def init_modbus_clients(config):
-    modbus_client_config = config['modbus_client']
-    tcp_config = modbus_client_config['tcp']
-    serial_config = modbus_client_config['serial']
-    if not tcp_config['enable'] and not serial_config['enable']:
-        return
-    # 初始化TCP客户端
-    if tcp_config['enable']:
-        TCP_client = ModbusTcpClient(host=tcp_config['host'], port=tcp_config['port'], timeout=tcp_config['timeout'])
-        modbus_client_manager.add_client(TCP_client)
-    # 初始化RTU客户端
-    if serial_config['enable']:
-        RTU_client = ModbusSerialClient(port=serial_config['port'], baudrate=serial_config['baudrate'], timeout=serial_config['timeout'])
-        modbus_client_manager.add_client(RTU_client)
-
-    @emiter.on("modbus_connected_change")
-    def connected_change(is_connected: bool):
-        global _is_update_date
-        _is_update_date = is_connected # 当Modbus连接建立时, 启动插件数据更新任务
-        if is_connected:
-            print('Modbus连接已建立, 启动插件数据更新任务')
-        else:
-            print('Modbus连接已断开, 取消插件数据更新任务')
-
-    modbus_client_manager.init_finish()
