@@ -19,6 +19,15 @@ system_info = {
     "run": False,
 }
 
+@emiter.on("modbus_connected_change")
+def connected_change(is_connected: bool):
+    global _is_update_date
+    _is_update_date = is_connected # 当Modbus连接建立时, 启动插件数据更新任务
+    if is_connected:
+        print('Modbus连接已建立, 启动插件数据更新任务')
+    else:
+        print('Modbus连接已断开, 取消插件数据更新任务')
+
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool):
     if system_info['run'] == run_state:

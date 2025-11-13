@@ -19,11 +19,11 @@ class PumpSensor(Sensor):
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
         emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
     
-    def open(self):
+    def open(self, duty_cycle: int = 20):
         duty_address = self.config['DutyCycle']['address']
         status_address = self.config['Status']['address']
 
-        emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
+        emiter.emit('modbus_client_write', 'write_registers', duty_address, [duty_cycle])
         emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
 
     @property

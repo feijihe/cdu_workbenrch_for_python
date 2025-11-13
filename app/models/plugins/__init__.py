@@ -320,7 +320,6 @@ class Plugin():
             current_sensor = self.sensors[current_device_id]
             next_device_id = get_next_item_in_list(device_id_list, current_device_id)
             next_sensor = self.sensors[next_device_id]
-
             while next_sensor.state == sensor_state['error']:
                 print(f'传感器 {self.name} {next_device_id} 状态错误，切换到下一个继续尝试')
                 next_device_id = get_next_item_in_list(device_id_list, next_device_id)
@@ -329,12 +328,23 @@ class Plugin():
                     print(f'当前运行传感器：{self.name} {current_device_id}， 已切换到最后一个传感器，无多余可用传感器')
                     self.auto_switch(device_id_list, operating_cycle, current_device_id)
                     return 
-            # 新开启新水泵，再关闭旧水泵
-            next_sensor.open()
-            current_sensor.close()
-            (times, units) = format_times(operating_cycle)
-            time_str = ' '.join([f'{time} {unit}' for time, unit in zip(times, units)])
-            print(f'{self.name} {current_device_id} 已运行 {time_str}, 切换到传感器 {next_device_id}')
+            """
+            先把占空比调小，再用低占空比开启新水泵，
+            等新水泵运行到指定时间，再关闭旧水泵，
+            最后把占空比调回原来的比例。
+            """
+            current_duty_cycle = current_sensor.data.get('DutyCycle', 0)
+            _duty_cycle = max(20, current_duty_cycle // 2) # 占空比不能低于20%
+            self.write_modbus({ "DutyCycle": _duty_cycle }, current_sensor.name)
+            next_sensor.open(_duty_cycle)
+            def close_current_sensor():
+                current_sensor.close()
+                next_sensor.open(current_duty_cycle)
+                (times, units) = format_times(operating_cycle)
+                time_str = ' '.join([f'{time} {unit}' for time, unit in zip(times, units)])
+                print(f'{self.name} {current_device_id} 已运行 {time_str}, 切换到传感器 {next_device_id}')
+            # 等待新水泵运行到指定时间
+            set_timeout(close_current_sensor, 10)
 
             self.auto_switch(device_id_list, operating_cycle, next_device_id)
         # schedule_cron_job(switch_sensor, cron)

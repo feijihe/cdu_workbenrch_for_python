@@ -207,13 +207,4 @@ def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
         RTU_client = ModbusSerialClient(port=serial_config['port'], baudrate=serial_config['baudrate'], timeout=serial_config['timeout'])
         modbus_client_manager.add_client(RTU_client)
 
-    @emiter.on("modbus_connected_change")
-    def connected_change(is_connected: bool):
-        global _is_update_date
-        _is_update_date = is_connected # 当Modbus连接建立时, 启动插件数据更新任务
-        if is_connected:
-            print('Modbus连接已建立, 启动插件数据更新任务')
-        else:
-            print('Modbus连接已断开, 取消插件数据更新任务')
-
     modbus_client_manager.init_finish()
