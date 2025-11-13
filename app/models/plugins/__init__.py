@@ -160,19 +160,19 @@ class Plugin():
         i = 0
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
+            sensor.update_data(item)
             for key, value in item.items():
                 if key == 'Id':
                     continue
                 if (len(self.data) == 0):
                     map_address = self.index + i
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, value)
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, [sensor._format_data(key)])
                     config = address_map_data[index][key]
                     self._address_map[map_address] = (config['address'], config['write_method'])
                 elif self.data[index].get(key, None) != value:
                     map_address = self.index + i
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, value)
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, [sensor._format_data(key)])
                 i += 1
-            sensor.update_data(item)
         self.data = data
     
     def read_modbus_by_config(self, config):
