@@ -10,7 +10,7 @@ modbus_client:
     timeout: 4
   serial:
     enable: True
-    port: COM2
+    port: /dev/com2
     baudrate: 115200
     timeout: 4
     data_bits: 8
@@ -26,13 +26,13 @@ snmp:
 
 modbus_server:
   tcp:
-    enable: True
+    enable: False
     host: 0.0.0.0
     port: 5020
     timeout: 4
   serial:
     enable: True
-    port: COM8
+    port: /dev/com4
     baudrate: 115200
     timeout: 4
     data_bits: 8
