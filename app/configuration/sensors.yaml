@@ -2,7 +2,7 @@
 plugins:
   - valve:
       properties:
-        name: 'Valves'
+        name: Valves
         is_sensor: False
         can_write: True
         index: 200
@@ -14,7 +14,7 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: '$DutyCycle / 100'
+              formula: $DutyCycle / 100
               unit: '%'
               min: 0
               max: 100
@@ -36,16 +36,16 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: '$DutyCycle / 100'
+              formula: $DutyCycle / 100
               unit: '%'
               min: 0
               max: 100
             Speed:
               read_method: read_holding_registers
-              unit: 'RPM'
+              unit: RPM
             Current:
               read_method: read_holding_registers
-              unit: 'A'
+              unit: A
               decimal_places: 3
             Status:
               read_method: read_coils
@@ -84,7 +84,7 @@ plugins:
             auto_switch: False
   - flow:
       properties:
-        name: 'Flows'
+        name: Flows
         is_sensor: True
         can_write: False
         index: 400
@@ -95,8 +95,9 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: '($value / 1000 - 4) * 0.7'
-              unit: 'L/min'
+              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m3/h 2 L/min
+              formula: ($value - 4000) * 18 / 960
+              unit: L/min
               min: 0
               max: 1000
               decimal_places: 2
@@ -109,7 +110,7 @@ plugins:
               address: 3398
   - pressure:
       properties:
-        name: 'Pressures'
+        name: Pressures
         is_sensor: True
         can_write: False
         index: 500
@@ -120,8 +121,8 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: ($value / 1000 - 4) * 0.85
-              unit: 'PSI'
+              formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
+              unit: PSI
               min: 0
               max: 1000
               decimal_places: 2
@@ -140,7 +141,7 @@ plugins:
               address: 3395
   - temperature:
       properties:
-        name: 'Temperatures'
+        name: Temperatures
         is_sensor: True
         can_write: False
         index: 600
@@ -151,7 +152,6 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: '($value / 1000 - 4) * 0.85'
               unit: '℃'
               min: -40
               max: 80
@@ -175,11 +175,33 @@ plugins:
           env_temperature:
             value:
               address: 3376
+  - ph:
+      properties:
+        name: PHs
+        is_sensor: True
+        can_write: False
+        index: 700
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          param_defaults:
+            value:
+              read_method: read_holding_registers
+              formula: ($value - 4000) / 1000 * 14 / 16
+              unit: pH
+              min: 0
+              max: 14
+              decimal_places: 1
+        devices:
+          PH1:
+            value:
+              address: 3399
 
 # computed_devices:
 #   Supply_Temperature_Avg:
 #     unit: '℃'
-#     type: 'temperature'
+#     type: temperature
 #     value:
 #       expression: (Temperatures.T1.value + Temperatures.T2.value) / 2
 #   Ambient_Temperature_Avg:
@@ -187,7 +209,7 @@ plugins:
 #     value:
 #       expression: (Temperatures.T3.value + Temperatures.T4.value) / 2
 #   cooling_Capacity:
-#     unit: 'kW'
-#     type: 'other'
+#     unit: kW
+#     type: other
 #     value:
 #       expression: (Temperatures.T5.value - Temperatures.T3.value) * Pumps.2.DutyCycle
