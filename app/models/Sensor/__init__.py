@@ -101,10 +101,8 @@ class Sensor(ABC):
 sensor_state = {
     'no_work': 0,
     'work': 1,
-    # 'cold_water': 1.
-    # 'hot_water': 2,
-    'warning': 3,
-    'error': 4
+    'warning': 2,
+    'error': 3
 }
 
 __all__ = [
@@ -116,6 +114,7 @@ __all__ = [
     'PressureSensor',
     'Sensor',
     'sensor_state',
+    'PhSensor',
 ]
 
 
@@ -125,3 +124,4 @@ from .ValveSensor import ValveSensor
 from .FlowSensor import FlowSensor
 from .TemperatureSensor import TemperatureSensor
 from .PressureSensor import PressureSensor
+from .PhSensor import PhSensor

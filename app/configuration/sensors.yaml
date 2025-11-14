@@ -139,6 +139,24 @@ plugins:
           P4:
             value:
               address: 3395
+          P5:
+            value:
+              address: 3396
+          P6:
+            value:
+              address: 3397
+          P7:
+            value:
+              address: 3398
+          P8:
+            value:
+              address: 3399
+          P9:
+            value:
+              address: 3400
+          P10:
+            value:
+              address: 3401
   - temperature:
       properties:
         name: Temperatures
@@ -172,9 +190,18 @@ plugins:
           T5:
             value:
               address: 3332
-          env_temperature:
+          T6:
             value:
-              address: 3376
+              address: 3333
+          T7:
+            value:
+              address: 3334
+          T8:
+            value:
+              address: 3335
+          # env_temperature:
+          #   value:
+          #     address: 3376
   - ph:
       properties:
         name: PHs
