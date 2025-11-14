@@ -166,12 +166,12 @@ class Plugin():
                     continue
                 if (len(self.data) == 0):
                     map_address = self.index + i
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, [sensor._format_data(key)])
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key))
                     config = address_map_data[index][key]
                     self._address_map[map_address] = (config['address'], config['write_method'])
                 elif self.data[index].get(key, None) != value:
                     map_address = self.index + i
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, [sensor._format_data(key)])
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key))
                 i += 1
         self.data = data
     

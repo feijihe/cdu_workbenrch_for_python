@@ -46,31 +46,29 @@ plugins:
             Current:
               read_method: read_holding_registers
               unit: 'A'
+              decimal_places: 3
             Status:
               read_method: read_coils
               write_method: write_coil
         devices:
           '1':
             DutyCycle:
-              address: 2640
+              address: 2192
             Speed:
-              address: 2128
+              address: 2080
             Current:
-              address: 2129
+              address: 2081
             Status:
               address: 784
           '2':
             DutyCycle:
-              address: 2672
+              address: 2193
             Speed:
-              address: 2160
+              address: 2082
             Current:
-              address: 2161
+              address: 2083
             Status:
               address: 785
-          '3':
-            Status:
-              address: 786
         group_list:
           - devices:
               - '1'
@@ -101,10 +99,14 @@ plugins:
               unit: 'L/min'
               min: 0
               max: 1000
+              decimal_places: 2
         devices:
-          Rate_Flow:
+          Flow1:
             value:
-              address: 3394
+              address: 3397
+          Flow2:
+            value:
+              address: 3398
   - pressure:
       properties:
         name: 'Pressures'
@@ -122,19 +124,20 @@ plugins:
               unit: 'PSI'
               min: 0
               max: 1000
+              decimal_places: 2
         devices:
-          Supply_Pressure_P1:
+          P1:
             value:
               address: 3392
-          Supply_Pressure_P2:
+          P2:
             value:
               address: 3393
-          Supply_Pressure_P3:
+          P3:
             value:
-              address: 3392
-          Supply_Pressure_P4:
+              address: 3394
+          P4:
             value:
-              address: 3393
+              address: 3395
   - temperature:
       properties:
         name: 'Temperatures'
@@ -152,32 +155,39 @@ plugins:
               unit: '℃'
               min: -40
               max: 80
+              decimal_places: 1
         devices:
-          Supply_Temperature_P1:
+          T1:
             value:
-              address: 3394
-          Supply_Temperature_P2:
+              address: 3328
+          T2:
             value:
-              address: 3395
-          Supply_Temperature_P3:
+              address: 3329
+          T3:
             value:
-              address: 3396
-          Supply_Temperature_P4:
+              address: 3330
+          T4:
             value:
-              address: 3397
+              address: 3331
+          T5:
+            value:
+              address: 3332
+          env_temperature:
+            value:
+              address: 3376
 
-computed_devices:
-  Supply_Temperature_Avg:
-    unit: '℃'
-    type: 'temperature'
-    value:
-      expression: (Temperatures.Supply_Temperature_P1.value + Temperatures.Supply_Temperature_P2.value) / 2
-  Ambient_Temperature_Avg:
-    unit: '℃'
-    value:
-      expression: (Temperatures.Supply_Temperature_P3.value + Temperatures.Supply_Temperature_P4.value) / 2
-  cooling_Capacity:
-    unit: 'kW'
-    type: 'other'
-    value:
-      expression: (Temperatures.Supply_Temperature_P1.value - Temperatures.Supply_Temperature_P3.value) * Pumps.2.DutyCycle
+# computed_devices:
+#   Supply_Temperature_Avg:
+#     unit: '℃'
+#     type: 'temperature'
+#     value:
+#       expression: (Temperatures.T1.value + Temperatures.T2.value) / 2
+#   Ambient_Temperature_Avg:
+#     unit: '℃'
+#     value:
+#       expression: (Temperatures.T3.value + Temperatures.T4.value) / 2
+#   cooling_Capacity:
+#     unit: 'kW'
+#     type: 'other'
+#     value:
+#       expression: (Temperatures.T5.value - Temperatures.T3.value) * Pumps.2.DutyCycle

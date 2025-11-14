@@ -5,7 +5,6 @@ def read_handler(client, read_method: str, address: int, count: int, device_id: 
         if not client.connected:
             if client.connected != client.last_connected:
                 client.last_connected = client.connected
-                client._run_connected_change_callback()
             return None
 
         # 检查读取方法是否有效

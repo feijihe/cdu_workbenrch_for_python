@@ -85,7 +85,8 @@ def init_modbus_server(config):
 
     @mb_server_app.add_event_listener('read')
     def on_read(event_name, address, result):
-        print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
+        pass
+        # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
 
     @mb_server_app.add_event_listener('write')
     def on_write(event_name, address, value):
@@ -117,7 +118,7 @@ def init_modbus_server(config):
 
         if not is_connected:
             print(f"警告: 串口 {serial_port} 未连接")
-            serial_config['port'] = None  # 设为None表示不启动串口服务器
+            # serial_config['port'] = None  # 设为None表示不启动串口服务器
     
     def run_dual_servers():
         # 使用新方法在同一线程中运行TCP和Serial服务器

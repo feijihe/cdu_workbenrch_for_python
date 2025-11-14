@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict
 from app.utils.evaluate_expression import evaluate_expression
+from app.utils import to_u16
 
 class Sensor(ABC):
     name: str
@@ -47,9 +48,10 @@ class Sensor(ABC):
         """
         pass
 
-    def _format_data(self, key: str):
+    def _format_data(self, key: str, value = None):
         """格式化数据"""
-        value = self.data.get(key, 0)
+        if value is None:
+            value = self.data.get(key, 0)
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return value
@@ -57,17 +59,44 @@ class Sensor(ABC):
         if param_config is None:
             return value
         formula: str = param_config.get('formula', None)
+        decimal_places: int = param_config.get('decimal_places', 0)
+        # 处理decimal_places参数
+        try:
+            if decimal_places < 0:
+                decimal_places = 0
+        except:
+            decimal_places = 0
+        finally:
+            param_config['decimal_places'] = decimal_places
         if formula is None:
             return value
-        
+
         expression = formula.replace(f'${key}', str(value))
         try:
-            return evaluate_expression(expression)
+            value = evaluate_expression(expression)
+            return round(value, decimal_places)
         except Exception as e:
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
             return value
+        
+    def _formate_hmi_data(self, key: str, value = None):
+        """格式化HMI数据"""
+        value = self._format_data(key, value)
+        params_config = self.default_config.get('param_defaults', None)
+        if params_config is None:
+            return int(value)
+        param_config = params_config.get(key, None)
+        if param_config is None:
+            return value
+        
+        decimal_places: int = param_config.get('decimal_places', 0)
+        res = value * 10 ** decimal_places
+        if res < 0 or res > 65535:
+            res = to_u16(res)
+
+        return int(round(res))
 
 sensor_state = {
     'no_work': 0,
