@@ -92,7 +92,7 @@ class Sensor(ABC):
             return value
         
         decimal_places: int = param_config.get('decimal_places', 0)
-        res = value * 10 ** decimal_places
+        res = value * (10 ** decimal_places)
         if res < 0 or res > 65535:
             res = to_u16(res)
 
