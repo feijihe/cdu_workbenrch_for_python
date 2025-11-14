@@ -33,6 +33,8 @@ def init_plugin_manager():
         plugin = plugin_manager.get_plugin_by_index(index)
         if not plugin:
             return '未找到索引为{}的插件'.format(index)
+        if address == index / 10: 
+            return plugin.write_modbus({'DutyCycle': values}) # 批量写入
         try:
             write_address, write_method = plugin._address_map.get(address, (None, None))
             if not write_address:
