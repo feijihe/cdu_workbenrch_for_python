@@ -97,7 +97,7 @@ class Plugin():
         self.sensors: Dict[str, Sensor] = {}
         self.data = []
 
-        self._address_map: Dict[int, int] = {}
+        self._address_map: Dict = {}
 
         self.init_sensors()
         self.init_config()
@@ -298,6 +298,7 @@ class Plugin():
                 return False,  "DutyCycle must be an integer",
             if duty_cycle < 0 or duty_cycle > 100:
                 return False,  "DutyCycle must be between 0 and 100",
+            values["DutyCycle"] = duty_cycle * 100
         if 'Power' not in values and 'DutyCycle' not in values:
             return False, "Invalid body"
 
