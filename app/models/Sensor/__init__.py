@@ -51,7 +51,7 @@ class Sensor(ABC):
     def _format_data(self, key: str, value = None):
         """格式化数据"""
         if value is None:
-            value = self.data.get(key, 0)
+            value = self.data.get(key, 0) or 0
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return value
