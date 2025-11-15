@@ -14,17 +14,17 @@ class PumpSensor(Sensor):
 
     def close(self):
         duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
+        # status_address = self.config['Status']['address']
 
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
-        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
+        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
     
     def open(self, duty_cycle: int = 20):
         duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
+        # status_address = self.config['Status']['address']
 
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [duty_cycle])
-        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
+        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
 
     @property
     def state(self) -> int:
@@ -35,7 +35,6 @@ class PumpSensor(Sensor):
             return sensor_state['error']
         if not self.data['Speed'] or not self.data['Current']:
             return sensor_state['error']
-        print(self.data['Speed'], self.data['Current'])
         if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
             return sensor_state['error']
         else:
@@ -46,8 +45,10 @@ class PumpSensor(Sensor):
         res['DutyCycle'] = self._format_data("DutyCycle")
         res['Speed'] = self._format_data("Speed")
         res['Current'] = self._format_data("Current")
-        res['state'] = 1
-        res['Status'] = 1 if self.data['Status'] else 0
+        # res['state'] = 1
+        # res['Status'] = 1 if self.data['Status'] else 0
+        res['state'] = self.state
+        res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = f'{self.name}'
         res["Name"] = f'Pump {self.name}'
         return res
@@ -59,8 +60,10 @@ class PumpSensor(Sensor):
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res['Status'] = {
-            "Health": "Ok" if self.data['Status'] else "Warning",
-            "State": "Enabled" if self.data['Status'] else "Disabled",
+            # "Health": "Ok" if self.data['Status'] else "Warning",
+            # "State": "Enabled" if self.data['Status'] else "Disabled",
+            "Health": "Ok" if self.state == sensor_state['work'] else "Warning",
+            "State": "Enabled" if self.state == sensor_state['work'] else "Disabled",
         }
         if 'DutyCycle' in self.data:
             duty_cycle_reading = self._format_data("DutyCycle")

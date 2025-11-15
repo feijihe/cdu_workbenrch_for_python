@@ -14,14 +14,14 @@ class FanSensor(Sensor):
 
     def close(self):
         duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
+        # status_address = self.config['Status']['address']
 
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
         emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
     
     def open(self):
         duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
+        # status_address = self.config['Status']['address']
     
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [100])
         emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(1)])
@@ -37,8 +37,9 @@ class FanSensor(Sensor):
     
     def get_cdu_data(self):
         res = {}
-        res['state'] = 1
-        res['Status'] = 1 if self.data['Status'] else 0
+        res['state'] = self.state
+        # res['Status'] = 1 if self.data['Status'] else 0
+        res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = f'{self.name}'
         res["Name"] = f'Fan {self.name}'
         res['DutyCycle'] = self._format_data("DutyCycle")
@@ -53,7 +54,9 @@ class FanSensor(Sensor):
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res['Status'] = {
-            "Health": "Ok" if self.data['Status'] else "Warning",
+            # "Health": "Ok" if self.data['Status'] else "Warning",
+            # "State": "Enabled" if self.data['Status'] else "Disabled",
+            "Health": "Ok" if self.state == sensor_state['work'] else "Warning",
             "State": "Enabled" if self.data['Status'] else "Disabled",
         }
         duty_cycle_reading = self._format_data("DutyCycle")
