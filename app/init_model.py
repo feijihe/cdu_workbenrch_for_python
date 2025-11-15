@@ -87,8 +87,8 @@ def init_modbus_server(config):
 
     @mb_server_app.add_event_listener('read')
     def on_read(event_name, address, result):
-        pass
         # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
+        pass
 
     @mb_server_app.add_event_listener('write')
     def on_write(event_name, address, value):
