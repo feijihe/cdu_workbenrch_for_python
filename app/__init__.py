@@ -69,6 +69,7 @@ def create_quart_app(config, controller=None):
         create_routes(app)
         init_modbus_clients(config, modbus_client_manager)
 
+        plugin_manager.init_plugins() # 先注册插件，再更新数据
         def run_update_plugin_data():
             global _is_update_date
             if _is_update_date:
@@ -76,7 +77,6 @@ def create_quart_app(config, controller=None):
 
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
 
-        plugin_manager.init_plugins()
         init_snmp_server(config)
         init_modbus_server(config)
 

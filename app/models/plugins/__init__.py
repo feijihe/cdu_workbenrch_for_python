@@ -1,8 +1,10 @@
-from typing import Any, Dict
+from typing import Any, Dict, List
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
 from app.utils import get_next_item_in_list, format_times, set_timeout
+from .GroupManager import GroupManager
+
 
 # 延迟导入容器，用于解决循环引用问题
 class LazyPluginImporter:
@@ -98,6 +100,7 @@ class Plugin():
         self.data = []
 
         self._address_map: Dict = {}
+        self.group_manager_list: List[GroupManager] = []
 
         self.init_sensors()
         self.init_config()
@@ -156,23 +159,41 @@ class Plugin():
             address_map_data.append(address_map_data_item)
         self.update_data(data, address_map_data)
 
-    def update_data(self, data, address_map_data):
+    def update_data(self, data: List[Any], address_map_data):
         i = 0
-        for index,item in enumerate(data):
-            sensor = self.sensors[item['Id']]
-            sensor.update_data(item)
-            for key, value in item.items():
-                if key == 'Id':
-                    continue
-                if (len(self.data) == 0):
-                    map_address = self.index + i
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key))
-                    config = address_map_data[index][key]
-                    self._address_map[map_address] = (config['address'], config['write_method'])
-                elif self.data[index].get(key, None) != value:
-                    map_address = self.index + i
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key))
-                i += 1
+        if len(self.group_manager_list) > 0:
+            for group_manager in self.group_manager_list:
+                sensor = group_manager.sensor
+                index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
+                item = data[index]
+                for key, value in item.items():
+                    if key == 'Id':
+                        continue
+                    if (len(self.data) == 0):
+                        map_address = self.index + i
+                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
+                        config = address_map_data[index][key]
+                        self._address_map[map_address] = (config['address'], config['write_method'])
+                    elif self.data[index].get(key, None) != value:
+                        map_address = self.index + i
+                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
+                    i += 1
+        else:
+            for index,item in enumerate(data):
+                sensor = self.sensors[item['Id']]
+                sensor.update_data(item)
+                for key, value in item.items():
+                    if key == 'Id':
+                        continue
+                    if (len(self.data) == 0):
+                        map_address = self.index + i
+                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
+                        config = address_map_data[index][key]
+                        self._address_map[map_address] = (config['address'], config['write_method'])
+                    elif self.data[index].get(key, None) != value:
+                        map_address = self.index + i
+                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
+                    i += 1
         self.data = data
     
     def read_modbus_by_config(self, config):
@@ -305,14 +326,22 @@ class Plugin():
         return True, None
 
     def init_config(self):
-        group_list = self.config.get('group_list', [])
+        switch_list = self.config.get('switch_list', [])
 
-        for group in group_list:
+        for group in switch_list:
             devices = group.get('devices', [])
             auto_switch = group.get('auto_switch', False)
             if auto_switch:
                 self.auto_switch(devices, group.get('operating_cycle', 0))
         
+        group_list = self.config.get('group_list', [])
+        if len(group_list) > 0:
+            for group in group_list:
+                devices = group.get('devices', [])
+                sensors = [self.sensors[device_id] for device_id in devices]
+                self.group_manager_list.append(GroupManager(sensors))
+
+
     def auto_switch(self, device_id_list: list, operating_cycle: int, current_device_id: str=None):
         """切换传感器的状态"""
         if current_device_id is None:

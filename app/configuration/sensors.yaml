@@ -65,7 +65,7 @@ plugins:
               address: 2082
             Current:
               address: 2083
-        group_list:
+        switch_list:
           - devices:
               - '1'
               - '2'
@@ -169,7 +169,7 @@ plugins:
               unit: '℃'
               min: -40
               max: 80
-              decimal_places: 1
+              # decimal_places: 1
         devices:
           T1:
             value:
