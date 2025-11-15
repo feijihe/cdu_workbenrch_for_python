@@ -107,7 +107,10 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     
     def _on_write_operation(self, address: int, values: List[int]):
         """写入操作监听处理"""
-        index = address // 100 * 100
+        if address < 100:
+            index = address
+        else:
+            index = address // 100 * 100
         emiter.emit('plugin_control_by_index', index, address, values)
         # timestamp = datetime.now().strftime('%H:%M:%S')
         # print(f"[{timestamp}] ✏️ 写入 {self.name} - 地址: {address}, 值: {values}")

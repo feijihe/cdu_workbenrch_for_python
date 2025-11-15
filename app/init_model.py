@@ -30,11 +30,15 @@ def init_plugin_manager():
 
     @emiter.on('plugin_control_by_index')
     def plugin_control_by_index(index: int, address: int, values: Dict = None):
-        plugin = plugin_manager.get_plugin_by_index(index)
+        if index < 100:
+            plugin = plugin_manager.get_plugin_by_index(index * 10)
+        else:
+            plugin = plugin_manager.get_plugin_by_index(index)
         if not plugin:
-            return '未找到索引为{}的插件'.format(index)
-        if address == index / 10: 
-            return plugin.write_modbus({'DutyCycle': values}) # 批量写入
+            print('未找到索引为{}的插件'.format(index))
+            return 
+        if address == (plugin.index / 10): 
+            return plugin.write_modbus({'DutyCycle': values[0]}) # 批量写入
         try:
             write_address, write_method = plugin._address_map.get(address, (None, None))
             if not write_address:
