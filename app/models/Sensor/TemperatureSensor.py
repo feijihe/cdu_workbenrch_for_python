@@ -1,4 +1,4 @@
-from . import Sensor
+from . import Sensor, sensor_state
 from typing import Dict
 
 
@@ -22,7 +22,11 @@ class TemperatureSensor(Sensor):
 
     @property
     def state(self) -> int:
-        return self.state
+        temp = self._format_data('value')
+        if temp < 0 or temp > 60:
+            return sensor_state['error']
+        return sensor_state['work']
+        # return 1
 
     def get_cdu_data(self) -> dict:
         res = {}

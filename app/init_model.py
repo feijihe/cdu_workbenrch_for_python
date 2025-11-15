@@ -76,7 +76,7 @@ def init_modbus_server(config):
     """初始化Modbus服务器"""
     from .models import MBServerApp, SerialPortMonitor
     mb_server_app = MBServerApp(
-        address_length=4096,
+        address_length=65535,
         identity_info_name={
             'VendorName': "CDU-20U",
             'ProductCode': "CDU-20U",

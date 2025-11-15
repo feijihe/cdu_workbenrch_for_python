@@ -181,7 +181,6 @@ class Plugin():
         else:
             for index,item in enumerate(data):
                 sensor = self.sensors[item['Id']]
-                sensor.update_data(item)
                 for key, value in item.items():
                     if key == 'Id':
                         continue
@@ -194,6 +193,9 @@ class Plugin():
                         map_address = self.index + i
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
                     i += 1
+        for index,item in enumerate(data):
+            sensor = self.sensors[item['Id']]
+            sensor.update_data(item)
         self.data = data
     
     def read_modbus_by_config(self, config):
