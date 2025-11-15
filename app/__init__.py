@@ -75,7 +75,7 @@ def create_quart_app(config, controller=None):
             if _is_update_date:
                 plugin_manager.update_plugin_data()
 
-        threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
+        threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 0.5)).start()
 
         init_snmp_server(config)
         init_modbus_server(config)
