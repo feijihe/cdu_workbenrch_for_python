@@ -342,7 +342,6 @@ class Plugin():
                 sensors = [self.sensors[device_id] for device_id in devices]
                 self.group_manager_list.append(GroupManager(sensors))
 
-
     def auto_switch(self, device_id_list: list, operating_cycle: int, current_device_id: str=None):
         """切换传感器的状态"""
         if current_device_id is None:
