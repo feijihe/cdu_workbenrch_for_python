@@ -57,6 +57,7 @@ plugins:
             Temperature:
               read_method: read_holding_registers
               unit: °C
+              decimal_places: 1
             Voltage:
               read_method: read_holding_registers
               unit: V
