@@ -153,14 +153,15 @@ class PluginManager:
         return read_result
 
     def system_run(self):
-        for plugin in self.plugin_dict.values():
-            if plugin.can_write:
-                plugin.write_modbus({'DutyCycle': 20, 'Power': True})
+        pass
+        # for plugin in self.plugin_dict.values():
+        #     if plugin.can_write:
+        #         plugin.write_modbus({'DutyCycle': 20, 'Power': True})
 
     def system_stop(self):
         for plugin in self.plugin_dict.values():
             if plugin.can_write:
-                plugin.write_modbus({'DutyCycle': 0, 'Power': False})
+                plugin.write_modbus({'DutyCycle': 0})
 
     def get_computed_sensor_value(self) -> List[Dict]:
         """获取计算传感器值"""

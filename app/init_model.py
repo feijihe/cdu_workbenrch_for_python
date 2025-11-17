@@ -30,26 +30,33 @@ def init_plugin_manager():
 
     @emiter.on('plugin_control_by_index')
     def plugin_control_by_index(index: int, address: int, values: Dict = None):
+        from app import system_info
+        
+        if not system_info.get('run'):
+            print('系统未运行')
+            return False
         if index < 100:
             plugin = plugin_manager.get_plugin_by_index(index * 10)
         else:
             plugin = plugin_manager.get_plugin_by_index(index)
         if not plugin:
             print('未找到索引为{}的插件'.format(index))
-            return 
+            return False
         if address == (plugin.index / 10): 
             return plugin.write_modbus({'DutyCycle': values[0]}) # 批量写入
         try:
             write_address, write_method = plugin._address_map.get(address, (None, None))
             if not write_address:
-                return '未找到地址为{}的插件'.format(write_address)
+               print('未找到地址为{}的插件'.format(write_address))
+               return False
             if not write_method:
-                return '未找到地址为{}的插件的写入方法'.format(write_address)
+                print('未找到地址为{}的插件的写入方法'.format(write_address))
+                return False
             emiter.emit('modbus_client_write', write_method, write_address, values)
             return True
         except Exception as e:
             print('插件控制异常', e)
-            return "异常错误: " + str(e)
+            return False
 
     return plugin_manager
 

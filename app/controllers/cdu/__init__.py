@@ -1,6 +1,6 @@
 from quart import Quart, jsonify, request
 import time
-from app.controllers.utils import get_response_data
+from app.controllers.utils import get_response_data, validate_system_run
 from app.models.Emiter import emiter
 
 def create_components_routes(app: Quart, path: str):
@@ -58,6 +58,9 @@ def create_components_routes(app: Quart, path: str):
     
     @app.route(f"{path}/components/<string:name>", methods=["PATCH"])
     async def set_components(name: str):
+        if not validate_system_run():
+            return jsonify({"message": "系统未运行", "code": 1}), 400
+
         if not plugin_manager.check_plugin_can_write(name):
             return jsonify({
                 "message": f"Thermal device {name} not found",
@@ -80,7 +83,9 @@ def create_components_routes(app: Quart, path: str):
     
     @app.route(f"{path}/components/<string:name>/<string:id>", methods=["PATCH"])
     async def set_component_by_id(name: str, id: str):
-        print(f'name: {name}, id: {id}')
+        if not validate_system_run():
+            return jsonify({"message": "系统未运行", "code": 1}), 400
+        
         if not plugin_manager.check_plugin_can_write(name):
             return jsonify({
                 "message": f"Thermal device {name} not found",

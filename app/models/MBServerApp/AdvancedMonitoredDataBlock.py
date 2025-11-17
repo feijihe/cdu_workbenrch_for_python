@@ -107,6 +107,9 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     
     def _on_write_operation(self, address: int, values: List[int]):
         """写入操作监听处理"""
+        if address == 1:
+            emiter.emit('change_system_run_state', bool(values[0]))
+            return 
         if address < 100:
             index = address
         else:
