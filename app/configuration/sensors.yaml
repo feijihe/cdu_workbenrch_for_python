@@ -19,9 +19,16 @@ plugins:
               min: 0
               max: 100
               decimal_places: 2
+            Voltage:
+              read_method: read_holding_registers
+              unit: V
+              formula: $Voltage / 1000
+              decimal_places: 3
         devices:
           M1:
             DutyCycle:
+              address: 3427
+            Voltage:
               address: 3423
   - pump:
       properties:
@@ -37,11 +44,9 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: $DutyCycle / 100
               unit: '%'
               min: 0
               max: 100
-              decimal_places: 2
             Speed:
               read_method: read_holding_registers
               unit: RPM
