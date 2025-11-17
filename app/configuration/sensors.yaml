@@ -60,7 +60,7 @@ plugins:
             Voltage:
               read_method: read_holding_registers
               unit: V
-              formula: $Voltage / 1000
+              formula: $Voltage / 10
               decimal_places: 3
             Status:
               read_method: read_coils
@@ -74,9 +74,9 @@ plugins:
             Current:
               address: 2081
             Temperature:
-              address: 2113
+              address: 2112
             Voltage:
-              address: 2114
+              address: 2113
           '2':
             DutyCycle:
               address: 2193
