@@ -74,9 +74,9 @@ plugins:
             Current:
               address: 2081
             Temperature:
-              address: 2112
-            Voltage:
               address: 2113
+            Voltage:
+              address: 2112
           '2':
             DutyCycle:
               address: 2193
@@ -85,9 +85,9 @@ plugins:
             Current:
               address: 2083
             Temperature:
-              address: 2116
-            Voltage:
               address: 2117
+            Voltage:
+              address: 2116
         switch_list:
           - devices:
               - '1'
