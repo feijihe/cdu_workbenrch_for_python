@@ -54,6 +54,14 @@ plugins:
               read_method: read_holding_registers
               unit: A
               decimal_places: 3
+            Temperature:
+              read_method: read_holding_registers
+              unit: °C
+            Voltage:
+              read_method: read_holding_registers
+              unit: V
+              formula: $Voltage / 1000
+              decimal_places: 3
             Status:
               read_method: read_coils
               write_method: write_coil
@@ -65,6 +73,10 @@ plugins:
               address: 2080
             Current:
               address: 2081
+            Temperature:
+              address: 2113
+            Voltage:
+              address: 2114
           '2':
             DutyCycle:
               address: 2193
@@ -72,6 +84,10 @@ plugins:
               address: 2082
             Current:
               address: 2083
+            Temperature:
+              address: 2116
+            Voltage:
+              address: 2117
         switch_list:
           - devices:
               - '1'
