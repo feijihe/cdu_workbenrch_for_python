@@ -276,6 +276,46 @@ plugins:
           PH1:
             value:
               address: 3413
+  - pht: # 温湿度传感器
+      properties:
+        name: PHTs
+        is_sensor: True
+        can_write: False
+        index: 800
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          param_defaults:
+            Temperature:
+              read_method: read_holding_registers
+              formula: $Temperature / 100
+              unit: '℃'
+              min: -40
+              max: 80
+              decimal_places: 1
+            Humidity:
+              read_method: read_holding_registers
+              formula: $Humidity / 100
+              unit: '%'
+              min: 0
+              max: 100
+              decimal_places: 2
+            DewPoint:
+              read_method: read_holding_registers
+              formula: $DewPoint / 100
+              unit: '℃'
+              min: -40
+              max: 80
+              decimal_places: 1
+        devices:
+          PHT1:
+            Temperature:
+              address: 3344
+            Humidity:
+              address: 3345
+            DewPoint:
+              address: 3346
 
 # computed_devices:
 #   Supply_Temperature_Avg:
