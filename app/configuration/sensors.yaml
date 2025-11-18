@@ -337,18 +337,18 @@ computed_devices:
     unit: ℃
     type: temperature
     value:
-      expression: Temperatures.T4.value + Temperatures.T1.value
+      expression: Temperatures.T4.value - Temperatures.T1.value
   Cooling_Capacity:
     unit: kW
     type: other
     value:
-      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
+      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 6
   Differential_Pressure:
     unit: PSi
     value:
-      expression: Pressures.P4.value - Pressures.P3.value
+      expression: (Pressures.P4.value - Pressures.P3.value) * 10
   Total_Flow:
     unit: L/Min
     type: other
     value:
-      expression: Flows.F2.value
+      expression: Flows.F2.value * 10

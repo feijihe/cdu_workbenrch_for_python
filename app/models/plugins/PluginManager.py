@@ -3,9 +3,11 @@ from app.models.plugins import Plugin
 from app.models.Emiter import emiter
 from typing import Dict, List
 from app.models.utils import merge_contiguous_addresses
+from app.utils import to_u16
 from app.utils.evaluate_expression import evaluate_expression
 import yaml
 import re
+
 
 class PluginManager:
     computed_sensors: List[Dict[str, Dict]] = []
@@ -92,6 +94,7 @@ class PluginManager:
         for computed_sensor in self.computed_sensors:
             start_address += 1
             value = computed_sensor['value']
+            value = to_u16(int(value))
             emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
 
     # 获取所有插件数据
