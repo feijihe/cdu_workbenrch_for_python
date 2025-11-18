@@ -107,9 +107,24 @@ def init_modbus_server(config):
     @mb_server_app.add_event_listener('write')
     def on_write(event_name, address, values):
         """写入操作监听处理"""
+        # 系统状态
         if address == 1:
             emiter.emit('change_system_run_state', bool(values[0]))
-            return 
+            return
+        # 控制模式
+        if address == 10:
+            emiter.emit('change_control_mode', values[0])
+            return
+        control_mode_address = {
+            2000: "target_flow",
+            2001: "target_temp",
+            2002: "diff_pressure",
+            2003: 'valve'
+        }
+        if address in control_mode_address:
+            emiter.emit('change_control_mode', {control_mode_address[address]: values[0]})
+            return
+
         if address < 100:
             index = address
         else:
@@ -208,12 +223,24 @@ def init_pid_and_settings():
 
     setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
     setting_config = setting_object.config
+    control_mode_config = FileStore("app/configuration/control_mode_config.yaml")
 
-    fan_pid = get_pid_object(setting_config["PIDControl"]["Fan"], "Fan", setting_config["TargetConfig"]["TargetTemperature"])
-    flow_pid = get_pid_object(setting_config["PIDControl"]["Flow"], "Flow", setting_config["TargetConfig"]["TargetFlow"])
-    pressure_pid = get_pid_object(setting_config["PIDControl"]["Pressure"], "Pressure", setting_config["TargetConfig"]["TargetPressureDiff"])
+    @emiter.on('change_control_mode_config')
+    def change_control_mode_config(config: Dict):
+        control_mode_config.config.update(config)
+        control_mode_config.save_config()
+    
+    @control_mode_config.change()
+    def on_change_control_mode_config(config: Dict):
+        temp_pid.change_option({ "taget_value": config["target_temp"] })
+        flow_pid.change_option({ "taget_value": config["target_flow"] })
+        pressure_pid.change_option({ "taget_value": config["diff_pressure"] })
 
-    return setting_object, fan_pid, flow_pid, pressure_pid
+    temp_pid = get_pid_object(setting_config["PIDControl"]["Temp"], "Temp", control_mode_config.config["target_temp"])
+    flow_pid = get_pid_object(setting_config["PIDControl"]["Flow"], "Flow", control_mode_config.config["target_flow"])
+    pressure_pid = get_pid_object(setting_config["PIDControl"]["Pressure"], "Pressure", control_mode_config.config["diff_pressure"])
+
+    return setting_object, temp_pid, flow_pid, pressure_pid
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""

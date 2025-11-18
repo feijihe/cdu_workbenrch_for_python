@@ -11,7 +11,7 @@ from .init_model import init_pid_and_settings, init_plugin_manager, init_modbus_
 
 modbus_client_manager = init_modbus_client_manager() 
 plugin_manager = init_plugin_manager()
-setting_object, fan_pid, flow_pid, pressure_pid = init_pid_and_settings()
+setting_object, temp_pid, flow_pid, pressure_pid = init_pid_and_settings()
 run_config = init_run_config()
 
 _is_update_date = False # 是否更新插件数据
@@ -82,18 +82,23 @@ def create_quart_app(config, controller=None):
         init_modbus_server(config)
 
         pid_controllers = {
-            'fan_pid': fan_pid,
+            'temp_pid': temp_pid,
             'flow_pid': flow_pid,
             'pressure_pid': pressure_pid
         }
         # 初始化控制模式
-        app.control_mode = ControlMode(
+        control_mode = ControlMode(
             app, 
             plugin_manager=plugin_manager, 
             pid_controllers=pid_controllers, 
             option={"mode": run_config.config.get('control_mode'), "interval": 5}
         ) # 创建控制模式实例并注册到app
-        
+        app.control_mode = control_mode
+
+        @emiter.on('change_control_mode')
+        def change_control_mode(mode: int):
+            control_mode.set_current_mode(mode)
+
     # 使用after_serving钩子在应用停止时清理资源
     @app.after_serving
     async def cleanup_on_shutdown():

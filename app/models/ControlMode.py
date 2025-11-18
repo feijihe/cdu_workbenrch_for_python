@@ -44,10 +44,10 @@ class ControlMode:
         # self._stop_event = threading.Event()  # 新增事件对象
         self.mode_handlers = {
             0: self.manual_mode,
-            1: self._flow_valve,
-            2: self._diff_pressure_valve,
-            3: self._flow_temp,
-            4: self._diff_pressure_temp
+            1: self.flow_valve,
+            2: self.diff_pressure_valve,
+            3: self.flow_temp,
+            4: self.diff_pressure_temp
         }
 
         # 初始化日志记录器
@@ -94,13 +94,84 @@ class ControlMode:
     def manual_mode(self):
         pass
 
-    def _flow_valve(self):
-        pass
-    def _diff_pressure_valve(self):
-        pass
-    def _flow_temp(self):
-        pass
-    def _diff_pressure_temp(self):
+    def flow_valve(self):
+        flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
+        current_flow = flow_plugin.sensors['F2'].get_cdu_data()["value"]
+        flow_pid = self.pid_controllers.get('flow_pid')
+
+        def _flow_valve():
+            pump_duty_cycle = flow_pid.calculate(current_flow)
+            emiter.emit('plugin_control', 'Pumps', {
+                "DutyCycle": int(pump_duty_cycle)
+            })
+            self._task = set_timeout(_flow_valve, self._interval)
+
+            return self._task
+
+        return _flow_valve()
+    def diff_pressure_valve(self):
+        pressure_plugin = self.plugin_manager.get_plugin_by_name("Pressures")
+        P3_value = pressure_plugin.sensors['P3'].get_cdu_data()["value"]
+        P4_value = pressure_plugin.sensors['P4'].get_cdu_data()["value"]
+        current_diff_pressure = P4_value - P3_value
+        pressure_pid = self.pid_controllers.get('pressure_pid')
+
+        def _diff_pressure_valve():
+            pump_duty_cycle = pressure_pid.calculate(current_diff_pressure)
+            emiter.emit('plugin_control', 'Pumps', {
+                "DutyCycle": int(pump_duty_cycle)
+            })
+            self._task = set_timeout(_diff_pressure_valve, self._interval)
+
+            return self._task
+
+        return _diff_pressure_valve()
+    def flow_temp(self):
+        temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
+        T4_value = temperature_plugin.sensors['T4'].get_cdu_data()["value"]
+        
+        flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
+        F2_value = flow_plugin.sensors['F2'].get_cdu_data()["value"]
+        flow_pid = self.pid_controllers.get('flow_pid')
+        temp_pid = self.pid_controllers.get('temp_pid')
+
+        def _flow_temp():
+            pump_duty_cycle = flow_pid.calculate(T4_value)
+            valve_duty_cycle = temp_pid.calculate(F2_value)
+            emiter.emit('plugin_control', 'Pumps', {
+                "DutyCycle": int(pump_duty_cycle)
+            })
+            emiter.emit('plugin_control', 'Valves', {
+                "DutyCycle": int(valve_duty_cycle)
+            })
+            self._task = set_timeout(_flow_temp, self._interval)
+
+            return self._task
+
+        return _flow_temp()
+    def diff_pressure_temp(self):
+        pressure_plugin = self.plugin_manager.get_plugin_by_name("Pressures")
+        P3_value = pressure_plugin.sensors['P3'].get_cdu_data()["value"]
+        P4_value = pressure_plugin.sensors['P4'].get_cdu_data()["value"]
+        current_diff_pressure = P4_value - P3_value
+
+        temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
+        T4_value = temperature_plugin.sensors['T4'].get_cdu_data()["value"]
+        pressure_pid = self.pid_controllers.get('pressure_pid')
+        temp_pid = self.pid_controllers.get('temp_pid')
+
+        def _diff_pressure_temp():
+            pump_duty_cycle = pressure_pid.calculate(current_diff_pressure)
+            valve_duty_cycle = temp_pid.calculate(T4_value)
+            emiter.emit('plugin_control', 'Pumps', {
+                "DutyCycle": int(pump_duty_cycle)
+            })
+            emiter.emit('plugin_control', 'Valves', {
+                "DutyCycle": int(valve_duty_cycle)
+            })
+            self._task = set_timeout(_diff_pressure_temp, self._interval)
+
+            return self._task
         pass
     def flow_and_maximum_rpm(self):
         """

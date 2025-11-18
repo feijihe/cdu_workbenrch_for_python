@@ -1,0 +1,4 @@
+target_flow : 40
+target_temp: 32
+diff_pressure: 5.8
+valve: 100
