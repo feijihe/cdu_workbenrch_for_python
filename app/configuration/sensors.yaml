@@ -122,12 +122,15 @@ plugins:
               max: 1000
               decimal_places: 2
         devices:
-          Flow1:
+          F1:
             value:
               address: 3408
-          Flow2:
+          F2:
             value:
               address: 3409
+          F2':
+            value:
+              address: 3410
   - pressure:
       properties:
         name: Pressures
