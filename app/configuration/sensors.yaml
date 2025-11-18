@@ -10,6 +10,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: valve
           param_defaults:
             DutyCycle:
               read_method: read_holding_registers
@@ -40,6 +41,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: pump
           param_defaults:
             DutyCycle:
               read_method: read_holding_registers
@@ -112,10 +114,11 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: flow
           param_defaults:
             value:
               read_method: read_holding_registers
-              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m3/h 2 L/min
+              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
               formula: ($value - 4000) * 18 / 960
               unit: L/min
               min: 0
@@ -141,6 +144,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: pressure
           param_defaults:
             value:
               read_method: read_holding_registers
@@ -184,20 +188,23 @@ plugins:
           - devices:
               - P1
               - P1'
-            backup: True
+            name: P1
           - devices:
               - P2
               - P2'
-            backup: True
+            name: P2
           - devices:
               - P3
               - P3'
+            name: P3
           - devices:
               - P4
               - P4'
+            name: P4
           - devices:
               - P5
               - P5'
+            name: P5  
   - temperature:
       properties:
         name: Temperatures
@@ -208,13 +215,13 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: temperature
           param_defaults:
             value:
               read_method: read_holding_registers
               unit: '℃'
               min: -40
               max: 80
-              # decimal_places: 1
         devices:
           T1:
             value:
@@ -243,21 +250,23 @@ plugins:
           env:
             value:
               address: 3376
-        # group_list:
-        #   - devices:
-        #       - T1
-        #       - T1'
-        #     backup: True
-        #   - devices:
-        #       - T2
-        #       - T2'
-        #     backup: True
-        #   - devices:
-        #       - T3
-        #       - T3'
-        #   - devices:
-        #       - T4
-        #       - T4'
+        group_list:
+          - devices:
+              - T1
+              - T1'
+            name: T1
+          - devices:
+              - T2
+              - T2'
+            name: T2
+          - devices:
+              - T3
+              - T3'
+            name: T3
+          - devices:
+              - T4
+              - T4'
+            name: T4
   - ph:
       properties:
         name: PHs
@@ -268,6 +277,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: ph
           param_defaults:
             value:
               read_method: read_holding_registers
@@ -290,6 +300,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: pht
           param_defaults:
             Temperature:
               read_method: read_holding_registers
@@ -321,18 +332,23 @@ plugins:
             DewPoint:
               address: 3346
 
-# computed_devices:
-#   Supply_Temperature_Avg:
-#     unit: '℃'
-#     type: temperature
-#     value:
-#       expression: (Temperatures.T1.value + Temperatures.T2.value) / 2
-#   Ambient_Temperature_Avg:
-#     unit: '℃'
-#     value:
-#       expression: (Temperatures.T3.value + Temperatures.T4.value) / 2
-#   cooling_Capacity:
-#     unit: kW
-#     type: other
-#     value:
-#       expression: (Temperatures.T5.value - Temperatures.T3.value) * Pumps.2.DutyCycle
+computed_devices:
+  Apporach_Temperature:
+    unit: ℃
+    type: temperature
+    value:
+      expression: Temperatures.T4.value + Temperatures.T1.value
+  Cooling_Capacity:
+    unit: kW
+    type: other
+    value:
+      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
+  Differential_Pressure:
+    unit: PSi
+    value:
+      expression: Pressures.P4.value - Pressures.P3.value
+  Total_Flow:
+    unit: L/Min
+    type: other
+    value:
+      expression: Flows.F2.value

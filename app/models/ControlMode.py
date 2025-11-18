@@ -8,10 +8,10 @@ from app.models import PID
 """
 {
     0: "Manual Mode",
-    1: "Flow and Maximum RPM",
-    2: "T1 and Maximum Flow",
-    3: "T1 and Flow",
-    4: "differentialPressureAndT1"
+    1: "Flow & Valve",
+    2: "DiffPressure & Valve",
+    3: "Flow & Temperature",
+    4: "DiffPressure & Temperature"
 }
 """
 
@@ -44,10 +44,10 @@ class ControlMode:
         # self._stop_event = threading.Event()  # 新增事件对象
         self.mode_handlers = {
             0: self.manual_mode,
-            1: self.flow_and_maximum_rpm,
-            2: self.t1_and_maximum_flow,
-            3: self.t1_and_flow,
-            4: self.differential_pressure_and_t1
+            1: self._flow_valve,
+            2: self._diff_pressure_valve,
+            3: self._flow_temp,
+            4: self._diff_pressure_temp
         }
 
         # 初始化日志记录器
@@ -94,6 +94,14 @@ class ControlMode:
     def manual_mode(self):
         pass
 
+    def _flow_valve(self):
+        pass
+    def _diff_pressure_valve(self):
+        pass
+    def _flow_temp(self):
+        pass
+    def _diff_pressure_temp(self):
+        pass
     def flow_and_maximum_rpm(self):
         """
         流量与最大转速模式的处理逻辑, 风扇占空比设置为100%

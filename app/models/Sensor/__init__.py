@@ -12,6 +12,7 @@ class Sensor(ABC):
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
+    formula_value = None
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
         self.name = name
@@ -52,6 +53,8 @@ class Sensor(ABC):
         """格式化数据"""
         if value is None:
             value = self.data.get(key, 0) or 0
+        if value != self.formula_value:
+            self.formula_value = value
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return value
@@ -73,12 +76,15 @@ class Sensor(ABC):
 
         expression = formula.replace(f'${key}', str(value))
         try:
-            value = evaluate_expression(expression)
-            return round(value, decimal_places)
+            _value = evaluate_expression(expression)
+            value = round(_value, decimal_places)
+            self.formula_value = value
+            return value
         except Exception as e:
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
+            self.formula_value = value
             return value
         
     def _formate_hmi_data(self, key: str, value = None):

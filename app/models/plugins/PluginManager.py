@@ -1,5 +1,6 @@
 
 from app.models.plugins import Plugin
+from app.models.Emiter import emiter
 from typing import Dict, List
 from app.models.utils import merge_contiguous_addresses
 from app.utils.evaluate_expression import evaluate_expression
@@ -7,6 +8,7 @@ import yaml
 import re
 
 class PluginManager:
+    computed_sensors: List[Dict[str, Dict]] = []
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -84,6 +86,14 @@ class PluginManager:
         for plugin in self.plugin_dict.values():
             plugin.update_date_by_result(read_result)
 
+        self.computed_sensors = self.get_computed_sensors()
+
+        start_address = 1500
+        for computed_sensor in self.computed_sensors:
+            start_address += 1
+            value = computed_sensor['value']
+            emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
+
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
         data = {}
@@ -99,7 +109,7 @@ class PluginManager:
                 _data = plugin.get_cdu_data()
                 data.extend(_data)
 
-        computed_data = self.get_computed_sensor_value()
+        computed_data = self.get_computed_sensors()
         data.extend(computed_data)
 
         return data
@@ -179,7 +189,7 @@ class PluginManager:
             if plugin.can_write:
                 plugin.write_modbus({'DutyCycle': 0})
 
-    def get_computed_sensor_value(self) -> List[Dict]:
+    def get_computed_sensors(self) -> List[Dict]:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
@@ -202,7 +212,7 @@ class PluginManager:
                 if sensor is None:
                     is_valid = False
                     continue
-                value = sensor._format_data(key)
+                value = sensor.formula_value if sensor.formula_value is not None else sensor._format_data(key)
                 if value is None:
                     is_valid = False
                     continue

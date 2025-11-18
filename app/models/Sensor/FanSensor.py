@@ -17,14 +17,14 @@ class FanSensor(Sensor):
         # status_address = self.config['Status']['address']
 
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
-        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
+        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
     
     def open(self):
         duty_address = self.config['DutyCycle']['address']
         # status_address = self.config['Status']['address']
     
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [100])
-        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(1)])
+        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(1)])
     
     @property
     def state(self) -> int:
