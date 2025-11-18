@@ -275,8 +275,13 @@ class Plugin():
                 write_values.append({key: body[key]})
         
         write_config = {}
-        for key, value in body.items():
-            write_config[f'{self.name}.{id}.{key}'] = value
+        if id == None:
+            for sensor in self.sensors.values():
+                for key, value in body.items():
+                    write_config[f'{self.name}.{sensor.name}.{key}'] = value
+        else:
+            for key, value in body.items():
+                write_config[f'{self.name}.{id}.{key}'] = value
         emiter.emit('change_run_config', write_config)
 
         return self.write_modbus_by_config(config, write_values)

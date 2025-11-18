@@ -56,7 +56,7 @@ def init_plugin_manager():
                 print('未找到地址为{}的插件的传感器'.format(write_address))
                 return False
             # emiter.emit('modbus_client_write', write_method, write_address, values)
-            return plugin.write_modbus({'DutyCycle': values[0]}, sensor.id) # 批量写入
+            return plugin.write_modbus({'DutyCycle': values[0]}, sensor.name) # 单个写入
         except Exception as e:
             print('插件控制异常', e)
             return False
@@ -125,25 +125,25 @@ def init_modbus_server(config):
     serial_config = mb_server_config.get('serial', {})
     
     # 处理串口端口自动检测
-    serial_port = serial_config.get('port', 'auto')
-    if serial_port == 'auto':
-        try:
-            ports = SerialPortMonitor.get_ports_info()
-            if ports:
-                serial_config['port'] = ports[0]
-                print(f"自动检测到串口: {serial_config.get('port', 'auto')}")
-            else:
-                print("警告: 未找到可用的串口设备")
-                serial_config['port'] = None  # 设为None表示不启动串口服务器
-        except Exception as e:
-            print(f"串口自动检测失败: {e}")
-            serial_config['port'] = None
-    else:
-        is_connected = SerialPortMonitor.is_port_connected(serial_port)
+    # serial_port = serial_config.get('port', 'auto')
+    # if serial_port == 'auto':
+    #     try:
+    #         ports = SerialPortMonitor.get_ports_info()
+    #         if ports:
+    #             serial_config['port'] = ports[0]
+    #             print(f"自动检测到串口: {serial_config.get('port', 'auto')}")
+    #         else:
+    #             print("警告: 未找到可用的串口设备")
+    #             serial_config['port'] = None  # 设为None表示不启动串口服务器
+    #     except Exception as e:
+    #         print(f"串口自动检测失败: {e}")
+    #         serial_config['port'] = None
+    # else:
+    #     is_connected = SerialPortMonitor.is_port_connected(serial_port)
 
-        if not is_connected:
-            print(f"警告: 串口 {serial_port} 未连接")
-            # serial_config['port'] = None  # 设为None表示不启动串口服务器
+    #     if not is_connected:
+    #         print(f"警告: 串口 {serial_port} 未连接")
+    #         serial_config['port'] = None  # 设为None表示不启动串口服务器
     
     def run_dual_servers():
         # 使用新方法在同一线程中运行TCP和Serial服务器
@@ -234,7 +234,7 @@ def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
 
     modbus_client_manager.init_finish()
 
-def init_run_config(plugin_manager: PluginManager):
+def init_run_config():
     from .models import FileStore
 
     run_config = FileStore("app/configuration/run.config.yaml")
@@ -252,22 +252,5 @@ def init_run_config(plugin_manager: PluginManager):
         if is_changed:
             run_config.save_config()
         return is_changed
-
-    for key, value in run_config.config.items():
-        if value == None or key == 'control_mode':
-            continue
-
-        plugin_name, sensor_name, sensor_attr = key.split('.')
-        plugin = plugin_manager.get_plugin_by_name(plugin_name)
-        if plugin == None:
-            print(f"警告: 插件 {key.split('.')[0]} 不存在")
-            continue
-        sensor = plugin.sensors[sensor_name]
-        if sensor == None:
-            print(f"警告: 传感器 {key.split('.')[1]} 不存在")
-            continue
-        body = {sensor_attr: value}
-        if plugin.validate_body(body):
-            plugin.write_modbus({sensor_attr: value}, sensor.name)
 
     return run_config
