@@ -33,17 +33,17 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
             return []
         
         result = self.values[address:address + count]
-        
+
         # 记录操作 - 使用原始地址
-        operation = {
-            'timestamp': datetime.now().isoformat(),
-            'operation': 'READ',
-            'data_type': self.name,
-            'address': address,
-            'count': count,
-            'values': result,
-            'success': True
-        }
+        # operation = {
+        #     'timestamp': datetime.now().isoformat(),
+        #     'operation': 'READ',
+        #     'data_type': self.name,
+        #     'address': address,
+        #     'count': count,
+        #     'values': result,
+        #     'success': True
+        # }
         # self.logger.log_operation(operation)
         
         # 监听处理 - 传递原始地址
@@ -53,20 +53,8 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         if self.app != None and hasattr(self.app, 'trigger_event'):
             self.app.trigger_event('read', self.name, address, result)
             self.app.trigger_event('read_specific', self.name, address, result)
-                
-        # 转换数据为整数列表，以符合Modbus ushot（无符号短整型）数据类型要求
-        # 对于浮点数，我们将其乘以适当的倍数以保留精度
-        int_result = []
-        for value in result:
-            # 检查是否为浮点数
-            if isinstance(value, float):
-                # 将浮点数转换为整数，乘以100以保留两位小数
-                int_result.append(int(value * 100))
-            else:
-                # 确保非浮点数也转换为整数
-                int_result.append(int(value))
-                
-        return int_result
+
+        return result
     
     def setValues(self, address: int, values: List[int], is_listen: bool = True) -> Union[None, ExcCodes]:
         """写入值时触发监听"""
@@ -75,18 +63,6 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         # 确保地址在有效范围内
         if address < 0 or address >= len(self.values):
             return ExcCodes.ILLEGAL_ADDRESS
-        
-        # 检查目标地址是否存储的是浮点数
-        # 如果是浮点数，需要将写入的整数值转换回浮点数
-        processed_values = []
-        for i, value in enumerate(values):
-            target_address = address + i
-            if target_address < len(self.values) and isinstance(self.values[target_address], float):
-                # 如果目标地址存储的是浮点数，将整数值除以100转换回浮点数
-                processed_values.append(float(value) / 100)
-            else:
-                # 否则保持原样
-                processed_values.append(value)
         
         # 记录操作
         # operation = {
@@ -99,15 +75,15 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         # }
         # self.logger.log_operation(operation)
         # 触发写入事件
-        if self.app != None and hasattr(self.app, 'trigger_event'):
-            self.app.trigger_event('write', self.name, address, values)
-            self.app.trigger_event('write_specific', self.name, address, values)
         # 监听处理
         if is_listen:
-            self._on_write_operation(address, processed_values)
+            if self.app != None and hasattr(self.app, 'trigger_event'):
+                self.app.trigger_event('write', self.name, address, values)
+                self.app.trigger_event('write_specific', self.name, address, values)
+            self._on_write_operation(address, values)
         
         # 更新数据
-        for i, value in enumerate(processed_values):
+        for i, value in enumerate(values):
             if address + i < len(self.values):
                 self.values[address + i] = value
         
@@ -130,9 +106,6 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         # self._check_read_alerts(address, values)
     
     def _on_write_operation(self, address: int, values: List[int]):
-        """写入操作监听处理"""
-        index = address // 100 * 100
-        emiter.emit('plugin_control_by_index', index, address, values)
         pass
         # timestamp = datetime.now().strftime('%H:%M:%S')
         # print(f"[{timestamp}] ✏️ 写入 {self.name} - 地址: {address}, 值: {values}")

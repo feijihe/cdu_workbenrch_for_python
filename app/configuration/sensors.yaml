@@ -18,9 +18,17 @@ plugins:
               unit: '%'
               min: 0
               max: 100
+              decimal_places: 2
+            Voltage:
+              read_method: read_holding_registers
+              unit: V
+              formula: $Voltage / 1000
+              decimal_places: 3
         devices:
-          M1:
+          '1':
             DutyCycle:
+              address: 3427
+            Voltage:
               address: 3423
   - pump:
       properties:
@@ -36,7 +44,6 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: $DutyCycle / 100
               unit: '%'
               min: 0
               max: 100
@@ -46,6 +53,15 @@ plugins:
             Current:
               read_method: read_holding_registers
               unit: A
+              decimal_places: 3
+            Temperature:
+              read_method: read_holding_registers
+              unit: °C
+              decimal_places: 1
+            Voltage:
+              read_method: read_holding_registers
+              unit: V
+              formula: $Voltage / 10
               decimal_places: 3
             Status:
               read_method: read_coils
@@ -58,6 +74,10 @@ plugins:
               address: 2080
             Current:
               address: 2081
+            Temperature:
+              address: 2113
+            Voltage:
+              address: 2112
           '2':
             DutyCycle:
               address: 2193
@@ -65,13 +85,17 @@ plugins:
               address: 2082
             Current:
               address: 2083
-        group_list:
+            Temperature:
+              address: 2117
+            Voltage:
+              address: 2116
+        switch_list:
           - devices:
               - '1'
               - '2'
-            auto_switch: True
-            # operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
-            operating_cycle: 30 # 30 seconds
+            auto_switch: False
+            operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
+            # operating_cycle: 30 # 30 secondss
             cron: '*/30 * * * * *' # every 30 seconds
 
           - devices:
@@ -98,12 +122,15 @@ plugins:
               max: 1000
               decimal_places: 2
         devices:
-          Flow1:
+          F1:
             value:
               address: 3408
-          Flow2:
+          F2:
             value:
               address: 3409
+          F2':
+            value:
+              address: 3410
   - pressure:
       properties:
         name: Pressures
@@ -153,6 +180,24 @@ plugins:
           P5':
             value:
               address: 3401
+        group_list:
+          - devices:
+              - P1
+              - P1'
+            backup: True
+          - devices:
+              - P2
+              - P2'
+            backup: True
+          - devices:
+              - P3
+              - P3'
+          - devices:
+              - P4
+              - P4'
+          - devices:
+              - P5
+              - P5'
   - temperature:
       properties:
         name: Temperatures
@@ -169,7 +214,7 @@ plugins:
               unit: '℃'
               min: -40
               max: 80
-              decimal_places: 1
+              # decimal_places: 1
         devices:
           T1:
             value:
@@ -198,21 +243,21 @@ plugins:
           env:
             value:
               address: 3376
-        group_list:
-          - devices:
-              - T1
-              - T1'
-            backup: True
-          - devices:
-              - T2
-              - T2'
-            backup: True
-          - devices:
-              - T3
-              - T3'
-          - devices:
-              - T4
-              - T4'
+        # group_list:
+        #   - devices:
+        #       - T1
+        #       - T1'
+        #     backup: True
+        #   - devices:
+        #       - T2
+        #       - T2'
+        #     backup: True
+        #   - devices:
+        #       - T3
+        #       - T3'
+        #   - devices:
+        #       - T4
+        #       - T4'
   - ph:
       properties:
         name: PHs
@@ -235,6 +280,46 @@ plugins:
           PH1:
             value:
               address: 3413
+  - pht: # 温湿度传感器
+      properties:
+        name: PHTs
+        is_sensor: True
+        can_write: False
+        index: 800
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          param_defaults:
+            Temperature:
+              read_method: read_holding_registers
+              formula: $Temperature / 100
+              unit: '℃'
+              min: -40
+              max: 80
+              decimal_places: 1
+            Humidity:
+              read_method: read_holding_registers
+              formula: $Humidity / 100
+              unit: '%'
+              min: 0
+              max: 100
+              decimal_places: 2
+            DewPoint:
+              read_method: read_holding_registers
+              formula: $DewPoint / 100
+              unit: '℃'
+              min: -40
+              max: 80
+              decimal_places: 1
+        devices:
+          PHT1:
+            Temperature:
+              address: 3344
+            Humidity:
+              address: 3345
+            DewPoint:
+              address: 3346
 
 # computed_devices:
 #   Supply_Temperature_Avg:

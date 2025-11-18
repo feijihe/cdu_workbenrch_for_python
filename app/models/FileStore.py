@@ -24,9 +24,8 @@ class FileStore:
     
     def save_config(self) -> bool:
         try:
-            with open(self.config_path, "w") as f:
-                json.dump(self.config, f, indent=2, ensure_ascii=False)
-            self.config = self.load_config()
+            self._write_file(self.config_path, self.config)
+            # self.config = self.load_config()
             if self.config_change_callback[EVENT_NAME]:
                 self.config_change_callback[EVENT_NAME](self.config)
             return True
@@ -54,3 +53,10 @@ class FileStore:
             elif path.endswith('.yaml'):
                 config = yaml.safe_load(f) or {}
         return config
+
+    def _write_file(self, path: str, config: dict):
+        with open(path, "w") as f:
+            if path.endswith('.json'):
+                json.dump(config, f, indent=2, ensure_ascii=False)
+            elif path.endswith('.yaml'):
+                yaml.dump(config, f, default_flow_style=False, allow_unicode=True)

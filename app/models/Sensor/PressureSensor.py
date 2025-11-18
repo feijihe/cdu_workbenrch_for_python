@@ -1,4 +1,4 @@
-from . import Sensor
+from . import Sensor, sensor_state
 from typing import Dict
 
 
@@ -18,7 +18,10 @@ class PressureSensor(Sensor):
 
     @property
     def state(self) -> int:
-        return self.state
+        value = self.data.get('value', 0)
+        if value < 4000 or value > 20000:
+            return sensor_state['error']
+        return sensor_state['work']
 
     def get_cdu_data(self) -> dict:
         res = {}

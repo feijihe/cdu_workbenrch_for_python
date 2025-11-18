@@ -1,17 +1,18 @@
 from quart import Quart
 import threading
-from .controllers import create_routes, bind_get_request, bind_set_request
-from .utils import async_scheduler, get_pid_object, unit_convert, run_async_scheduler, get_global_config, set_timeout
-from .models import ControlMode, PluginManager, SnmpAPP, FileStore, ModbusTcpClient, ModbusSerialClient, ModbusClientsManager, MBServerApp, AlarmLog, SerialPortMonitor
+from .controllers import create_routes
+from .utils import async_scheduler, run_async_scheduler
+from .models import ControlMode
 from .models.Emiter import emiter
 from typing import Dict, List
-from .init_model import init_pid_and_settings, init_plugin_manager, init_modbus_client_manager, init_snmp_server, init_modbus_server, init_modbus_clients
+from .init_model import init_pid_and_settings, init_plugin_manager, init_modbus_client_manager, init_snmp_server, init_modbus_server, init_modbus_clients, init_run_config
 
 # alarm_log = AlarmLog()
 
 modbus_client_manager = init_modbus_client_manager() 
 plugin_manager = init_plugin_manager()
 setting_object, fan_pid, flow_pid, pressure_pid = init_pid_and_settings()
+run_config = init_run_config()
 
 _is_update_date = False # 是否更新插件数据
 
@@ -69,14 +70,14 @@ def create_quart_app(config, controller=None):
         create_routes(app)
         init_modbus_clients(config, modbus_client_manager)
 
+        plugin_manager.init_plugins(run_config) # 先注册插件，再更新数据
         def run_update_plugin_data():
             global _is_update_date
             if _is_update_date:
                 plugin_manager.update_plugin_data()
 
-        threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 2)).start()
-
-        plugin_manager.init_plugins()
+        threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 0.5)).start()
+        
         init_snmp_server(config)
         init_modbus_server(config)
 
@@ -90,7 +91,7 @@ def create_quart_app(config, controller=None):
             app, 
             plugin_manager=plugin_manager, 
             pid_controllers=pid_controllers, 
-            option={"mode": 0, "interval": 5}
+            option={"mode": run_config.config.get('control_mode'), "interval": 5}
         ) # 创建控制模式实例并注册到app
         
     # 使用after_serving钩子在应用停止时清理资源

@@ -115,6 +115,7 @@ __all__ = [
     'Sensor',
     'sensor_state',
     'PhSensor',
+    'PhtSensor',
 ]
 
 
@@ -125,3 +126,4 @@ from .FlowSensor import FlowSensor
 from .TemperatureSensor import TemperatureSensor
 from .PressureSensor import PressureSensor
 from .PhSensor import PhSensor
+from .PhtSensor import PhtSensor

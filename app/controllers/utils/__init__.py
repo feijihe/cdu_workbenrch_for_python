@@ -46,3 +46,8 @@ def get_response_data(result):
         "data": result,
         "message": ""
     }
+
+def validate_system_run():
+    from app import system_info
+    
+    return system_info.get('run')

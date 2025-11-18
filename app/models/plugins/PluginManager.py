@@ -24,7 +24,7 @@ class PluginManager:
             'write': []
         }
 
-    def init_plugins(self):
+    def init_plugins(self, run_config):
         with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
             self.sensors_config = yaml.safe_load(file)
 
@@ -41,6 +41,23 @@ class PluginManager:
                 print(e)
                 continue
         self._update_merge_config()
+        for key, value in run_config.config.items():
+            if value == None or key == 'control_mode':
+                continue
+
+            plugin_name, sensor_name, sensor_attr = key.split('.')
+            plugin = self.get_plugin_by_name(plugin_name)
+            if plugin == None:
+                print(f"警告: 插件 {key.split('.')[0]} 不存在")
+                continue
+            sensor = plugin.sensors[sensor_name]
+            if sensor == None:
+                print(f"警告: 传感器 {key.split('.')[1]} 不存在")
+                continue
+            body = {sensor_attr: value}
+            if plugin.validate_body(body):
+                plugin.write_modbus({sensor_attr: value}, sensor.name)
+
     # 注册插件
     def register_plugin(self, plugin: Plugin):
         self.plugin_dict[plugin.name.lower()] = plugin
@@ -145,7 +162,6 @@ class PluginManager:
         for config in self._merge_config['read']:
             res = modbus_client.read(config['method'], config['start'], config['count'], 1)
             if res is None:
-                print(f'read {config["method"]} {config["start"]} {config["count"]} failed')
                 continue
             start = config['start']
             for i, val in enumerate(res):
@@ -153,14 +169,15 @@ class PluginManager:
         return read_result
 
     def system_run(self):
-        for plugin in self.plugin_dict.values():
-            if plugin.can_write:
-                plugin.write_modbus({'DutyCycle': 20, 'Power': True})
+        pass
+        # for plugin in self.plugin_dict.values():
+        #     if plugin.can_write:
+        #         plugin.write_modbus({'DutyCycle': 20, 'Power': True})
 
     def system_stop(self):
         for plugin in self.plugin_dict.values():
             if plugin.can_write:
-                plugin.write_modbus({'DutyCycle': 0, 'Power': False})
+                plugin.write_modbus({'DutyCycle': 0})
 
     def get_computed_sensor_value(self) -> List[Dict]:
         """获取计算传感器值"""
@@ -191,7 +208,6 @@ class PluginManager:
                     continue
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
-                print('_expression', _expression)
                 result.append({
                     'Id': id, 
                     'name': id, 

@@ -1,11 +1,11 @@
 from app.models.Emiter import emiter
-from app.models import ModbusClientsManager
+from app.models import ModbusClientsManager, PluginManager
 from typing import Dict, List
 import threading
 
 def init_plugin_manager():
     """初始化插件管理器"""
-    from .models.plugins.PluginManager import PluginManager
+    # from .models.plugins.PluginManager import PluginManager
     plugin_manager = PluginManager()
 
     @emiter.on('plugin_control')
@@ -30,22 +30,36 @@ def init_plugin_manager():
 
     @emiter.on('plugin_control_by_index')
     def plugin_control_by_index(index: int, address: int, values: Dict = None):
-        plugin = plugin_manager.get_plugin_by_index(index)
+        from app import system_info
+        
+        if not system_info.get('run'):
+            print('系统未运行')
+            return False
+        if index < 100:
+            plugin = plugin_manager.get_plugin_by_index(index * 10)
+        else:
+            plugin = plugin_manager.get_plugin_by_index(index)
         if not plugin:
-            return '未找到索引为{}的插件'.format(index)
-        if address == index / 10: 
-            return plugin.write_modbus({'DutyCycle': values}) # 批量写入
+            print('未找到索引为{}的插件'.format(index))
+            return False
+        if address == (plugin.index / 10): 
+            return plugin.write_modbus({'DutyCycle': values[0]}) # 批量写入
         try:
-            write_address, write_method = plugin._address_map.get(address, (None, None))
+            write_address, write_method, sensor = plugin._address_map.get(address, (None, None, None))
             if not write_address:
-                return '未找到地址为{}的插件'.format(write_address)
+               print('未找到地址为{}的插件'.format(write_address))
+               return False
             if not write_method:
-                return '未找到地址为{}的插件的写入方法'.format(write_address)
-            emiter.emit('modbus_client_write', write_method, write_address, values)
-            return True
+                print('未找到地址为{}的插件的写入方法'.format(write_address))
+                return False
+            if not sensor:
+                print('未找到地址为{}的插件的传感器'.format(write_address))
+                return False
+            # emiter.emit('modbus_client_write', write_method, write_address, values)
+            return plugin.write_modbus({'DutyCycle': values[0]}, sensor.name) # 单个写入
         except Exception as e:
             print('插件控制异常', e)
-            return "异常错误: " + str(e)
+            return False
 
     return plugin_manager
 
@@ -76,7 +90,7 @@ def init_modbus_server(config):
     """初始化Modbus服务器"""
     from .models import MBServerApp, SerialPortMonitor
     mb_server_app = MBServerApp(
-        address_length=4096,
+        address_length=65535,
         identity_info_name={
             'VendorName': "CDU-20U",
             'ProductCode': "CDU-20U",
@@ -91,7 +105,16 @@ def init_modbus_server(config):
         pass
 
     @mb_server_app.add_event_listener('write')
-    def on_write(event_name, address, value):
+    def on_write(event_name, address, values):
+        """写入操作监听处理"""
+        if address == 1:
+            emiter.emit('change_system_run_state', bool(values[0]))
+            return 
+        if address < 100:
+            index = address
+        else:
+            index = address // 100 * 100
+        emiter.emit('plugin_control_by_index', index, address, values)
         # print(f"写入事件: {event_name}, 地址: {address}, 值: {value}")
         pass
     
@@ -102,25 +125,25 @@ def init_modbus_server(config):
     serial_config = mb_server_config.get('serial', {})
     
     # 处理串口端口自动检测
-    serial_port = serial_config.get('port', 'auto')
-    if serial_port == 'auto':
-        try:
-            ports = SerialPortMonitor.get_ports_info()
-            if ports:
-                serial_config['port'] = ports[0]
-                print(f"自动检测到串口: {serial_config.get('port', 'auto')}")
-            else:
-                print("警告: 未找到可用的串口设备")
-                serial_config['port'] = None  # 设为None表示不启动串口服务器
-        except Exception as e:
-            print(f"串口自动检测失败: {e}")
-            serial_config['port'] = None
-    else:
-        is_connected = SerialPortMonitor.is_port_connected(serial_port)
+    # serial_port = serial_config.get('port', 'auto')
+    # if serial_port == 'auto':
+    #     try:
+    #         ports = SerialPortMonitor.get_ports_info()
+    #         if ports:
+    #             serial_config['port'] = ports[0]
+    #             print(f"自动检测到串口: {serial_config.get('port', 'auto')}")
+    #         else:
+    #             print("警告: 未找到可用的串口设备")
+    #             serial_config['port'] = None  # 设为None表示不启动串口服务器
+    #     except Exception as e:
+    #         print(f"串口自动检测失败: {e}")
+    #         serial_config['port'] = None
+    # else:
+    #     is_connected = SerialPortMonitor.is_port_connected(serial_port)
 
-        if not is_connected:
-            print(f"警告: 串口 {serial_port} 未连接")
-            # serial_config['port'] = None  # 设为None表示不启动串口服务器
+    #     if not is_connected:
+    #         print(f"警告: 串口 {serial_port} 未连接")
+    #         serial_config['port'] = None  # 设为None表示不启动串口服务器
     
     def run_dual_servers():
         # 使用新方法在同一线程中运行TCP和Serial服务器
@@ -144,7 +167,6 @@ def init_modbus_server(config):
         mb_server_app.set_values(data_type, address, values)
 
     return mb_server_app
-
 
 def init_snmp_server(config):
     """初始化SNMP服务器"""
@@ -211,3 +233,24 @@ def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
         modbus_client_manager.add_client(RTU_client)
 
     modbus_client_manager.init_finish()
+
+def init_run_config():
+    from .models import FileStore
+
+    run_config = FileStore("app/configuration/run.config.yaml")
+
+    @emiter.on('change_run_config')
+    def on_change_run_config(config: Dict):
+        is_changed = False
+        for key, value in config.items():
+            if key not in run_config.config:
+                print(f"警告: 配置项 {key} 不存在于当前配置中")
+                continue
+            if value != run_config.config[key] and value != None:
+                is_changed = True
+                run_config.config[key] = value
+        if is_changed:
+            run_config.save_config()
+        return is_changed
+
+    return run_config
