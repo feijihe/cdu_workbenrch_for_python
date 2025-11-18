@@ -1,11 +1,11 @@
 from app.models.Emiter import emiter
-from app.models import ModbusClientsManager
+from app.models import ModbusClientsManager, PluginManager
 from typing import Dict, List
 import threading
 
 def init_plugin_manager():
     """初始化插件管理器"""
-    from .models.plugins.PluginManager import PluginManager
+    # from .models.plugins.PluginManager import PluginManager
     plugin_manager = PluginManager()
 
     @emiter.on('plugin_control')
@@ -45,15 +45,18 @@ def init_plugin_manager():
         if address == (plugin.index / 10): 
             return plugin.write_modbus({'DutyCycle': values[0]}) # 批量写入
         try:
-            write_address, write_method = plugin._address_map.get(address, (None, None))
+            write_address, write_method, sensor = plugin._address_map.get(address, (None, None, None))
             if not write_address:
                print('未找到地址为{}的插件'.format(write_address))
                return False
             if not write_method:
                 print('未找到地址为{}的插件的写入方法'.format(write_address))
                 return False
-            emiter.emit('modbus_client_write', write_method, write_address, values)
-            return True
+            if not sensor:
+                print('未找到地址为{}的插件的传感器'.format(write_address))
+                return False
+            # emiter.emit('modbus_client_write', write_method, write_address, values)
+            return plugin.write_modbus({'DutyCycle': values[0]}, sensor.id) # 批量写入
         except Exception as e:
             print('插件控制异常', e)
             return False
@@ -102,7 +105,16 @@ def init_modbus_server(config):
         pass
 
     @mb_server_app.add_event_listener('write')
-    def on_write(event_name, address, value):
+    def on_write(event_name, address, values):
+        """写入操作监听处理"""
+        if address == 1:
+            emiter.emit('change_system_run_state', bool(values[0]))
+            return 
+        if address < 100:
+            index = address
+        else:
+            index = address // 100 * 100
+        emiter.emit('plugin_control_by_index', index, address, values)
         # print(f"写入事件: {event_name}, 地址: {address}, 值: {value}")
         pass
     
@@ -155,7 +167,6 @@ def init_modbus_server(config):
         mb_server_app.set_values(data_type, address, values)
 
     return mb_server_app
-
 
 def init_snmp_server(config):
     """初始化SNMP服务器"""
@@ -222,3 +233,41 @@ def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
         modbus_client_manager.add_client(RTU_client)
 
     modbus_client_manager.init_finish()
+
+def init_run_config(plugin_manager: PluginManager):
+    from .models import FileStore
+
+    run_config = FileStore("app/configuration/run.config.yaml")
+
+    @emiter.on('change_run_config')
+    def on_change_run_config(config: Dict):
+        is_changed = False
+        for key, value in config.items():
+            if key not in run_config.config:
+                print(f"警告: 配置项 {key} 不存在于当前配置中")
+                continue
+            if value != run_config.config[key] and value != None:
+                is_changed = True
+                run_config.config[key] = value
+        if is_changed:
+            run_config.save_config()
+        return is_changed
+
+    for key, value in run_config.config.items():
+        if value == None or key == 'control_mode':
+            continue
+
+        plugin_name, sensor_name, sensor_attr = key.split('.')
+        plugin = plugin_manager.get_plugin_by_name(plugin_name)
+        if plugin == None:
+            print(f"警告: 插件 {key.split('.')[0]} 不存在")
+            continue
+        sensor = plugin.sensors[sensor_name]
+        if sensor == None:
+            print(f"警告: 传感器 {key.split('.')[1]} 不存在")
+            continue
+        body = {sensor_attr: value}
+        if plugin.validate_body(body):
+            plugin.write_modbus({sensor_attr: value}, sensor.name)
+
+    return run_config

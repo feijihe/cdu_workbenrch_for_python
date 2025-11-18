@@ -25,7 +25,7 @@ plugins:
               formula: $Voltage / 1000
               decimal_places: 3
         devices:
-          M1:
+          '1':
             DutyCycle:
               address: 3427
             Voltage:

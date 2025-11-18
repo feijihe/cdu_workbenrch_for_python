@@ -173,7 +173,7 @@ class Plugin():
                         map_address = self.index + i
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
                         config = address_map_data[index][key]
-                        self._address_map[map_address] = (config['address'], config['write_method'])
+                        self._address_map[map_address] = (config['address'], config['write_method'], sensor)
                     elif self.data[index].get(key, None) != value:
                         map_address = self.index + i
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
@@ -188,7 +188,7 @@ class Plugin():
                         map_address = self.index + i
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
                         config = address_map_data[index][key]
-                        self._address_map[map_address] = (config['address'], config['write_method'])
+                        self._address_map[map_address] = (config['address'], config['write_method'], sensor)
                     elif self.data[index].get(key, None) != value:
                         map_address = self.index + i
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
@@ -246,7 +246,7 @@ class Plugin():
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body, id=None) -> tuple[bool, str]:
+    def write_modbus(self, body: Dict, id=None) -> tuple[bool, str]:
         config = []
         write_values = []
         result_index_list = []
@@ -273,6 +273,11 @@ class Plugin():
                 cfg['slave'] = 1
                 config.append(cfg)
                 write_values.append({key: body[key]})
+        
+        write_config = {}
+        for key, value in body.items():
+            write_config[f'{self.name}.{id}.{key}'] = value
+        emiter.emit('change_run_config', write_config)
 
         return self.write_modbus_by_config(config, write_values)
 
