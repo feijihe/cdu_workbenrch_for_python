@@ -31,12 +31,10 @@ class PumpSensor(Sensor):
         from app import setting_object
         
         config = setting_object.config['AlarmConfig']
-        if 'Speed' not in self.data or 'Current' not in self.data:
-            return sensor_state['error']
-        if not self.data['Speed'] or not self.data['Current']:
+        if not self.data.get('Speed') or not self.data.get('Current'):
             return sensor_state['error']
         if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
-            return sensor_state['error']
+            return sensor_state['warning']
         else:
             return sensor_state['work']
     
