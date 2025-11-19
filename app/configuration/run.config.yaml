@@ -2,4 +2,4 @@
 control_mode: 0
 Pumps.1.DutyCycle: Null
 Pumps.2.DutyCycle: Null
-Valves.M1.DutyCycle: Null
+Valves.1.DutyCycle: Null
