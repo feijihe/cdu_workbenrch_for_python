@@ -22,9 +22,8 @@ class FlowSensor(Sensor):
     def get_cdu_data(self) -> dict:
         res = {}
         res.update(self.data)
-        name_split = self.name.split("_")
-        res["name"] = name_split[0]
-        res["label"] = name_split[-1]
+        res["name"] = self.name
+        res["label"] = ''
         res["value"] = self._format_data("value")
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'L/Min')
         res["type"] = self.type

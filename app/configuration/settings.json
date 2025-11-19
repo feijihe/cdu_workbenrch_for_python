@@ -88,7 +88,7 @@
     "TargetTemperature": 30
   },
   "PIDControl": {
-    "Fan": {
+    "Temp": {
       "Dt": {
         "unit": "S",
         "value": 10

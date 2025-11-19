@@ -11,7 +11,7 @@ from .init_model import init_pid_and_settings, init_plugin_manager, init_modbus_
 
 modbus_client_manager = init_modbus_client_manager() 
 plugin_manager = init_plugin_manager()
-setting_object, temp_pid, flow_pid, pressure_pid = init_pid_and_settings()
+setting_object, control_mode_config, temp_pid, flow_pid, pressure_pid = init_pid_and_settings()
 run_config = init_run_config()
 
 _is_update_date = False # 是否更新插件数据
@@ -79,7 +79,7 @@ def create_quart_app(config, controller=None):
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 0.5)).start()
         
         init_snmp_server(config)
-        init_modbus_server(config)
+        init_modbus_server(config, control_mode_config)
 
         pid_controllers = {
             'temp_pid': temp_pid,

@@ -61,7 +61,7 @@ class Sensor(ABC):
         param_config = params_config.get(key, None)
         if param_config is None:
             return value
-        formula: str = param_config.get('formula', None)
+        formula: str = self.config.get('formula', None) or param_config.get('formula', None)
         decimal_places: int = param_config.get('decimal_places', 0)
         # 处理decimal_places参数
         try:

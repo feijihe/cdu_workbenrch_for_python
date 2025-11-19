@@ -147,7 +147,7 @@ class Plugin():
             item = {}
             address_map_data_item = {}
             item['Id'] = device_id
-            for key, config in device_config.items():
+            for key, config in device_config['attrs'].items():
                 item[key] = read_result.get(config['address'], None)
                 write_data = {}
                 write_data['value'] = read_result.get(config['address'], None)

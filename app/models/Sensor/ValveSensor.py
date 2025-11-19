@@ -28,17 +28,12 @@ class ValveSensor(Sensor):
     
     @property
     def state(self) -> int:
-        from app import setting_object
-        
-        if self.data['Speed'] <= setting_object.config['AlarmConfig']["FanNoSpeedAlarm"] or self.data['Current'] <= setting_object.config['AlarmConfig']["FanNoCurrentAlarm"]:
-            return sensor_state['error']
-        else:
-            return sensor_state['work']
+        return sensor_state['work']
     
     def get_cdu_data(self):
         res = {}
         res['state'] = 1
-        res['Status'] = 1 if self.data['Status'] else 0
+        res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = f'{self.name}'
         res["Name"] = f'Valve {self.name}'
         res['DutyCycle'] = self._format_data("DutyCycle")

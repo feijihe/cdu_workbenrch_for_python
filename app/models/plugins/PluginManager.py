@@ -88,7 +88,7 @@ class PluginManager:
         for plugin in self.plugin_dict.values():
             plugin.update_date_by_result(read_result)
 
-        self.computed_sensors = self.get_computed_sensors()
+        self.computed_sensors = self.get_computed_sensors(True)
 
         start_address = 1500
         for computed_sensor in self.computed_sensors:
@@ -140,7 +140,7 @@ class PluginManager:
         defaults = config.get('defaults')
         devices = config.get('devices')
         for device_config in devices.values():
-            for key, cfg in device_config.items():
+            for key, cfg in device_config['attrs'].items():
                 read_method = defaults["param_defaults"].get(key).get('read_method')
                 write_method = defaults["param_defaults"].get(key).get('write_method', None)
                 if read_method:
@@ -192,7 +192,7 @@ class PluginManager:
             if plugin.can_write:
                 plugin.write_modbus({'DutyCycle': 0})
 
-    def get_computed_sensors(self) -> List[Dict]:
+    def get_computed_sensors(self, calculate_decimal_places: bool = False) -> List[Dict]:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
@@ -200,6 +200,7 @@ class PluginManager:
 
         for id, cfg in computed_devices.items():
             expression: str = cfg.get('value', {}).get('expression', '')
+            decimal_places: int = cfg.get('decimal_places', 0)
             if expression == '':
                 continue
             _expression = expression
@@ -221,13 +222,16 @@ class PluginManager:
                     continue
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
+                value = evaluate_expression(_expression)
+                if calculate_decimal_places:
+                    value = value * (10 ** decimal_places)
                 result.append({
                     'Id': id, 
-                    'name': id, 
+                    'name': cfg.get('name', ''), 
                     'label': id, 
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 
-                    'value': evaluate_expression(_expression),
+                    'value': value,
                     'is_sensor': 0
                 })
         return result

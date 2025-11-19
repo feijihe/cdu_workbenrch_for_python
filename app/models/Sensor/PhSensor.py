@@ -25,7 +25,7 @@ class PhSensor(Sensor):
         res.update(self.data)
         # name_split = self.name.split("_")
         res["name"] = self.name
-        res["label"] = self.name
+        res["label"] = ''
         res["value"] = self._format_data('value')
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'PSI')
         res["type"] = self.type
