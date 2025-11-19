@@ -28,8 +28,8 @@ class PID:
         self.previous_error = error
         result = self.kp * error + self.ki * self.integral + self.kd * derivative + last_value
         result = max(self.min_value, min(self.max_value, result))
-        print('PID参数:', self.kp, self.ki, self.kd, self.dt, self.taget_value, self.max_value, self.min_value)
-        print(f'目标值: {self.taget_value}, 当前值: {current_value}, 误差: {error}, 积分: {self.integral}, 微分项: {derivative}, 输出: {result}')
+        # print('PID参数:', self.kp, self.ki, self.kd, self.dt, self.taget_value, self.max_value, self.min_value)
+        # print(f'目标值: {self.taget_value}, 当前值: {current_value}, 误差: {error}, 积分: {self.integral}, 微分项: {derivative}, 输出: {result}')
 
         return result
     
