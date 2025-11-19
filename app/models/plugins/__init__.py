@@ -261,7 +261,7 @@ class Plugin():
                     write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
             result_index_list.append(int(id) - 1)
-            device_config = self.config["devices"]['attrs'][id]
+            device_config = self.config["devices"][id]['attrs']
             for key, value in device_config.items():
                 if key not in body:
                     continue
