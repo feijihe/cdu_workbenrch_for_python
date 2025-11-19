@@ -4,21 +4,24 @@ configuration_bp = Blueprint("configuration", __name__)
 
 @configuration_bp.route("/configuration", methods=["GET"])
 async def get_configuration():
-    from app import setting_object
+    from app import control_mode_config
 
-    config = setting_object.config
-    return jsonify({"code": 0, "message": "", "data": config}), 200
+    config = control_mode_config.config
+    res = {}
+    for key, value in config.items():
+        res[key] = value.get('value', 0)
+    return jsonify({"code": 0, "message": "", "data": res}), 200
 
 @configuration_bp.route("/configuration", methods=["POST"])
 async def set_configuration():
-    from app import setting_object
+    from app import control_mode_config
 
     json_data = await request.json
     # 遍历请求字段替换原配置
     for key, value in json_data.items():
-        setting_object.config[key] = value
+        control_mode_config.config[key]['value'] = value
 
-    result = setting_object.save_config()
+    result = control_mode_config.save_config()
     if not result:
         return jsonify({"code": 1, "message": "set config failed"}), 200, {"Content-Type": "application/json"}
 

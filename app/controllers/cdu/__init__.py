@@ -98,7 +98,6 @@ def create_components_routes(app: Quart, path: str):
         plugin = plugin_manager.get_plugin_by_name(name)
         try:
             valid, result = plugin.validate_query(id) # 校验查询参数是否合法
-            print(f'validate_query {id} result: {valid}')
 
             if not valid:
                 return jsonify(result), 400

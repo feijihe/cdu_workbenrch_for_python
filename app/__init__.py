@@ -33,6 +33,7 @@ def connected_change(is_connected: bool):
 def change_system_run_state(run_state: bool):
     if system_info['run'] == run_state:
         return False
+    print(f'切换系统运行状态为: {run_state}')
     system_info['run'] = run_state
     emiter.emit('on_change_system_run_state', run_state)
     if run_state:
@@ -91,13 +92,15 @@ def create_quart_app(config, controller=None):
             app, 
             plugin_manager=plugin_manager, 
             pid_controllers=pid_controllers, 
-            option={"mode": run_config.config.get('control_mode'), "interval": 5}
+            option={"mode": run_config.config.get('control_mode'), "interval": 2}
         ) # 创建控制模式实例并注册到app
         app.control_mode = control_mode
 
         @emiter.on('change_control_mode')
         def change_control_mode(mode: int):
             control_mode.set_current_mode(mode)
+            run_config.config['control_mode'] = mode
+            run_config.save_config()
 
     # 使用after_serving钩子在应用停止时清理资源
     @app.after_serving

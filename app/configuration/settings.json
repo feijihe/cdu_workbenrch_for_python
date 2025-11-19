@@ -91,7 +91,7 @@
     "Temp": {
       "Dt": {
         "unit": "S",
-        "value": 10
+        "value": 2
       },
       "Kd": 3,
       "Ki": 2,
@@ -103,13 +103,13 @@
         "value": 2
       },
       "Kd": 0.1,
-      "Ki": 0,
-      "Kp": 0.3
+      "Ki": 0.01,
+      "Kp": 0.01
     },
     "Pressure": {
       "Dt": {
         "unit": "S",
-        "value": 5
+        "value": 2
       },
       "Kd": 0,
       "Ki": 0,

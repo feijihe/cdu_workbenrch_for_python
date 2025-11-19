@@ -34,14 +34,15 @@ class ControlMode:
             raise ValueError(f"Invalid interval {option['interval']}, must be greater than 0")
 
         self.app = app
+        self.system_running = False
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
-        self.current_mode = option["mode"]
         self._interval = option["interval"]
         self._task = None
         # self._stop_event = threading.Event()  # 新增事件对象
+        self.logger = logging.getLogger("ControlMode")
         self.mode_handlers = {
             0: self.manual_mode,
             1: self.flow_valve,
@@ -49,18 +50,19 @@ class ControlMode:
             3: self.flow_temp,
             4: self.diff_pressure_temp
         }
+        self.current_mode = 0
+        self.set_current_mode(option["mode"])
 
         # 初始化日志记录器
-        self.logger = logging.getLogger("ControlMode")
 
-        self.system_running = False
         @emiter.on('on_change_system_run_state')
         def on_change_system_run_state(run_state: bool):
             self.system_running = run_state
-            if not run_state:
-                # 系统停止时，取消所有任务
-                if not self._task == None:
-                    self._task.cancel()
+            print(f"System running: {run_state}", self.current_mode)
+            # if not run_state:
+            #     # 系统停止时，取消所有任务
+            #     if not self._task == None:
+            #         self._task.cancel()
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -79,32 +81,40 @@ class ControlMode:
         if self.current_mode == mode:
             return True
         self.current_mode = mode
+        print(f"Switch to mode {mode}")
         try:
             # 取消当前任务
-            if not self._task == None:
-                self._task.cancel()
-                # self._task["cancel"]()
+            self._cancel_task()
             self._task = self.mode_handlers[mode]()
         except Exception as e:
             self.logger.error(f"Error in mode {mode}: {e}")
             return False
 
         return True
+    
+    def _cancel_task(self):
+        if not self._task == None:
+            self._task.cancel()
 
     def manual_mode(self):
         pass
 
     def flow_valve(self):
         flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
-        current_flow = flow_plugin.sensors['F2'].get_cdu_data()["value"]
         flow_pid = self.pid_controllers.get('flow_pid')
+        last_pump_duty_cycle = 0
 
         def _flow_valve():
-            pump_duty_cycle = flow_pid.calculate(current_flow)
-            emiter.emit('plugin_control', 'Pumps', {
-                "DutyCycle": int(pump_duty_cycle)
-            })
-            self._task = set_timeout(_flow_valve, self._interval)
+            if self.system_running:
+                nonlocal last_pump_duty_cycle
+                current_flow = flow_plugin.sensors['F2'].get_cdu_data()["value"]
+                pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
+                emiter.emit('plugin_control', 'Pumps', {
+                    "DutyCycle": int(pump_duty_cycle)
+                })
+                last_pump_duty_cycle = pump_duty_cycle
+            self._cancel_task()
+            self._task = set_timeout(_flow_valve, flow_pid.dt)
 
             return self._task
 
@@ -121,7 +131,7 @@ class ControlMode:
             emiter.emit('plugin_control', 'Pumps', {
                 "DutyCycle": int(pump_duty_cycle)
             })
-            self._task = set_timeout(_diff_pressure_valve, self._interval)
+            self._task = set_timeout(_diff_pressure_valve, pressure_pid.dt)
 
             return self._task
 
@@ -144,7 +154,7 @@ class ControlMode:
             emiter.emit('plugin_control', 'Valves', {
                 "DutyCycle": int(valve_duty_cycle)
             })
-            self._task = set_timeout(_flow_temp, self._interval)
+            self._task = set_timeout(_flow_temp, flow_pid.dt)
 
             return self._task
 
@@ -169,7 +179,7 @@ class ControlMode:
             emiter.emit('plugin_control', 'Valves', {
                 "DutyCycle": int(valve_duty_cycle)
             })
-            self._task = set_timeout(_diff_pressure_temp, self._interval)
+            self._task = set_timeout(_diff_pressure_temp, pressure_pid.dt)
 
             return self._task
         pass

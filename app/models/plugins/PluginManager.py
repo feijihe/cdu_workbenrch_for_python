@@ -42,13 +42,12 @@ class PluginManager:
                 self.register_plugin(plugin)
                 print(f'Plugin {plugin_name} registered')
             except ValueError as e:
-                print(e)
+                print(f'Plugin {plugin_name} register failed: ', e)
                 continue
         self._update_merge_config()
         for key, value in run_config.config.items():
-            if value == None or key == 'control_mode':
+            if value == None or key == 'control_mode' or key == 'system_running':
                 continue
-
             plugin_name, sensor_name, sensor_attr = key.split('.')
             plugin = self.get_plugin_by_name(plugin_name)
             if plugin == None:
