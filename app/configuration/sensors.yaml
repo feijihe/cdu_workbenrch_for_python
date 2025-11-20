@@ -57,6 +57,7 @@ plugins:
               read_method: read_holding_registers
               unit: A
               decimal_places: 3
+              formula: $Current / 1000
             Temperature:
               read_method: read_holding_registers
               unit: °C
