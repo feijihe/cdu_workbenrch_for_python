@@ -46,7 +46,7 @@ class PluginManager:
                 continue
         self._update_merge_config()
         for key, value in run_config.config.items():
-            if value == None or key == 'control_mode' or key == 'system_running':
+            if value == None or key == 'control_mode' or key == 'system_run':
                 continue
             plugin_name, sensor_name, sensor_attr = key.split('.')
             plugin = self.get_plugin_by_name(plugin_name)
