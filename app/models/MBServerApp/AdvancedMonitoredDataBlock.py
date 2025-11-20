@@ -18,7 +18,7 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         self.rules = {
             'range_check': (0, 65535),
             'protected_addresses': [],  # 保护这些地址不被写入
-            'value_ranges': {'holding_registers': (0, 1000)},  # 保持寄存器的值范围限制
+            # 'value_ranges': {'holding_registers': (0, 1000)},  # 保持寄存器的值范围限制
             'special_rules': { }  # {5: [0, 1, 100]} 地址 5 只允许写入0, 1, 100
         }
     
@@ -44,7 +44,6 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         if is_listen:
             for interceptor in self.app._interceptors['write']:
                 is_allowed = interceptor(self.name, address, values)
-
             if not is_allowed:
                 return ExcCodes.ILLEGAL_VALUE
 
@@ -54,7 +53,6 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
                 return ExcCodes.ILLEGAL_ADDRESS
             
             if rule == 'special_rules' and address in rule_values:
-                print('special_rules', rule_values[address], values)
                 if values[0] not in rule_values[address]:
                     return ExcCodes.ILLEGAL_VALUE
             

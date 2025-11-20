@@ -17,7 +17,7 @@ run_config = init_run_config()
 _is_update_date = False # 是否更新插件数据
 
 system_info = {
-    "run": False,
+    "run": run_config.config['system_run'],
 }
 
 @emiter.on("modbus_connected_change")
@@ -31,15 +31,15 @@ def connected_change(is_connected: bool):
 
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool):
+    if run_state:
+        plugin_manager.system_run()
+    else:
+        plugin_manager.system_stop()
     if system_info['run'] == run_state:
         return False
     print(f'切换系统运行状态为: {run_state}')
     system_info['run'] = run_state
     emiter.emit('on_change_system_run_state', run_state)
-    if run_state:
-        plugin_manager.system_run()
-    else:
-        plugin_manager.system_stop()
     
     return True
 

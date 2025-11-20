@@ -99,6 +99,8 @@ def init_modbus_server(config, control_mode_config):
         },
     )
 
+    control_mode_address = { cfg['address']: name  for name, cfg in control_mode_config.config.items()}
+
     @mb_server_app.add_event_listener('read')
     def on_read(event_name, address, result):
         # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
@@ -115,12 +117,6 @@ def init_modbus_server(config, control_mode_config):
         if address == 10:
             emiter.emit('change_control_mode', values[0])
             return
-        control_mode_address = {
-            2000: "target_flow",
-            2001: "target_temp",
-            2002: "diff_pressure",
-            2003: 'valve'
-        }
         if address in control_mode_address:
             emiter.emit('change_control_mode_config', {control_mode_address[address]: values[0]})
             return
@@ -160,9 +156,11 @@ def init_modbus_server(config, control_mode_config):
 
     @mb_server_app.interceptors('write')
     def write_interceptor(name, address, values):
-        print('address', address)
         if address == 1:
             return True
+        
+        if address == 10 or address in control_mode_address:
+            return not system_info['run']
         if not system_info['run']:
             print('系统未运行，不允许写入')
             return False
@@ -170,7 +168,7 @@ def init_modbus_server(config, control_mode_config):
     
     mb_server_app.set_intercept_rules({
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
-        'special_rules': {1: [0, 1]}  # 地址1的特殊值规则
+        'special_rules': {1: [0, 1], 10: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
 
     from .utils import to_u16
