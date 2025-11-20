@@ -156,7 +156,9 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
+              # formula: ($value - 4000) / 1000 * 150 / 16
+              formula: ($value - 4000) * 0.15 / 16
+              # formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
               unit: PSI
               min: 0
               max: 1000
