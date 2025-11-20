@@ -28,6 +28,9 @@ class ValveSensor(Sensor):
     
     @property
     def state(self) -> int:
+        return self.calcul_state()
+    
+    def calcul_state(self, value=None) -> int:
         return sensor_state['work']
     
     def get_cdu_data(self):

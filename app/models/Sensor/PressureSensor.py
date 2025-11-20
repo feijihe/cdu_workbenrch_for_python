@@ -18,9 +18,12 @@ class PressureSensor(Sensor):
 
     @property
     def state(self) -> int:
-        value = self.data.get('value', 0)
-        if value < 4000 or value > 20000:
-            return sensor_state['error']
+        return self.calcul_state()
+    
+    def calcul_state(self, value=None) -> int:
+        pressure = value if value is not None else self._format_data('value')
+        if pressure < -20 or pressure > 500:
+            return sensor_state['no_work']
         return sensor_state['work']
 
     def get_cdu_data(self) -> dict:

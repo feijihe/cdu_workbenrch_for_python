@@ -18,17 +18,9 @@ class PhtSensor(Sensor):
 
     @property
     def state(self) -> int:
-        value = self.data.get('value', None)
-        max_value = self.param_defaults.get('value', {}).get('max', None)
-        min_value = self.param_defaults.get('value', {}).get('min', None)
-        
-        if value is None:
-            return sensor_state['no_work']
-        
-        if max_value is not None and value > max_value:
-            return sensor_state['error']
-        if min_value is not None and value < min_value:
-            return sensor_state['error']
+        return self.calcul_state()
+    
+    def calcul_state(self, value=None) -> int:
         return sensor_state['work']
 
     def get_cdu_data(self) -> dict:

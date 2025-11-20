@@ -28,6 +28,9 @@ class FanSensor(Sensor):
     
     @property
     def state(self) -> int:
+        return self.calcul_state()
+
+    def calcul_state(self, value=None) -> int:
         from app import setting_object
         
         if self.data['Speed'] <= setting_object.config['AlarmConfig']["FanNoSpeedAlarm"] or self.data['Current'] <= setting_object.config['AlarmConfig']["FanNoCurrentAlarm"]:

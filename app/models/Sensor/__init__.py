@@ -48,6 +48,11 @@ class Sensor(ABC):
             int: 0 1 3 4
         """
         pass
+    
+    @abstractmethod
+    def calcul_state(self, value=None) -> int:
+        """计算传感器状态"""
+        pass
 
     def _format_data(self, key: str, value = None):
         """格式化数据"""
