@@ -111,7 +111,7 @@ class ControlMode:
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, '1')
                 last_pump_duty_cycle = pump_duty_cycle
             self._cancel_task()
             self._task = set_timeout(_flow_valve, flow_pid.dt)
