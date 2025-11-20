@@ -3,8 +3,9 @@ from app.models.plugins import Plugin
 from app.models.Emiter import emiter
 from typing import Dict, List
 from app.models.utils import merge_contiguous_addresses
-from app.utils import to_u16
+from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
+from app.utils.save_data_2_csv import save_data_2_csv
 import yaml
 import re
 
@@ -133,7 +134,21 @@ class PluginManager:
 
     # 插件注册完成后调用
     def register_finish(self):
-        self._update_merge_config()
+        with open('app/configuration/data_store.config.yaml', 'r', encoding='utf-8') as file:
+            data_store_config = yaml.safe_load(file)
+        
+        if data_store_config['enable']:
+            schedule_cron_job(self._save_data_2_file, data_store_config['cron'])
+
+    @property
+    def data(self):
+        data = {}
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                data = sensor.data
+                for key, value in data.items():
+                    data[f'{plugin.name}_{key}'] = value
+        return data
 
     def _update_config(self, config):
         defaults = config.get('defaults')
@@ -236,8 +251,5 @@ class PluginManager:
         return result
 
     def _save_data_2_file(self):
-        data = {}
-        for plugin in self.plugin_dict.values():
-            for sensor in plugin.sensors.values():
-                data[sensor.name] = sensor.formula_value
-        
+        save_data_2_csv(self.data)
+
