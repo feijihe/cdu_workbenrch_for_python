@@ -234,3 +234,10 @@ class PluginManager:
                     'is_sensor': 0
                 })
         return result
+
+    def _save_data_2_file(self):
+        data = {}
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                data[sensor.name] = sensor.formula_value
+        
