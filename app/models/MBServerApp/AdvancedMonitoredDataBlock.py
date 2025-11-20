@@ -8,44 +8,27 @@ from app.models.Emiter import emiter
 
 class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     """高级监听数据块"""
-    
-    def __init__(self, values: List[int], name: str = "Unknown", app=None):
+    def __init__(self, values: List[int], name: str = "Unknown", app =None):
         super().__init__()
         self.values = values
         self.name = name
         self.app = app
-        self.operation_count = 0
         self.alerts = []
         
-        # 配置警报规则
-        self.alert_rules = {
-            'high_value_threshold': 5000,
-            'negative_value_alert': True,
+        self.rules = {
             'range_check': (0, 65535),
-            'monitor_addresses': [0, 1, 2]  # 监控特定地址
+            'protected_addresses': [],  # 保护这些地址不被写入
+            'value_ranges': {'holding_registers': (0, 1000)},  # 保持寄存器的值范围限制
+            'special_rules': { }  # {5: [0, 1, 100]} 地址 5 只允许写入0, 1, 100
         }
     
     def getValues(self, address: int, count: int = 1) -> List[int]:
         """读取值时触发监听"""
-        self.operation_count += 1
         # 确保地址在有效范围内
         if address < 0 or address >= len(self.values):
             return []
         
         result = self.values[address:address + count]
-
-        # 记录操作 - 使用原始地址
-        # operation = {
-        #     'timestamp': datetime.now().isoformat(),
-        #     'operation': 'READ',
-        #     'data_type': self.name,
-        #     'address': address,
-        #     'count': count,
-        #     'values': result,
-        #     'success': True
-        # }
-        # self.logger.log_operation(operation)
-        
         # 监听处理 - 传递原始地址
         self._on_read_operation(address, count, result)
 
@@ -58,23 +41,33 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     
     def setValues(self, address: int, values: List[int], is_listen: bool = True) -> Union[None, ExcCodes]:
         """写入值时触发监听"""
-        self.operation_count += 1
-        
-        # 确保地址在有效范围内
-        if address < 0 or address >= len(self.values):
-            return ExcCodes.ILLEGAL_ADDRESS
-        
-        # 记录操作
-        # operation = {
-        #     'timestamp': datetime.now().isoformat(),
-        #     'operation': 'WRITE',
-        #     'data_type': self.name,
-        #     'address': address,
-        #     'values': values,
-        #     'success': True
-        # }
-        # self.logger.log_operation(operation)
-        # 触发写入事件
+        if is_listen:
+            for interceptor in self.app._interceptors['write']:
+                is_allowed = interceptor(self.name, address, values)
+
+            if not is_allowed:
+                return ExcCodes.ILLEGAL_VALUE
+
+        # 检查是否有规则应用
+        for rule, rule_values in self.rules.items():
+            if rule == 'protected_addresses' and address in rule_values:
+                return ExcCodes.ILLEGAL_ADDRESS
+            
+            if rule == 'special_rules' and address in rule_values:
+                print('special_rules', rule_values[address], values)
+                if values[0] not in rule_values[address]:
+                    return ExcCodes.ILLEGAL_VALUE
+            
+            if rule == 'value_ranges' and self.name == 'holding_registers':
+                min_value, max_value = rule_values['holding_registers']
+                if any(v < min_value or v > max_value for v in values):
+                    return ExcCodes.ILLEGAL_VALUE
+            
+            if rule == 'range_check':
+                min_value, max_value = rule_values
+                if any(v < min_value or v > max_value for v in values):
+                    return ExcCodes.ILLEGAL_VALUE
+
         # 监听处理
         if is_listen:
             if self.app != None and hasattr(self.app, 'trigger_event'):
@@ -98,94 +91,12 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         pass
         # timestamp = datetime.now().strftime('%H:%M:%S')
         # print(f"[{timestamp}] 📖 读取 {self.name} - 地址: {address}, 数量: {count}, 值: {values}")
-        
-        # 自定义处理
-        # self._custom_read_handler(address, count, values)
-        
-        # 检查警报条件
-        # self._check_read_alerts(address, values)
     
     def _on_write_operation(self, address: int, values: List[int]):
         pass
         # timestamp = datetime.now().strftime('%H:%M:%S')
         # print(f"[{timestamp}] ✏️ 写入 {self.name} - 地址: {address}, 值: {values}")
-        
-        # 自定义处理
-        # self._custom_write_handler(address, values)
-        
-        # 检查警报条件
-        # self._check_write_alerts(address, values)
-    
-    # def _custom_read_handler(self, address: int, count: int, values: List[int]):
-    #     """自定义读取处理逻辑"""
-    #     # 特殊地址处理
-    #     if address in self.alert_rules['monitor_addresses']:
-    #         print(f"    🔍 监控地址 {address} 被读取")
-        
-    #     # 数据模式分析
-    #     if len(values) > 1:
-    #         if all(v == values[0] for v in values):
-    #             print(f"    📊 数据模式：所有值相同 ({values[0]})")
-    #         elif values == sorted(values):
-    #             print(f"    📈 数据模式：递增序列")
-    #         elif values == sorted(values, reverse=True):
-    #             print(f"    📉 数据模式：递减序列")
-    
-    # def _custom_write_handler(self, address: int, values: List[int]):
-    #     """自定义写入处理逻辑"""
-    #     # 特殊地址处理
-    #     if address in self.alert_rules['monitor_addresses']:
-    #         print(f"    🔍 监控地址 {address} 被写入")
-        
-    #     # 数据变化分析
-    #     if address < len(self.values):
-    #         old_value = self.values[address]
-    #         new_value = values[0] if values else 0
-    #         change = new_value - old_value
-    #         if abs(change) > 1000:
-    #             print(f"    📊 数据变化：{old_value} → {new_value} (变化: {change:+d})")
-    
-    # def _check_read_alerts(self, address: int, values: List[int]):
-    #     """检查读取警报"""
-    #     for i, value in enumerate(values):
-    #         if value > self.alert_rules['high_value_threshold']:
-    #             alert = f"高值读取警报：地址 {address + i} 值 {value} 超过阈值"
-    #             self._trigger_alert(alert)
-    
-    # def _check_write_alerts(self, address: int, values: List[int]):
-    #     """检查写入警报"""
-    #     for i, value in enumerate(values):
-    #         # 负值警报
-    #         if self.alert_rules['negative_value_alert'] and value < 0:
-    #             alert = f"负值写入警报：地址 {address + i} 值 {value}"
-    #             self._trigger_alert(alert)
-            
-    #         # 范围检查
-    #         min_val, max_val = self.alert_rules['range_check']
-    #         if not (min_val <= value <= max_val):
-    #             alert = f"范围越界警报：地址 {address + i} 值 {value} 超出范围 [{min_val}, {max_val}]"
-    #             self._trigger_alert(alert)
-            
-    #         # 高值警报
-    #         if value > self.alert_rules['high_value_threshold']:
-    #             alert = f"高值写入警报：地址 {address + i} 值 {value} 超过阈值"
-    #             self._trigger_alert(alert)
-    
-    # def _trigger_alert(self, message: str):
-    #     """触发警报"""
-    #     timestamp = datetime.now().strftime('%H:%M:%S')
-    #     print(f"    🚨 [{timestamp}] {message}")
-    #     self.alerts.append({
-    #         'timestamp': datetime.now().isoformat(),
-    #         'message': message,
-    #         'data_type': self.name
-    #     })
-    
-    # def get_alerts(self) -> List[Dict[str, Any]]:
-    #     """获取警报列表"""
-    #     return self.alerts
-    
-    # def clear_alerts(self):
-    #     """清空警报"""
-    #     self.alerts.clear()
 
+    def update_intercept_rules(self, rules: dict):
+        """更新拦截规则"""
+        self.rules.update(rules)
