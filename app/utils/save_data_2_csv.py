@@ -1,12 +1,12 @@
 import os
 from datetime import datetime
 
-def save_data_2_csv(data, file_path):
+def save_data_2_csv(data, file_path=None):
     if file_path is None:
         file_path = datetime.now().strftime("%Y-%m-%d") + "_data_log.csv"
     
-    # 确保logs目录存在
-    logs_dir = 'logs'
+    # 确保logs/datas目录存在
+    logs_dir = 'logs/datas'
     os.makedirs(logs_dir, exist_ok=True)
     
     # 构建完整的文件路径

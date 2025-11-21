@@ -1,5 +1,5 @@
-Pumps.1.DutyCycle: 0
-Pumps.2.DutyCycle: 0
-Valves.1.DutyCycle: 0
+Pumps.pump1.DutyCycle: 0
+Pumps.pump2.DutyCycle: 0
+Valves.valve1.DutyCycle: 0
 control_mode: 0
 system_run: True
