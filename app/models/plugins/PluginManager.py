@@ -61,6 +61,7 @@ class PluginManager:
             body = {sensor_attr: value}
             if plugin.validate_body(body):
                 plugin.write_modbus({sensor_attr: value}, sensor.name)
+        self.register_finish()
 
     # 注册插件
     def register_plugin(self, plugin: Plugin):
@@ -90,7 +91,7 @@ class PluginManager:
 
         self.computed_sensors = self.get_computed_sensors(True)
 
-        start_address = 1500
+        start_address = 1600
         for computed_sensor in self.computed_sensors:
             start_address += 1
             value = computed_sensor['value']
@@ -145,9 +146,9 @@ class PluginManager:
         data = {}
         for plugin in self.plugin_dict.values():
             for sensor in plugin.sensors.values():
-                data = sensor.data
-                for key, value in data.items():
-                    data[f'{plugin.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, value)
+                _data = sensor.data
+                for key in sensor.keys:
+                    data[f'{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data[key])
         return data
 
     def _update_config(self, config):
@@ -251,5 +252,6 @@ class PluginManager:
         return result
 
     def _save_data_2_file(self):
-        save_data_2_csv(self.data)
+        data = self.data
+        save_data_2_csv(data)
 

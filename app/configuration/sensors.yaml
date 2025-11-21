@@ -67,9 +67,6 @@ plugins:
               unit: V
               formula: $Voltage / 10
               decimal_places: 3
-            Status:
-              read_method: read_coils
-              write_method: write_coil
         devices:
           pump1:
             attrs:

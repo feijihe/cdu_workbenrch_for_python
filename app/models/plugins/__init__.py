@@ -161,7 +161,7 @@ class Plugin():
 
     def update_data(self, data: List[Any], address_map_data):
         i = 0
-        state_address = 1600
+        state_address = 1500
         def _update_register_address(sensor: Sensor, item):
             nonlocal i
             for key, value in item.items():
@@ -189,7 +189,7 @@ class Plugin():
             for index,item in enumerate(data):
                 sensor = self.sensors[item['Id']]
                 _update_register_address(sensor, item)
-                emiter.emit('mb_server_set_values', 'holding_registers', state_address, [sensor.state])
+                emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
                 state_address += 1
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
@@ -252,22 +252,26 @@ class Plugin():
             for cfg in self.merged_config:
                 key = cfg['key']
                 write_value = body.get(key, None)
+                default_params = self.config['defaults']['param_defaults']
+                decimal_places = default_params[key].get('decimal_places', 0)
                 if write_value != None:
                     config.append(cfg)
-                    write_values.append({key: write_value})
+                    write_values.append({key: write_value * (10 ** decimal_places)})
         elif self.validate_query(id)[0]:
             device_config = self.config["devices"][id]['attrs']
             for key, value in device_config.items():
                 if key not in body:
                     continue
+                default_params = self.config['defaults']['param_defaults']
+                decimal_places = default_params[key].get('decimal_places', 0)
                 cfg = {}
                 cfg['key'] = key
                 cfg['address'] = value['address']
-                cfg['write_method'] = self.config['defaults']['param_defaults'][key].get('write_method', None)
+                cfg['write_method'] = default_params[key].get('write_method', None)
                 cfg['count'] = 1
                 cfg['slave'] = 1
                 config.append(cfg)
-                write_values.append({key: body[key]})
+                write_values.append({key: body[key] * (10 ** decimal_places)})
         
         write_config = {}
         if id == None:

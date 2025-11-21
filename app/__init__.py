@@ -37,6 +37,8 @@ def change_system_run_state(run_state: bool):
         plugin_manager.system_stop()
     if system_info['run'] == run_state:
         return False
+    run_config.config['system_run'] = run_state
+    run_config.save_config()
     print(f'切换系统运行状态为: {run_state}')
     system_info['run'] = run_state
     emiter.emit('on_change_system_run_state', run_state)
@@ -80,7 +82,7 @@ def create_quart_app(config, controller=None):
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 0.5)).start()
         
         init_snmp_server(config)
-        init_modbus_server(config, control_mode_config)
+        init_modbus_server(config, run_config, control_mode_config)
 
         pid_controllers = {
             'temp_pid': temp_pid,
@@ -92,6 +94,7 @@ def create_quart_app(config, controller=None):
             app, 
             plugin_manager=plugin_manager, 
             pid_controllers=pid_controllers, 
+            run_config = run_config,
             option={"mode": run_config.config.get('control_mode'), "interval": 2}
         ) # 创建控制模式实例并注册到app
         app.control_mode = control_mode

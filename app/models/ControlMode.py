@@ -27,6 +27,7 @@ class ControlMode:
                  app,
                  plugin_manager: Optional[PluginManager] = None,
                  pid_controllers: Optional[Dict[str, PID]] = None,
+                 run_config = None,
                  option: Option = {"mode": 0, "interval": 5}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
             raise ValueError(f"Invalid mode {option['mode']}, must be 0-4")
@@ -34,7 +35,7 @@ class ControlMode:
             raise ValueError(f"Invalid interval {option['interval']}, must be greater than 0")
 
         self.app = app
-        self.system_running = False
+        self.system_running = run_config.config['system_run']
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
@@ -58,10 +59,12 @@ class ControlMode:
         @emiter.on('on_change_system_run_state')
         def on_change_system_run_state(run_state: bool):
             self.system_running = run_state
-            # if not run_state:
-            #     # 系统停止时，取消所有任务
-            #     if not self._task == None:
-            #         self._task.cancel()
+            if not run_state:
+                # 系统停止时，取消所有任务
+                if not self._task == None:
+                    self._task.cancel()
+            else:
+                self._task = self.mode_handlers[self.current_mode]()
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -109,7 +112,7 @@ class ControlMode:
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                }, '1')
+                })
                 last_pump_duty_cycle = pump_duty_cycle
             self._cancel_task()
             self._task = set_timeout(_flow_valve, flow_pid.dt)
@@ -128,7 +131,7 @@ class ControlMode:
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                }, '1')
+                })
                 last_pump_duty_cycle = pump_duty_cycle
             self._task = set_timeout(_diff_pressure_valve, pressure_pid.dt)
 
@@ -148,13 +151,13 @@ class ControlMode:
                 current_temp = self._get_current_temperature()
                 current_flow = self._get_current_flow()
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
-                valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle)
+                valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                }, '1')
+                })
                 emiter.emit('plugin_control', 'Valves', {
-                    "DutyCycle": int(valve_duty_cycle) * 100
-                }, '1')
+                    "DutyCycle": int(valve_duty_cycle)
+                }, 'valve1')
                 last_pump_duty_cycle = pump_duty_cycle
                 last_valve_duty_cycle = valve_duty_cycle
             self._task = set_timeout(_flow_temp, flow_pid.dt)
@@ -175,13 +178,15 @@ class ControlMode:
                 current_diff_pressure = self._get_current_diff_pressure()
                 current_temperature = self._get_current_temperature()
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
-                valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle)
+                valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                }, '1')
+                })
                 emiter.emit('plugin_control', 'Valves', {
-                    "DutyCycle": int(valve_duty_cycle) * 100
-                }, '1')
+                    "DutyCycle": int(valve_duty_cycle)
+                }, 'valve1')
+                last_pump_duty_cycle = pump_duty_cycle
+                last_valve_duty_cycle = valve_duty_cycle
             self._task = set_timeout(_diff_pressure_temp, pressure_pid.dt)
 
             return self._task

@@ -17,15 +17,18 @@ def init_plugin_manager():
             if not id == None:
                 valid, result = plugin.validate_query(id) # 校验查询参数是否合法
                 if not valid:
+                    print(result)
                     return result
             valid, result = plugin.validate_body(values)
             if not valid:
+                print(result)
                 return result
             success, res = plugin.write_modbus(values, id)
             if not success:
                 return res
             return True
         except Exception as e:
+            print("异常错误: " + str(e))
             return "异常错误: " + str(e)
 
     @emiter.on('plugin_control_by_index')
@@ -86,7 +89,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, control_mode_config):
+def init_modbus_server(config, run_config, control_mode_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp, SerialPortMonitor
     mb_server_app = MBServerApp(
@@ -103,6 +106,8 @@ def init_modbus_server(config, control_mode_config):
 
     @mb_server_app.add_event_listener('read')
     def on_read(event_name, address, result):
+        # if address == 1500:
+        #     print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
         # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
         pass
 
@@ -180,6 +185,9 @@ def init_modbus_server(config, control_mode_config):
         value = _value * (10 ** decimal_places)
         value = to_u16(int(value))
         mb_server_app.set_values('holding_registers', address, [value])
+
+    system_run = 1 if run_config.config['system_run'] else 0
+    mb_server_app.set_values('holding_registers', 1, [system_run])
 
     return mb_server_app
 
