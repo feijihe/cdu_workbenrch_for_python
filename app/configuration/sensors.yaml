@@ -10,6 +10,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: valve
           param_defaults:
             DutyCycle:
               read_method: read_holding_registers
@@ -25,11 +26,12 @@ plugins:
               formula: $Voltage / 1000
               decimal_places: 3
         devices:
-          '1':
-            DutyCycle:
-              address: 3427
-            Voltage:
-              address: 3423
+          valve1:
+            attrs:
+              DutyCycle:
+                address: 3427
+              Voltage:
+                address: 3423
   - pump:
       properties:
         name: 'Pumps'
@@ -40,6 +42,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: pump
           param_defaults:
             DutyCycle:
               read_method: read_holding_registers
@@ -53,7 +56,8 @@ plugins:
             Current:
               read_method: read_holding_registers
               unit: A
-              decimal_places: 3
+              decimal_places: 2
+              formula: $Current / 1000
             Temperature:
               read_method: read_holding_registers
               unit: °C
@@ -63,45 +67,39 @@ plugins:
               unit: V
               formula: $Voltage / 10
               decimal_places: 3
-            Status:
-              read_method: read_coils
-              write_method: write_coil
         devices:
-          '1':
-            DutyCycle:
-              address: 2192
-            Speed:
-              address: 2080
-            Current:
-              address: 2081
-            Temperature:
-              address: 2113
-            Voltage:
-              address: 2112
-          '2':
-            DutyCycle:
-              address: 2193
-            Speed:
-              address: 2082
-            Current:
-              address: 2083
-            Temperature:
-              address: 2117
-            Voltage:
-              address: 2116
+          pump1:
+            attrs:
+              DutyCycle:
+                address: 2192
+              Speed:
+                address: 2080
+              Current:
+                address: 2081
+              Temperature:
+                address: 2113
+              Voltage:
+                address: 2112
+          pump2:
+            attrs:
+              DutyCycle:
+                address: 2193
+              Speed:
+                address: 2082
+              Current:
+                address: 2083
+              Temperature:
+                address: 2117
+              Voltage:
+                address: 2116
         switch_list:
           - devices:
-              - '1'
-              - '2'
+              - 'pump1'
+              - 'pump2'
             auto_switch: False
             operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
             # operating_cycle: 30 # 30 secondss
             cron: '*/30 * * * * *' # every 30 seconds
-
-          - devices:
-              - '3'
-              - '4'
-            auto_switch: False
   - flow:
       properties:
         name: Flows
@@ -112,25 +110,31 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: flow
           param_defaults:
             value:
               read_method: read_holding_registers
-              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m3/h 2 L/min
+              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
               formula: ($value - 4000) * 18 / 960
+              # formula: ($value - 4000) / 1000 * 500 / 16
               unit: L/min
               min: 0
               max: 1000
               decimal_places: 2
         devices:
           F1:
-            value:
-              address: 3408
+            attrs:
+              value:
+                address: 3408
           F2:
-            value:
-              address: 3409
+            attrs:
+              value:
+                address: 3409
           F2':
-            value:
-              address: 3410
+            formula: ($value - 4000) / 1000 * 500 / 16
+            attrs:
+              value:
+                address: 3410
   - pressure:
       properties:
         name: Pressures
@@ -141,63 +145,79 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: pressure
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
+              # formula: ($value - 4000) / 1000 * 150 / 16
+              formula: ($value - 4000) * 0.15 / 16
+              # formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
               unit: PSI
               min: 0
               max: 1000
               decimal_places: 2
         devices:
           P1:
-            value:
-              address: 3392
+            attrs:
+              value:
+                address: 3392
           P1':
-            value:
-              address: 3393
+            attrs:
+              value:
+                address: 3393
           P2:
-            value:
-              address: 3394
+            attrs:
+              value:
+                address: 3394
           P2':
-            value:
-              address: 3395
+            attrs:
+              value:
+                address: 3395
           P3:
-            value:
-              address: 3396
+            attrs:
+              value:
+                address: 3396
           P3':
-            value:
-              address: 3397
+            attrs:
+              value:
+                address: 3397
           P4:
-            value:
-              address: 3398
+            attrs:
+              value:
+                address: 3398
           P4':
-            value:
-              address: 3399
+            attrs:
+              value:
+                address: 3399
           P5:
-            value:
-              address: 3400
+            attrs:
+              value:
+                address: 3400
           P5':
-            value:
-              address: 3401
+            attrs:
+              value:
+                address: 3401 
         group_list:
           - devices:
               - P1
               - P1'
-            backup: True
+            name: P1
           - devices:
               - P2
               - P2'
-            backup: True
+            name: P2
           - devices:
               - P3
               - P3'
+            name: P3
           - devices:
               - P4
               - P4'
+            name: P4
           - devices:
               - P5
               - P5'
+            name: P5  
   - temperature:
       properties:
         name: Temperatures
@@ -208,56 +228,69 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: temperature
           param_defaults:
             value:
               read_method: read_holding_registers
               unit: '℃'
               min: -40
               max: 80
-              # decimal_places: 1
+              formula: $value / 10
+              decimal_places: 1
         devices:
           T1:
-            value:
-              address: 3328
+            attrs:
+              value:
+                address: 3328
           T1':
-            value:
-              address: 3329
+            attrs:
+              value:
+                address: 3329
           T2:
-            value:
-              address: 3330
+            attrs:
+              value:
+                address: 3330
           T2':
-            value:
-              address: 3331
+            attrs:
+              value:
+                address: 3331 
           T3:
-            value:
-              address: 3332
+            attrs:
+              value:
+                address: 3332
           T3':
-            value:
-              address: 3333
+            attrs:
+              value:
+                address: 3333
           T4:
-            value:
-              address: 3334
+            attrs:
+              value:
+                address: 3334
           T4':
-            value:
-              address: 3335
+            attrs:
+              value:
+                address: 3335
           env:
-            value:
-              address: 3376
-        # group_list:
-        #   - devices:
-        #       - T1
-        #       - T1'
-        #     backup: True
-        #   - devices:
-        #       - T2
-        #       - T2'
-        #     backup: True
-        #   - devices:
-        #       - T3
-        #       - T3'
-        #   - devices:
-        #       - T4
-        #       - T4'
+            attrs:
+              value:
+                address: 3376 
+        group_list:
+          - devices:
+              - T1
+              - T1'
+            name: T1
+          - devices:
+              - T2
+              - T2'
+            name: T2
+          - devices:
+              - T3
+              - T3'
+            name: T3
+          - devices:
+              - T4
+              - T4'
+            name: T4
   - ph:
       properties:
         name: PHs
@@ -268,6 +301,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: ph
           param_defaults:
             value:
               read_method: read_holding_registers
@@ -278,8 +312,9 @@ plugins:
               decimal_places: 1
         devices:
           PH1:
-            value:
-              address: 3413
+            attrs:
+              value:
+                address: 3413
   - pht: # 温湿度传感器
       properties:
         name: PHTs
@@ -290,6 +325,7 @@ plugins:
         defaults:
           count: 1
           slave: 1
+          type: pht
           param_defaults:
             Temperature:
               read_method: read_holding_registers
@@ -314,25 +350,40 @@ plugins:
               decimal_places: 1
         devices:
           PHT1:
-            Temperature:
-              address: 3344
-            Humidity:
-              address: 3345
-            DewPoint:
-              address: 3346
+            attrs:
+              Temperature:
+                address: 3344
+              Humidity:
+                address: 3345
+              DewPoint:
+                address: 3346
 
-# computed_devices:
-#   Supply_Temperature_Avg:
-#     unit: '℃'
-#     type: temperature
-#     value:
-#       expression: (Temperatures.T1.value + Temperatures.T2.value) / 2
-#   Ambient_Temperature_Avg:
-#     unit: '℃'
-#     value:
-#       expression: (Temperatures.T3.value + Temperatures.T4.value) / 2
-#   cooling_Capacity:
-#     unit: kW
-#     type: other
-#     value:
-#       expression: (Temperatures.T5.value - Temperatures.T3.value) * Pumps.2.DutyCycle
+computed_devices:
+  Apporach_Temperature:
+    unit: ℃
+    type: temperature
+    decimal_places: 1
+    name: T4 - T1
+    value:
+      expression: Temperatures.T4.value - Temperatures.T1.value
+  Cooling_Capacity:
+    unit: kW
+    type: other
+    decimal_places: 1
+    name: CAP
+    value:
+      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
+  Differential_Pressure:
+    unit: PSi
+    type: other
+    decimal_places: 1
+    name: P4 - P3
+    value:
+      expression: Pressures.P4.value - Pressures.P3.value
+  Total_Flow:
+    unit: L/Min
+    type: other
+    decimal_places: 1
+    name: F2
+    value:
+      expression: Flows.F2.value

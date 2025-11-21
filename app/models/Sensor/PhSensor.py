@@ -1,4 +1,4 @@
-from . import Sensor
+from . import Sensor, sensor_state
 from typing import Dict
 
 
@@ -18,15 +18,21 @@ class PhSensor(Sensor):
 
     @property
     def state(self) -> int:
-        return self.state
+        return self.calcul_state()
+
+    def calcul_state(self, value=None) -> int:
+        ph = value if value is not None else self._format_data("value")
+        if ph < 0 or ph > 14:
+            return sensor_state['work']
+        else:
+            return sensor_state['no_work']
 
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
-        # name_split = self.name.split("_")
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res["name"] = self.name
-        res["label"] = self.name
-        res["value"] = self._format_data('value')
+        res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'PSI')
         res["type"] = self.type
         res["is_sensor"] = 1

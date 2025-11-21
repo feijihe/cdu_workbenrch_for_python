@@ -147,7 +147,7 @@ class Plugin():
             item = {}
             address_map_data_item = {}
             item['Id'] = device_id
-            for key, config in device_config.items():
+            for key, config in device_config['attrs'].items():
                 item[key] = read_result.get(config['address'], None)
                 write_data = {}
                 write_data['value'] = read_result.get(config['address'], None)
@@ -161,38 +161,36 @@ class Plugin():
 
     def update_data(self, data: List[Any], address_map_data):
         i = 0
+        state_address = 1500
+        def _update_register_address(sensor: Sensor, item):
+            nonlocal i
+            for key, value in item.items():
+                if key == 'Id':
+                    continue
+                map_address = self.index + i
+                if (len(self.data) == 0):
+                    write_value = sensor._formate_hmi_data(key, value)
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                    config = address_map_data[index][key]
+                    self._address_map[map_address] = (config['address'], config['write_method'], sensor)
+                elif self.data[index].get(key, None) != value:
+                    write_value = sensor._formate_hmi_data(key, value)
+                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                i += 1
         if len(self.group_manager_list) > 0:
             for group_manager in self.group_manager_list:
                 sensor = group_manager.sensor
                 index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
                 item = data[index]
-                for key, value in item.items():
-                    if key == 'Id':
-                        continue
-                    if (len(self.data) == 0):
-                        map_address = self.index + i
-                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
-                        config = address_map_data[index][key]
-                        self._address_map[map_address] = (config['address'], config['write_method'], sensor)
-                    elif self.data[index].get(key, None) != value:
-                        map_address = self.index + i
-                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
-                    i += 1
+                _update_register_address(sensor, item)
+                emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
+                state_address += 1
         else:
             for index,item in enumerate(data):
                 sensor = self.sensors[item['Id']]
-                for key, value in item.items():
-                    if key == 'Id':
-                        continue
-                    if (len(self.data) == 0):
-                        map_address = self.index + i
-                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
-                        config = address_map_data[index][key]
-                        self._address_map[map_address] = (config['address'], config['write_method'], sensor)
-                    elif self.data[index].get(key, None) != value:
-                        map_address = self.index + i
-                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, sensor._formate_hmi_data(key, value))
-                    i += 1
+                _update_register_address(sensor, item)
+                emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
+                state_address += 1
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
@@ -249,30 +247,31 @@ class Plugin():
     def write_modbus(self, body: Dict, id=None) -> tuple[bool, str]:
         config = []
         write_values = []
-        result_index_list = []
 
         if id == None:
-            result_index_list = []
             for cfg in self.merged_config:
                 key = cfg['key']
                 write_value = body.get(key, None)
+                default_params = self.config['defaults']['param_defaults']
+                decimal_places = default_params[key].get('decimal_places', 0)
                 if write_value != None:
                     config.append(cfg)
-                    write_values.append({key: write_value})
+                    write_values.append({key: write_value * (10 ** decimal_places)})
         elif self.validate_query(id)[0]:
-            result_index_list.append(int(id) - 1)
-            device_config = self.config["devices"][id]
+            device_config = self.config["devices"][id]['attrs']
             for key, value in device_config.items():
                 if key not in body:
                     continue
+                default_params = self.config['defaults']['param_defaults']
+                decimal_places = default_params[key].get('decimal_places', 0)
                 cfg = {}
                 cfg['key'] = key
                 cfg['address'] = value['address']
-                cfg['write_method'] = self.config['defaults']['param_defaults'][key].get('write_method', None)
+                cfg['write_method'] = default_params[key].get('write_method', None)
                 cfg['count'] = 1
                 cfg['slave'] = 1
                 config.append(cfg)
-                write_values.append({key: body[key]})
+                write_values.append({key: body[key] * (10 ** decimal_places)})
         
         write_config = {}
         if id == None:

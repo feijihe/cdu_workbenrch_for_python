@@ -1,12 +1,17 @@
 
 from app.models.plugins import Plugin
+from app.models.Emiter import emiter
 from typing import Dict, List
 from app.models.utils import merge_contiguous_addresses
+from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
+from app.utils.save_data_2_csv import save_data_2_csv
 import yaml
 import re
 
+
 class PluginManager:
+    computed_sensors: List[Dict[str, Dict]] = []
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -38,13 +43,10 @@ class PluginManager:
                 self.register_plugin(plugin)
                 print(f'Plugin {plugin_name} registered')
             except ValueError as e:
-                print(e)
+                print(f'Plugin {plugin_name} register failed: ', e)
                 continue
         self._update_merge_config()
-        for key, value in run_config.config.items():
-            if value == None or key == 'control_mode':
-                continue
-
+        for key, value in run_config.config['dutyCycle'].items():
             plugin_name, sensor_name, sensor_attr = key.split('.')
             plugin = self.get_plugin_by_name(plugin_name)
             if plugin == None:
@@ -57,6 +59,7 @@ class PluginManager:
             body = {sensor_attr: value}
             if plugin.validate_body(body):
                 plugin.write_modbus({sensor_attr: value}, sensor.name)
+        self.register_finish()
 
     # 注册插件
     def register_plugin(self, plugin: Plugin):
@@ -84,6 +87,15 @@ class PluginManager:
         for plugin in self.plugin_dict.values():
             plugin.update_date_by_result(read_result)
 
+        self.computed_sensors = self.get_computed_sensors(True)
+
+        start_address = 1600
+        for computed_sensor in self.computed_sensors:
+            start_address += 1
+            value = computed_sensor['value']
+            value = to_u16(int(value))
+            emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
+
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
         data = {}
@@ -99,7 +111,7 @@ class PluginManager:
                 _data = plugin.get_cdu_data()
                 data.extend(_data)
 
-        computed_data = self.get_computed_sensor_value()
+        computed_data = self.get_computed_sensors()
         data.extend(computed_data)
 
         return data
@@ -121,13 +133,27 @@ class PluginManager:
 
     # 插件注册完成后调用
     def register_finish(self):
-        self._update_merge_config()
+        with open('app/configuration/data_store.config.yaml', 'r', encoding='utf-8') as file:
+            data_store_config = yaml.safe_load(file)
+        
+        if data_store_config['enable']:
+            schedule_cron_job(self._save_data_2_file, data_store_config['cron'])
+
+    @property
+    def data(self):
+        data = {}
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                _data = sensor.data
+                for key in sensor.keys:
+                    data[f'{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data[key])
+        return data
 
     def _update_config(self, config):
         defaults = config.get('defaults')
         devices = config.get('devices')
         for device_config in devices.values():
-            for key, cfg in device_config.items():
+            for key, cfg in device_config['attrs'].items():
                 read_method = defaults["param_defaults"].get(key).get('read_method')
                 write_method = defaults["param_defaults"].get(key).get('write_method', None)
                 if read_method:
@@ -179,7 +205,7 @@ class PluginManager:
             if plugin.can_write:
                 plugin.write_modbus({'DutyCycle': 0})
 
-    def get_computed_sensor_value(self) -> List[Dict]:
+    def get_computed_sensors(self, calculate_decimal_places: bool = False) -> List[Dict]:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
@@ -187,6 +213,7 @@ class PluginManager:
 
         for id, cfg in computed_devices.items():
             expression: str = cfg.get('value', {}).get('expression', '')
+            decimal_places: int = cfg.get('decimal_places', 0)
             if expression == '':
                 continue
             _expression = expression
@@ -202,19 +229,27 @@ class PluginManager:
                 if sensor is None:
                     is_valid = False
                     continue
-                value = sensor._format_data(key)
+                value = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key)
                 if value is None:
                     is_valid = False
                     continue
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
+                value = evaluate_expression(_expression)
+                if calculate_decimal_places:
+                    value = value * (10 ** decimal_places)
                 result.append({
                     'Id': id, 
-                    'name': id, 
+                    'name': cfg.get('name', ''), 
                     'label': id, 
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 
-                    'value': evaluate_expression(_expression),
+                    'value': value,
                     'is_sensor': 0
                 })
         return result
+
+    def _save_data_2_file(self):
+        data = self.data
+        save_data_2_csv(data)
+

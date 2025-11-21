@@ -88,7 +88,7 @@
     "TargetMultiFlow": 40
   },
   "PIDControl": {
-    "Fan": {
+    "Temp": {
       "Kp": 5,
       "Ki": 2,
       "Kd": 3,

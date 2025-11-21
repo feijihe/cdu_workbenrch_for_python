@@ -17,17 +17,20 @@ class FanSensor(Sensor):
         # status_address = self.config['Status']['address']
 
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
-        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
+        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
     
     def open(self):
         duty_address = self.config['DutyCycle']['address']
         # status_address = self.config['Status']['address']
     
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [100])
-        emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(1)])
+        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(1)])
     
     @property
     def state(self) -> int:
+        return self.calcul_state()
+
+    def calcul_state(self, value=None) -> int:
         from app import setting_object
         
         if self.data['Speed'] <= setting_object.config['AlarmConfig']["FanNoSpeedAlarm"] or self.data['Current'] <= setting_object.config['AlarmConfig']["FanNoCurrentAlarm"]:
@@ -37,14 +40,12 @@ class FanSensor(Sensor):
     
     def get_cdu_data(self):
         res = {}
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res['state'] = self.state
-        # res['Status'] = 1 if self.data['Status'] else 0
         res['Status'] = 1 if self.state == sensor_state['work'] else 0
-        res["Id"] = f'{self.name}'
-        res["Name"] = f'Fan {self.name}'
-        res['DutyCycle'] = self._format_data("DutyCycle")
-        res['Speed'] = self._format_data("Speed")
-        res['Current'] = self._format_data("Current")
+        res["Id"] = self.name
+        res["Name"] = self.name
 
         return res
 

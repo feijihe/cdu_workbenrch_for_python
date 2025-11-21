@@ -12,11 +12,17 @@ class Sensor(ABC):
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
+    formula_value = {}
+    keys = []
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
         self.name = name
         self.config = config
         self.default_config = default_config
+        self.keys = list(self.default_config.get('param_defaults', {}).keys())
+        self.formula_value = {
+            key: None for key in self.keys
+        }
 
     @abstractmethod
     def close(self):
@@ -47,18 +53,25 @@ class Sensor(ABC):
             int: 0 1 3 4
         """
         pass
+    
+    @abstractmethod
+    def calcul_state(self, value=None) -> int:
+        """计算传感器状态"""
+        pass
 
     def _format_data(self, key: str, value = None):
         """格式化数据"""
         if value is None:
             value = self.data.get(key, 0) or 0
+        # if value != self.formula_value[key]:
+        #     self.formula_value[key] = value
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return value
         param_config = params_config.get(key, None)
         if param_config is None:
             return value
-        formula: str = param_config.get('formula', None)
+        formula: str = self.config.get('formula', None) or param_config.get('formula', None)
         decimal_places: int = param_config.get('decimal_places', 0)
         # 处理decimal_places参数
         try:
@@ -73,12 +86,15 @@ class Sensor(ABC):
 
         expression = formula.replace(f'${key}', str(value))
         try:
-            value = evaluate_expression(expression)
-            return round(value, decimal_places)
+            _value = evaluate_expression(expression)
+            value = round(_value, decimal_places)
+            self.formula_value[key] = value
+            return value
         except Exception as e:
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
+            self.formula_value[key] = None
             return value
         
     def _formate_hmi_data(self, key: str, value = None):

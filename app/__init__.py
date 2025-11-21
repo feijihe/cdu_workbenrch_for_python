@@ -11,14 +11,29 @@ from .init_model import init_pid_and_settings, init_plugin_manager, init_modbus_
 
 modbus_client_manager = init_modbus_client_manager() 
 plugin_manager = init_plugin_manager()
-setting_object, fan_pid, flow_pid, pressure_pid = init_pid_and_settings()
+setting_object, control_mode_config, temp_pid, flow_pid, pressure_pid = init_pid_and_settings()
 run_config = init_run_config()
 
 _is_update_date = False # 是否更新插件数据
 
 system_info = {
-    "run": False,
+    "run": run_config.config['system_run'],
 }
+
+@emiter.on('change_backup_mode')
+def change_backup_mode(value):
+    setting_object.config["BackupMode"]['HotMode'] = value
+    setting_object.save_config()
+
+@emiter.on('change_run_pump')
+def change_run_pump(value):
+    setting_object.config["BackupMode"]['RunPump'] = value
+    setting_object.save_config()
+
+@emiter.on('change_auto_switch_to_auto_mode')
+def change_auto_switch_to_auto_mode(value):
+    setting_object.config['AutoSwitchToAutoMode'] = value
+    setting_object.save_config()
 
 @emiter.on("modbus_connected_change")
 def connected_change(is_connected: bool):
@@ -31,14 +46,17 @@ def connected_change(is_connected: bool):
 
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool):
-    if system_info['run'] == run_state:
-        return False
-    system_info['run'] = run_state
-    emiter.emit('on_change_system_run_state', run_state)
     if run_state:
         plugin_manager.system_run()
     else:
         plugin_manager.system_stop()
+    if system_info['run'] == run_state:
+        return False
+    run_config.config['system_run'] = run_state
+    run_config.save_config()
+    print(f'切换系统运行状态为: {run_state}')
+    system_info['run'] = run_state
+    emiter.emit('on_change_system_run_state', run_state)
     
     return True
 
@@ -79,21 +97,29 @@ def create_quart_app(config, controller=None):
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 0.5)).start()
         
         init_snmp_server(config)
-        init_modbus_server(config)
+        init_modbus_server(config, run_config, setting_object, control_mode_config)
 
         pid_controllers = {
-            'fan_pid': fan_pid,
+            'temp_pid': temp_pid,
             'flow_pid': flow_pid,
             'pressure_pid': pressure_pid
         }
         # 初始化控制模式
-        app.control_mode = ControlMode(
+        control_mode = ControlMode(
             app, 
             plugin_manager=plugin_manager, 
             pid_controllers=pid_controllers, 
-            option={"mode": run_config.config.get('control_mode'), "interval": 5}
+            run_config = run_config,
+            option={"mode": run_config.config.get('control_mode'), "interval": 2}
         ) # 创建控制模式实例并注册到app
-        
+        app.control_mode = control_mode
+
+        @emiter.on('change_control_mode')
+        def change_control_mode(mode: int):
+            control_mode.set_current_mode(mode)
+            run_config.config['control_mode'] = mode
+            run_config.save_config()
+
     # 使用after_serving钩子在应用停止时清理资源
     @app.after_serving
     async def cleanup_on_shutdown():

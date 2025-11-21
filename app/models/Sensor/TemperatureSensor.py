@@ -22,19 +22,22 @@ class TemperatureSensor(Sensor):
 
     @property
     def state(self) -> int:
-        temp = self._format_data('value')
-        if temp < 0 or temp > 60:
+        return self.calcul_state()
+    
+    def calcul_state(self, value=None) -> int:
+        temp = value if value is not None else self._format_data('value')
+        if temp < -10 or temp > 80:
             return sensor_state['error']
+        if temp > 60:
+            return sensor_state['warning']
         return sensor_state['work']
-        # return 1
 
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
-        name_split = self.name.split("_")
-        res['value'] = self._format_data('value')
-        res["name"] = name_split[-1]
-        res["label"] = name_split[0]
+        for key in self.keys:
+            res[key] = self._format_data(key)
+        res["name"] = self.name
+        res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', '℃')
         res["type"] = self.type
         res["is_sensor"] = 1

@@ -105,7 +105,8 @@ def get_pid_object(config, name: str, target_value):
         "Kp": config["Kp"],
         "Ki": config["Ki"],
         "Kd": config["Kd"],
-        "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
+        # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
+        "Dt": config['Dt']['value'],
         "taget_value": target_value,
     }
 

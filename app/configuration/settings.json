@@ -88,32 +88,32 @@
     "TargetTemperature": 30
   },
   "PIDControl": {
-    "Fan": {
+    "Temp": {
       "Dt": {
         "unit": "S",
-        "value": 10
+        "value": 2
       },
-      "Kd": 3,
-      "Ki": 2,
-      "Kp": 5
+      "Kd": 0,
+      "Ki": 0.0,
+      "Kp": 0.1
     },
     "Flow": {
       "Dt": {
         "unit": "S",
         "value": 2
       },
-      "Kd": 0.1,
-      "Ki": 0,
-      "Kp": 0.3
+      "Kd": 0,
+      "Ki": 0.0,
+      "Kp": 0.1
     },
     "Pressure": {
       "Dt": {
         "unit": "S",
-        "value": 5
+        "value": 2
       },
-      "Kd": 0,
+      "Kd": 0.05,
       "Ki": 0,
-      "Kp": 2
+      "Kp": 0.65
     }
   },
   "FansConfig": {
@@ -202,5 +202,10 @@
   "LogConfig": {
     "Day": 1,
     "Interval": 1
-  }
+  },
+  "BackupMode": {
+    "HotMode": false,
+    "RunPump": 1
+  },
+  "AutoSwitchToAutoMode": true
 }

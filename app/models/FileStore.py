@@ -26,11 +26,11 @@ class FileStore:
         try:
             self._write_file(self.config_path, self.config)
             # self.config = self.load_config()
-            if self.config_change_callback[EVENT_NAME]:
+            if self.config_change_callback.get(EVENT_NAME):
                 self.config_change_callback[EVENT_NAME](self.config)
             return True
         except Exception as e:
-            print(e)
+            print(f'保存配置文件 {self.config_path} 失败: ', e)
             return False
 
     def change(self):
