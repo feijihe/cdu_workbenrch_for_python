@@ -206,7 +206,7 @@ class MBServerApp:
             print("\n关闭Modbus串口服务器...")
             print("服务器已关闭")
     
-    def add_event_listener(self, event_type: str):
+    def add_event_listener(self, event_type: str, data_type: str = 'holding_registers'):
         """添加事件监听器装饰器
         
         用于监听Modbus操作事件，支持的事件类型包括：
@@ -216,27 +216,28 @@ class MBServerApp:
         - 'write_specific': 特定地址的写入操作
         
         示例用法：
-        @app.add_event_listener('read')
+        @app.add_event_listener('read', 'holding_registers')
         def handle_read_event(data_type, address, values):
             print(f"读取事件: {data_type}, 地址: {address}, 值: {values}")
         """
         def decorator(func):
+            event_name = event_type + data_type
             if event_type not in self.event_listeners:
-                self.event_listeners[event_type] = []
-            self.event_listeners[event_type].append(func)
-            print(f"事件监听器已注册: {event_type}")
+                self.event_listeners[event_name] = []
+            self.event_listeners[event_name].append(func)
             return func
         return decorator
     
-    def trigger_event(self, event_type: str, *args, **kwargs):
+    def trigger_event(self, event_type: str, data_type: str, *args, **kwargs):
         """触发事件并执行所有注册的监听器
         
         Args:
             event_type: 事件类型
             *args, **kwargs: 传递给监听器的参数
         """
-        if event_type in self.event_listeners:
-            for listener in self.event_listeners[event_type]:
+        event_name = event_type + data_type
+        if event_name in self.event_listeners:
+            for listener in self.event_listeners[event_name]:
                 try:
                     listener(*args, **kwargs)
                 except Exception as e:
