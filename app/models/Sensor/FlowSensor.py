@@ -21,17 +21,19 @@ class FlowSensor(Sensor):
     
     def calcul_state(self, value=None) -> int:
         flow = value if value is not None else self._format_data("value")
-        if flow > -10:
+        if flow >= -4 and flow <= 400:
             return sensor_state['work']
+        if (flow < -4 and flow > -10) or (flow > 400 and flow < 800):
+            return sensor_state['warning']
         else:
-            return sensor_state['no_work']
+            return sensor_state['error']
     
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res["name"] = self.name
         res["label"] = ''
-        res["value"] = self._format_data("value")
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'L/Min')
         res["type"] = self.type
         res["is_sensor"] = 1

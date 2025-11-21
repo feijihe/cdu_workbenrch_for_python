@@ -29,11 +29,10 @@ class PhSensor(Sensor):
 
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
-        # name_split = self.name.split("_")
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res["name"] = self.name
         res["label"] = ''
-        res["value"] = self._format_data('value')
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'PSI')
         res["type"] = self.type
         res["is_sensor"] = 1

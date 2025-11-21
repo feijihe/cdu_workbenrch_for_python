@@ -14,31 +14,17 @@ class PumpSensor(Sensor):
 
     def close(self):
         duty_address = self.config['DutyCycle']['address']
-        # status_address = self.config['Status']['address']
-
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
-        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
     
     def open(self, duty_cycle: int = 20):
         duty_address = self.config['DutyCycle']['address']
-        # status_address = self.config['Status']['address']
-
         emiter.emit('modbus_client_write', 'write_registers', duty_address, [duty_cycle])
-        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
 
     @property
     def state(self) -> int:
-        from app import setting_object
-        
-        config = setting_object.config['AlarmConfig']
-        if not self.data.get('Speed') or not self.data.get('Current'):
-            return sensor_state['error']
-        if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
-            return sensor_state['warning']
-        else:
-            return sensor_state['work']
+        return self.calcul_state()
     
-    def calcul_state(self, value=None) -> int:
+    def calcul_state(self) -> int:
         from app import setting_object
         
         config = setting_object.config['AlarmConfig']
@@ -51,11 +37,8 @@ class PumpSensor(Sensor):
     
     def get_cdu_data(self) -> dict:
         res = {}
-        res['DutyCycle'] = self._format_data("DutyCycle")
-        res['Speed'] = self._format_data("Speed")
-        res['Current'] = self._format_data("Current")
-        # res['state'] = 1
-        # res['Status'] = 1 if self.data['Status'] else 0
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res['state'] = self.state
         res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = f'{self.name}'

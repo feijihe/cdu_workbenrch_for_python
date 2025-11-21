@@ -34,8 +34,8 @@ class TemperatureSensor(Sensor):
 
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
-        res['value'] = self._format_data('value')
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res["name"] = self.name
         res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', '℃')

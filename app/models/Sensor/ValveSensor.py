@@ -35,11 +35,12 @@ class ValveSensor(Sensor):
     
     def get_cdu_data(self):
         res = {}
-        res['state'] = 1
+        for key in self.keys:
+            res[key] = self._format_data(key)
+        res['state'] = self.state
         res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = f'{self.name}'
         res["Name"] = f'Valve {self.name}'
-        res['DutyCycle'] = self._format_data("DutyCycle")
 
         return res
 

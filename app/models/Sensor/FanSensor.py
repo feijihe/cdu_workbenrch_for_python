@@ -40,14 +40,12 @@ class FanSensor(Sensor):
     
     def get_cdu_data(self):
         res = {}
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res['state'] = self.state
-        # res['Status'] = 1 if self.data['Status'] else 0
         res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = f'{self.name}'
         res["Name"] = f'Fan {self.name}'
-        res['DutyCycle'] = self._format_data("DutyCycle")
-        res['Speed'] = self._format_data("Speed")
-        res['Current'] = self._format_data("Current")
 
         return res
 
