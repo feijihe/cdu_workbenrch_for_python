@@ -247,10 +247,8 @@ class Plugin():
     def write_modbus(self, body: Dict, id=None) -> tuple[bool, str]:
         config = []
         write_values = []
-        result_index_list = []
 
         if id == None:
-            result_index_list = []
             for cfg in self.merged_config:
                 key = cfg['key']
                 write_value = body.get(key, None)
@@ -258,7 +256,6 @@ class Plugin():
                     config.append(cfg)
                     write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
-            result_index_list.append(int(id) - 1)
             device_config = self.config["devices"][id]['attrs']
             for key, value in device_config.items():
                 if key not in body:
