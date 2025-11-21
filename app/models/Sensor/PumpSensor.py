@@ -41,8 +41,8 @@ class PumpSensor(Sensor):
             res[key] = self._format_data(key)
         res['state'] = self.state
         res['Status'] = 1 if self.state == sensor_state['work'] else 0
-        res["Id"] = f'{self.name}'
-        res["Name"] = f'Pump {self.name}'
+        res["Id"] = self.name
+        res["Name"] = self.name
         return res
 
 
