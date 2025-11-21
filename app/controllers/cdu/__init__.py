@@ -151,6 +151,28 @@ def create_components_routes(app: Quart, path: str):
             'message': 'success' if is_success else 'failed',
         }), 200
 
+    @app.route(f"{path}/settings", methods=['GET'])
+    def get_settings():
+        from app import setting_object
+
+        config = setting_object.config
+        res = {}
+        return jsonify({"code": 0, "message": "", "data": config}), 200
+    
+    @app.route(f"{path}/settings", methods=["POST"])
+    async def set_settings():
+        from app import setting_object
+
+        json_data = await request.json
+        # 遍历请求字段替换原配置
+        for key, value in json_data.items():
+            setting_object.config[key]['value'] = value
+
+        result = setting_object.save_config()
+        if not result:
+            return jsonify({"code": 1, "message": 'save error'})
+        return jsonify({'code': 0, "message": 'save successful'})
+
     @app.route(f"{path}/data-logs", methods=["GET"])
     async def get_log_files():
         import os
@@ -295,3 +317,5 @@ def create_components_routes(app: Quart, path: str):
                 os.unlink(file_path)
             except Exception as e:
                 print(f"清理临时文件失败: {str(e)}")
+
+
