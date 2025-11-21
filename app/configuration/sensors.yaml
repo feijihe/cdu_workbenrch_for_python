@@ -26,7 +26,7 @@ plugins:
               formula: $Voltage / 1000
               decimal_places: 3
         devices:
-          '1':
+          valve1:
             attrs:
               DutyCycle:
                 address: 3427
@@ -56,7 +56,7 @@ plugins:
             Current:
               read_method: read_holding_registers
               unit: A
-              decimal_places: 3
+              decimal_places: 2
               formula: $Current / 1000
             Temperature:
               read_method: read_holding_registers
@@ -71,7 +71,7 @@ plugins:
               read_method: read_coils
               write_method: write_coil
         devices:
-          '1':
+          pump1:
             attrs:
               DutyCycle:
                 address: 2192
@@ -83,7 +83,7 @@ plugins:
                 address: 2113
               Voltage:
                 address: 2112
-          '2':
+          pump2:
             attrs:
               DutyCycle:
                 address: 2193
@@ -97,17 +97,12 @@ plugins:
                 address: 2116
         switch_list:
           - devices:
-              - '1'
-              - '2'
+              - 'pump1'
+              - 'pump2'
             auto_switch: False
             operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
             # operating_cycle: 30 # 30 secondss
             cron: '*/30 * * * * *' # every 30 seconds
-
-          - devices:
-              - '3'
-              - '4'
-            auto_switch: False
   - flow:
       properties:
         name: Flows
