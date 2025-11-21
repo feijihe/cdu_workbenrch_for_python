@@ -20,6 +20,21 @@ system_info = {
     "run": run_config.config['system_run'],
 }
 
+@emiter.on('change_backup_mode')
+def change_backup_mode(value):
+    setting_object.config["BackupMode"]['HotMode'] = value
+    setting_object.save_config()
+
+@emiter.on('change_run_pump')
+def change_run_pump(value):
+    setting_object.config["BackupMode"]['RunPump'] = value
+    setting_object.save_config()
+
+@emiter.on('change_auto_switch_to_auto_mode')
+def change_auto_switch_to_auto_mode(value):
+    setting_object.config['AutoSwitchToAutoMode'] = value
+    setting_object.save_config()
+
 @emiter.on("modbus_connected_change")
 def connected_change(is_connected: bool):
     global _is_update_date
@@ -82,7 +97,7 @@ def create_quart_app(config, controller=None):
         threading.Thread(target=run_async_scheduler, daemon=True, name='Plugin-Update', args=(async_scheduler, run_update_plugin_data, 0.5)).start()
         
         init_snmp_server(config)
-        init_modbus_server(config, run_config, control_mode_config)
+        init_modbus_server(config, run_config, setting_object, control_mode_config)
 
         pid_controllers = {
             'temp_pid': temp_pid,
