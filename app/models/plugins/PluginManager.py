@@ -198,10 +198,8 @@ class PluginManager:
         return read_result
 
     def system_run(self):
-        pass
-        # for plugin in self.plugin_dict.values():
-        #     if plugin.can_write:
-        #         plugin.write_modbus({'DutyCycle': 20, 'Power': True})
+        valve_plugin = self.get_plugin_by_name('Valves')
+        valve_plugin.write_modbus({'DutyCycle': 100})
 
     def system_stop(self):
         for plugin in self.plugin_dict.values():
