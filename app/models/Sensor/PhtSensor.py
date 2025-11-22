@@ -31,7 +31,7 @@ class PhtSensor(Sensor):
         res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'PSI')
         res["type"] = self.type
-        res["is_sensor"] = 1
+        res["is_sensor"] = 0
 
         return res
 
