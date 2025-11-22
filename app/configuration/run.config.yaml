@@ -1,5 +1,5 @@
 MB_client_config:
-  Pumps.1.DutyCycle: 31
+  Pumps.1.DutyCycle: 0
   Pumps.2.DutyCycle: 0
   Valves.1.DutyCycle: 0
 MB_server_config:
@@ -11,7 +11,7 @@ MB_server_config:
   HotBackupMode:
     address: 10
     data_type: coils
-    value: false
+    value: true
   RunPump:
     address: 15
     data_type: holding_registers
