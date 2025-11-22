@@ -227,9 +227,16 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
             address: 线圈地址
             values: 写入的布尔值列表
         """
+        def change_BACKUP_MODE(value):
+            emiter.emit('change_run_config_mbs', {'HotBackupMode': value})
+            if not value:
+                cur_pump = run_config.config['MB_server_config']['RunPump'].get('value', '0')
+                # 冷备模式关闭另一个水杯
+                emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(cur_pump))
+
         # 使用映射表替代多个if-return语句
         coil_handlers = {
-            BACKUP_MODE_ADDRESS: lambda: emiter.emit('change_run_config_mbs', {'HotBackupMode': bool(values[0])}),
+            BACKUP_MODE_ADDRESS: lambda: change_BACKUP_MODE(bool(values[0])),
             AUTO_SWITCH_TO_AUTO_MODE_ADDRESS: lambda: emiter.emit('change_run_config_mbs', {'AutoSwitchToAutoMode': bool(values[0])}),
         }
         
