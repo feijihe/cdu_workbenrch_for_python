@@ -205,7 +205,7 @@
   },
   "BackupMode": {
     "HotMode": false,
-    "RunPump": 1
+    "RunPump": "pump1"
   },
   "AutoSwitchToAutoMode": true
 }

@@ -112,7 +112,7 @@ class ControlMode:
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
             self._cancel_task()
             self._task = set_timeout(_flow_valve, flow_pid.dt)
@@ -131,7 +131,7 @@ class ControlMode:
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
             self._task = set_timeout(_diff_pressure_valve, pressure_pid.dt)
 
@@ -154,7 +154,7 @@ class ControlMode:
                 valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
                 }, 'valve1')
@@ -181,7 +181,7 @@ class ControlMode:
                 valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
                 }, 'valve1')
@@ -208,3 +208,15 @@ class ControlMode:
         temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
         current_temperature = temperature_plugin.sensors['T4'].get_cdu_data()["value"]
         return current_temperature
+
+
+def get_run_pump_id():
+    from app import setting_object
+
+    is_hot_mode = setting_object.config['BackupMode']["HotMode"]
+    if is_hot_mode:
+        return None
+    
+    run_pump_id = setting_object.config['BackupMode']["RunPumpID"]
+
+    return run_pump_id

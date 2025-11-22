@@ -354,7 +354,11 @@ def init_pid_and_settings():
 
     @emiter.on('change_run_pump')
     def change_run_pump(value):
-        setting_object.config["BackupMode"]['RunPump'] = value
+        pump_name_map = {
+            1: 'pump1',
+            2: 'pump2',
+        }
+        setting_object.config["BackupMode"]['RunPump'] = pump_name_map.get(value, 'pump1')
         setting_object.save_config()
 
     @emiter.on('change_auto_switch_to_auto_mode')
