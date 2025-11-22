@@ -318,7 +318,7 @@ plugins:
   - pht: # 温湿度传感器
       properties:
         name: PHTs
-        is_sensor: True
+        is_sensor: False
         can_write: False
         index: 800
       config:
@@ -375,14 +375,14 @@ computed_devices:
       expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
   Differential_Pressure:
     unit: PSi
-    type: other
+    type: pressure
     decimal_places: 1
     name: P4 - P3
     value:
       expression: Pressures.P4.value - Pressures.P3.value
   Total_Flow:
     unit: L/Min
-    type: other
+    type: flow
     decimal_places: 1
     name: F2
     value:
