@@ -112,9 +112,15 @@ class Plugin():
         return self.sensors[id].get_redfish_data()
 
     def get_cdu_data(self) -> Dict:
+        if len(self.group_manager_list) > 0:
+            return [group.sensor.get_cdu_data() for group in self.group_manager_list]
         return [sensor.get_cdu_data() for sensor in self.sensors.values()]
     
     def get_cdu_data_by_id(self, id: str) -> Dict:
+        if len(self.group_manager_list) > 0:
+            for group in self.group_manager_list:
+                if id == group.sensor.name:
+                    return group.sensor.get_cdu_data()
         return self.sensors[id].get_cdu_data()
 
     # 获取所有传感器状态
