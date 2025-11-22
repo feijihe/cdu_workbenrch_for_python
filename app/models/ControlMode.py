@@ -37,12 +37,11 @@ class ControlMode:
         self._auto_switch_auto_mode = run_config.config['MB_server_config']['AutoSwitchToAutoMode']
         
         @run_config.change()
-        def run_config_change(config):
-            _auto_switch_auto_mode = config['MB_server_config']['AutoSwitchToAutoMode']
-            if self._auto_switch_auto_mode['value'] != _auto_switch_auto_mode['value']:
-                self._auto_switch_auto_mode['value'] = _auto_switch_auto_mode['value']
-                if self._auto_switch_auto_mode['value']:
-                    self._switch_auto_mode()
+        def run_config_change(config, old_config):
+            old_value = old_config['MB_server_config']['AutoSwitchToAutoMode']['value']
+            new_value = config['MB_server_config']['AutoSwitchToAutoMode']['value']
+            if new_value != old_value and new_value:
+                self._switch_auto_mode()
         
         self.app = app
         self.system_running = run_config.config['MB_server_config']['system_run']['value']
@@ -114,7 +113,10 @@ class ControlMode:
 
     def _switch_auto_mode(self, mode = 1):
         delay = self._auto_switch_auto_mode.get('delay', 60)
-        set_timeout(lambda: emiter.emit('change_control_mode', mode), delay)
+        def __switch_auto_mode():
+            if self._auto_switch_auto_mode.get('value'):
+                emiter.emit('change_control_mode', mode)
+        set_timeout(__switch_auto_mode, delay)
 
 
     def flow_valve(self):
