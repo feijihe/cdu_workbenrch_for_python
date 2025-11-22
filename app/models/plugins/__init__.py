@@ -277,11 +277,15 @@ class Plugin():
         if id == None:
             for sensor in self.sensors.values():
                 for key, value in body.items():
+                    if self.name == 'Valves':
+                        continue
                     write_config[f'{self.name}.{sensor.name}.{key}'] = value
         else:
             for key, value in body.items():
+                if self.name == 'Valves':
+                    continue
                 write_config[f'{self.name}.{id}.{key}'] = value
-        emiter.emit('change_run_config', write_config)
+        emiter.emit('change_run_config_mbc', write_config)
 
         return self.write_modbus_by_config(config, write_values)
 

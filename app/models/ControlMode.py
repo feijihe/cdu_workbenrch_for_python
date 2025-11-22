@@ -35,7 +35,7 @@ class ControlMode:
             raise ValueError(f"Invalid interval {option['interval']}, must be greater than 0")
 
         self.app = app
-        self.system_running = run_config.config['system_run']
+        self.system_running = run_config.config['MB_server_config']['system_run']['value']
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
@@ -211,12 +211,13 @@ class ControlMode:
 
 
 def get_run_pump_id():
-    from app import setting_object
+    from app import run_config
 
-    is_hot_mode = setting_object.config['BackupMode']["HotMode"]
+    mbs_cfg = run_config.config['MB_server_config']
+    is_hot_mode = mbs_cfg["HotBackupMode"]['value']
     if is_hot_mode:
         return None
     
-    run_pump_id = setting_object.config['BackupMode']["RunPumpID"]
+    run_pump_id = mbs_cfg["RunPump"]['value']
 
-    return run_pump_id
+    return str(run_pump_id)

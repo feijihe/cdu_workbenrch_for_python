@@ -26,7 +26,7 @@ plugins:
               formula: $Voltage / 1000
               decimal_places: 3
         devices:
-          valve1:
+          '1':
             attrs:
               DutyCycle:
                 address: 3427
@@ -68,7 +68,7 @@ plugins:
               formula: $Voltage / 10
               decimal_places: 3
         devices:
-          pump1:
+          '1':
             attrs:
               DutyCycle:
                 address: 2192
@@ -80,7 +80,7 @@ plugins:
                 address: 2113
               Voltage:
                 address: 2112
-          pump2:
+          '2':
             attrs:
               DutyCycle:
                 address: 2193
@@ -94,8 +94,8 @@ plugins:
                 address: 2116
         switch_list:
           - devices:
-              - 'pump1'
-              - 'pump2'
+              - '1'
+              - '2'
             auto_switch: False
             operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
             # operating_cycle: 30 # 30 secondss

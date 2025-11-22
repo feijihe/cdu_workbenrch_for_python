@@ -111,8 +111,26 @@ def init_plugin_manager():
             return success
             
         except Exception as e:
-            print(f'插件控制异常: {str(e)}', exc_info=True)
+            print(f'插件控制异常: {str(e)}')
             return False
+
+    @emiter.on('plugin_control_close_other_sensors')
+    def close_other_pumps(name, id = None):
+        """
+        关闭其他传感器
+        """
+        plugin = plugin_manager.get_plugin_by_name(name)
+        if not plugin:
+            return
+        
+        try:
+            for sensor in plugin.sensors.values():
+                if sensor.name != id:
+                    sensor.close()
+        except Exception as e:
+            error_msg = f"插件{name}关闭异常: {str(e)}"
+            print(error_msg)
+            return error_msg
 
     return plugin_manager
 
@@ -154,8 +172,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
 
     control_mode_address = { cfg['address']: name  for name, cfg in control_mode_config.config.items()}
 
-    @mb_server_app.add_event_listener('read')
-    def on_read(event_name, address, result):
+    @mb_server_app.add_event_listener('read', 'holding_registers')
+    def on_read(address, result):
         # if address == 1500:
         #     print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
         # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
@@ -183,10 +201,17 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
             address: 寄存器地址
             values: 写入的值列表
         """
+        def change_RUN_PUMP_ADDRESS(value):
+            emiter.emit('change_run_config_mbs', {'RunPump': value})
+            # 冷备模式关闭另一个水杯
+            if not run_config.config['MB_server_config']['HotBackupMode']['value']:
+                emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(value))
+                pass
+
         # 使用映射表替代多个if-return语句
         address_handlers = {
             SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0])),
-            RUN_PUMP_ADDRESS: lambda: emiter.emit('change_run_pump', values[0]),
+            RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
             CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0]),
         }
         
@@ -216,8 +241,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         """
         # 使用映射表替代多个if-return语句
         coil_handlers = {
-            BACKUP_MODE_ADDRESS: lambda: emiter.emit('change_backup_mode', bool(values[0])),
-            AUTO_SWITCH_TO_AUTO_MODE_ADDRESS: lambda: emiter.emit('change_auto_switch_to_auto_mode', bool(values[0])),
+            BACKUP_MODE_ADDRESS: lambda: emiter.emit('change_run_config_mbs', {'HotBackupMode': bool(values[0])}),
+            AUTO_SWITCH_TO_AUTO_MODE_ADDRESS: lambda: emiter.emit('change_run_config_mbs', {'AutoSwitchToAutoMode': bool(values[0])}),
         }
         
         # 执行对应的处理函数
@@ -254,15 +279,15 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
     def write_interceptor(name, address, values):
         if name == 'coils':
             return True
-        if address == 1 or address == 11:
+        if address == SYSTEM_RUN_STATE_ADDRESS or address == RUN_PUMP_ADDRESS:
             return True
         
-        if address == 10 or address in control_mode_address:
+        if address == CONTROL_MODE_ADDRESS or address in control_mode_address:
             return not system_info['run']
-        if name != 'holding_registers' and not system_info['run']:
+        if not system_info['run']:
             print('系统未运行，不允许写入')
             return False
-        return True
+        return run_config.config['MB_server_config']['control_mode']['value'] == 0
     
     mb_server_app.set_intercept_rules({
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
@@ -279,15 +304,9 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         value = to_u16(int(value))
         mb_server_app.set_values('holding_registers', address, [value])
 
-    system_run = 1 if run_config.config['system_run'] else 0
-    mb_server_app.set_values('holding_registers', 1, [system_run])
-
-    # 备份模式
-    backup_mode = setting_object.config['BackupMode'].get('HotMode', True)
-    run_pump = setting_object.config['BackupMode'].get('RunPump', 1)
-    auto_switch_to_auto_mode = setting_object.config.get('AutoSwitchToAutoMode', True)
-    mb_server_app.set_values('coils', 10, [auto_switch_to_auto_mode, backup_mode])
-    mb_server_app.set_values('holding_registers', 15, [run_pump])
+    mbs_cfg = run_config.config['MB_server_config']
+    for cfg in mbs_cfg.values():
+        mb_server_app.set_values(cfg['data_type'], cfg['address'], [cfg['value']])
 
     return mb_server_app
 
@@ -402,16 +421,33 @@ def init_run_config():
 
     run_config = FileStore("app/configuration/run.config.yaml")
 
-    @emiter.on('change_run_config')
+    @emiter.on('change_run_config_mbc')
     def on_change_run_config(config: Dict):
         is_changed = False
         for key, value in config.items():
-            if key not in run_config.config['dutyCycle']:
+            cfg = run_config.config['MB_client_config']
+            if key not in run_config.config['MB_client_config']:
                 print(f"警告: 配置项 {key} 不存在于当前配置中")
                 continue
-            if value != run_config.config['dutyCycle'][key] and value != None:
+            if value != cfg[key] and value != None:
                 is_changed = True
-                run_config.config['dutyCycle'][key] = value
+                cfg[key] = value
+        if is_changed:
+            run_config.save_config()
+        return is_changed
+
+    @emiter.on('change_run_config_mbs')
+    def on_change_run_config(config: Dict):
+        is_changed = False
+        for key, value in config.items():
+            cfg = run_config.config['MB_server_config']
+            if key not in cfg:
+                print(f"警告: 配置项 {key} 不存在于当前配置中")
+                continue
+            if value != cfg[key]['value'] and value != None:
+                is_changed = True
+                cfg[key]['value'] = value
+                # @emiter.emit('mb_server_set_values', cfg['data_type'], cfg['address'], value)
         if is_changed:
             run_config.save_config()
         return is_changed

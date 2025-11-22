@@ -46,7 +46,7 @@ class PluginManager:
                 print(f'Plugin {plugin_name} register failed: ', e)
                 continue
         self._update_merge_config()
-        for key, value in run_config.config['dutyCycle'].items():
+        for key, value in run_config.config['MB_client_config'].items():
             plugin_name, sensor_name, sensor_attr = key.split('.')
             plugin = self.get_plugin_by_name(plugin_name)
             if plugin == None:

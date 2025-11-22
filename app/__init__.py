@@ -30,7 +30,7 @@ run_config = init_run_config()
 _is_update_data = False  # 是否更新插件数据
 
 system_info = {
-    "run": run_config.config['system_run'],
+    "run": run_config.config['MB_server_config']['system_run']['value'],
 }
 
 @emiter.on("modbus_connected_change")
@@ -66,11 +66,10 @@ def change_system_run_state(run_state: bool) -> bool:
             
         # 检查是否需要更新状态
         if system_info['run'] == run_state:
-            print(f'系统已处于目标状态: {run_state}，无需切换')
             return False
             
         # 更新并保存配置
-        run_config.config['system_run'] = run_state
+        run_config.config['MB_server_config']['system_run']['value'] = run_state
         run_config.save_config()
         
         print(f'切换系统运行状态为: {run_state}')
@@ -81,7 +80,9 @@ def change_system_run_state(run_state: bool) -> bool:
         
         return True
     except Exception as e:
-        print(f'切换系统运行状态失败: {str(e)}', exc_info=True)
+        import traceback
+        traceback.print_exc()
+        print(f'切换系统运行状态失败: {str(e)}')
         return False
 
 def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -> Quart:
@@ -132,7 +133,7 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
                     try:
                         plugin_manager.update_plugin_data()
                     except Exception as e:
-                        print(f'插件数据更新失败: {str(e)}', exc_info=True)
+                        print(f'插件数据更新失败: {str(e)}')
 
             # 启动插件数据更新线程
             update_thread = threading.Thread(
@@ -162,7 +163,7 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
                 pid_controllers=pid_controllers, 
                 run_config=run_config,
                 option={
-                    "mode": run_config.config.get('control_mode'), 
+                    "mode": run_config.config.get('MB_server_config')['control_mode']['value'], 
                     "interval": 2
                 }
             )
@@ -178,10 +179,12 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
                     run_config.save_config()
                     print(f'已切换控制模式为: {mode}')
                 except Exception as e:
-                    print(f'切换控制模式失败: {str(e)}', exc_info=True)
+                    print(f'切换控制模式失败: {str(e)}')
 
         except Exception as e:
-            print(f'应用启动失败: {str(e)}', exc_info=True)
+            import traceback
+            traceback.print_exc()
+            print(f'应用启动失败: {str(e)}')
 
     # 使用after_serving钩子在应用停止时清理资源
     @app.after_serving
@@ -208,6 +211,6 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             print('应用资源清理完成')
             
         except Exception as e:
-            print(f'应用停止清理失败: {str(e)}', exc_info=True)
+            print(f'应用停止清理失败: {str(e)}')
 
     return app

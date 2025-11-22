@@ -241,7 +241,7 @@ class MBServerApp:
                 try:
                     listener(*args, **kwargs)
                 except Exception as e:
-                    print(f"事件监听器执行错误 [{event_type}]: {e}")
+                    print(f"事件监听器执行错误 [{event_name}]: {e}")
     
     def interceptors(self, operation: str, func: Callable = None):
         """拦截器装饰器，用于注册请求和响应拦截器
