@@ -13,14 +13,12 @@ class ValveSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        duty_address = self.config['attrs']['DutyCycle']['address']
-
-        emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
+        self.open(0)
     
-    def open(self):
-        duty_address = self.config['attrs']['DutyCycle']['address']
-    
-        emiter.emit('modbus_client_write', 'write_registers', duty_address, [100])
+    def open(self, duty_cycle: int = 100):
+        emiter.emit('plugin_control', 'Valves', {
+            "DutyCycle": duty_cycle
+        }, [0])
     
     @property
     def state(self) -> int:
