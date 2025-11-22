@@ -142,12 +142,15 @@ class PluginManager:
     @property
     def data(self):
         data = {}
+        has_data = False
         for plugin in self.plugin_dict.values():
             for sensor in plugin.sensors.values():
                 _data = sensor.data
                 for key in sensor.keys:
-                    data[f'{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data[key])
-        return data
+                    if key in _data:
+                        has_data = True
+                        data[f'{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data.get(key))
+        return data if has_data else None
 
     def _update_config(self, config):
         defaults = config.get('defaults')
@@ -251,5 +254,7 @@ class PluginManager:
 
     def _save_data_2_file(self):
         data = self.data
+        if data is None:
+            return
         save_data_2_csv(data)
 
