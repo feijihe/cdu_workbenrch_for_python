@@ -5,11 +5,15 @@ configuration_bp = Blueprint("configuration", __name__)
 @configuration_bp.route("/configuration", methods=["GET"])
 async def get_configuration():
     from app import control_mode_config
+    from app import plugin_manager
 
     config = control_mode_config.config
+    valve_plugin = plugin_manager.get_plugin_by_name('Valves')
     res = {}
     for key, value in config.items():
         res[key] = value.get('value', 0)
+    if valve_plugin:
+        res.update({"valve": valve_plugin.sensors['1']._format_data('DutyCycle')})
     return jsonify({"code": 0, "message": "", "data": res}), 200
 
 @configuration_bp.route("/configuration", methods=["POST"])
