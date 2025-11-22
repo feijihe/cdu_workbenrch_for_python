@@ -23,17 +23,27 @@ class Option(TypedDict):
     target_differential_pressure: float # 目标压差值（MPa）
 
 class ControlMode:
+    from app.models import FileStore
     def __init__(self, 
                  app,
                  plugin_manager: Optional[PluginManager] = None,
                  pid_controllers: Optional[Dict[str, PID]] = None,
-                 run_config = None,
+                 run_config: FileStore = None,
                  option: Option = {"mode": 0, "interval": 5}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
             raise ValueError(f"Invalid mode {option['mode']}, must be 0-4")
         if option["interval"] <= 0:
             raise ValueError(f"Invalid interval {option['interval']}, must be greater than 0")
-
+        self._auto_switch_auto_mode = run_config.config['MB_server_config']['AutoSwitchToAutoMode']
+        
+        @run_config.change()
+        def run_config_change(config):
+            _auto_switch_auto_mode = config['MB_server_config']['AutoSwitchToAutoMode']
+            if self._auto_switch_auto_mode['value'] != _auto_switch_auto_mode['value']:
+                self._auto_switch_auto_mode['value'] = _auto_switch_auto_mode['value']
+                if self._auto_switch_auto_mode['value']:
+                    self._switch_auto_mode()
+        
         self.app = app
         self.system_running = run_config.config['MB_server_config']['system_run']['value']
         # 通过依赖注入传入plugin_manager，而不是直接导入
@@ -99,7 +109,13 @@ class ControlMode:
             self._task.cancel()
 
     def manual_mode(self):
-        pass
+        if self._auto_switch_auto_mode['value']:
+            self._switch_auto_mode()
+
+    def _switch_auto_mode(self, mode = 1):
+        delay = self._auto_switch_auto_mode.get('delay', 60)
+        set_timeout(lambda: emiter.emit('change_control_mode', mode), delay)
+
 
     def flow_valve(self):
         flow_pid = self.pid_controllers.get('flow_pid')
@@ -157,7 +173,7 @@ class ControlMode:
                 }, get_run_pump_id())
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
-                }, 'valve1')
+                }, '1')
                 last_pump_duty_cycle = pump_duty_cycle
                 last_valve_duty_cycle = valve_duty_cycle
             self._task = set_timeout(_flow_temp, flow_pid.dt)
@@ -184,7 +200,7 @@ class ControlMode:
                 }, get_run_pump_id())
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
-                }, 'valve1')
+                }, '1')
                 last_pump_duty_cycle = pump_duty_cycle
                 last_valve_duty_cycle = valve_duty_cycle
             self._task = set_timeout(_diff_pressure_temp, pressure_pid.dt)

@@ -126,6 +126,10 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             # 初始化插件
             plugin_manager.init_plugins(run_config)
             
+            # 如果系统运行, 则启动插件
+            if system_info['run']:
+                plugin_manager.system_run()
+            
             # 定义插件数据更新函数
             def run_update_plugin_data():
                 global _is_update_data
@@ -171,13 +175,15 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
 
             # 注册控制模式变更处理函数
             @emiter.on('change_control_mode')
-            def change_control_mode(mode: int):
+            def change_control_mode(mode: int, write2mbs: bool = True):
                 """处理控制模式变更"""
                 try:
+                    from app.models.MBServerApp.address import CONTROL_MODE_ADDRESS
                     control_mode.set_current_mode(mode)
-                    run_config.config['control_mode'] = mode
+                    run_config.config['MB_server_config']['control_mode']['value'] = mode
                     run_config.save_config()
-                    print(f'已切换控制模式为: {mode}')
+                    if write2mbs:
+                        emiter.emit('mb_server_set_values', 'holding_registers', CONTROL_MODE_ADDRESS, mode)
                 except Exception as e:
                     print(f'切换控制模式失败: {str(e)}')
 

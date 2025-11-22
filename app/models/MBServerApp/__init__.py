@@ -221,7 +221,7 @@ class MBServerApp:
             print(f"读取事件: {data_type}, 地址: {address}, 值: {values}")
         """
         def decorator(func):
-            event_name = event_type + data_type
+            event_name = event_type + '__' + data_type
             if event_type not in self.event_listeners:
                 self.event_listeners[event_name] = []
             self.event_listeners[event_name].append(func)
@@ -235,7 +235,7 @@ class MBServerApp:
             event_type: 事件类型
             *args, **kwargs: 传递给监听器的参数
         """
-        event_name = event_type + data_type
+        event_name = event_type + '__' + data_type
         if event_name in self.event_listeners:
             for listener in self.event_listeners[event_name]:
                 try:

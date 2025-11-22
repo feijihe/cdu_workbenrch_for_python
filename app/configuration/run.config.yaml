@@ -4,6 +4,7 @@ MB_client_config:
   Valves.1.DutyCycle: 0
 MB_server_config:
   AutoSwitchToAutoMode:
+    delay: 60
     address: 11
     data_type: coils
     value: true

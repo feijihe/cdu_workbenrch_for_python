@@ -4,6 +4,7 @@ from typing import Dict, List, Optional, Any
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
 # from app.utils import to_u16
+from app.models.MBServerApp.address import *
 
 
 def init_plugin_manager():
@@ -170,7 +171,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         },
     )
 
-    control_mode_address = { cfg['address']: name  for name, cfg in control_mode_config.config.items()}
+    control_mode_config_address = { cfg['address']: name  for name, cfg in control_mode_config.config.items()}
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -178,19 +179,6 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         #     print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
         # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
         pass
-
-    # 定义常量，提高可读性和可维护性
-    # 系统状态相关地址
-    SYSTEM_RUN_STATE_ADDRESS = 1
-    RUN_PUMP_ADDRESS = 15
-    
-    # 控制模式相关地址
-    CONTROL_MODE_ADDRESS = 10
-    
-    # 线圈相关地址
-    BACKUP_MODE_ADDRESS = 10
-    AUTO_SWITCH_TO_AUTO_MODE_ADDRESS = 11
-    
     @mb_server_app.add_event_listener('write', 'holding_registers')
     def on_write_holding_registers(address, values):
         """处理保持寄存器的写入操作
@@ -212,7 +200,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         address_handlers = {
             SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0])),
             RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
-            CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0]),
+            CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False),
         }
         
         # 先检查普通地址处理器
@@ -221,8 +209,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
             return
         
         # 检查控制模式配置地址
-        if address in control_mode_address:
-            emiter.emit('change_control_mode_config', {control_mode_address[address]: values[0]})
+        if address in control_mode_config_address:
+            emiter.emit('change_control_mode_config', {control_mode_config_address[address]: values[0]})
             return
             
         # 处理插件控制
@@ -279,14 +267,16 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
     def write_interceptor(name, address, values):
         if name == 'coils':
             return True
-        if address == SYSTEM_RUN_STATE_ADDRESS or address == RUN_PUMP_ADDRESS:
+        if address in [SYSTEM_RUN_STATE_ADDRESS, RUN_PUMP_ADDRESS, CONTROL_MODE_ADDRESS] or address in control_mode_config_address:
             return True
         
-        if address == CONTROL_MODE_ADDRESS or address in control_mode_address:
-            return not system_info['run']
         if not system_info['run']:
             print('系统未运行，不允许写入')
             return False
+
+        if address == 200: # 比例阀不做限制
+            return True
+        # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
     
     mb_server_app.set_intercept_rules({
@@ -363,6 +353,10 @@ def init_pid_and_settings():
             if value != control_mode_config.config[key]['value']:
                 control_mode_config.config[key]['value'] = value
                 is_change = True
+            if key == 'valve':
+                emiter.emit('plugin_control', 'Valves', {
+                    "DutyCycle": int(value)
+                })
         if is_change:
             control_mode_config.save_config()
 
