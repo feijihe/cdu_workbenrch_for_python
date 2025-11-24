@@ -85,7 +85,7 @@ def init_plugin_manager():
                 
             # 处理批量写入
             if address == (plugin.index / 10):
-                success, result = plugin.write_modbus({'DutyCycle': values[0]})
+                success, result = plugin.write_modbus({'DutyCycle': values[0]}, None, True)
                 if not success:
                     print(f'插件{plugin.name}批量写入失败: {result}')
                 return success
