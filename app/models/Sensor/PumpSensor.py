@@ -19,10 +19,6 @@ class PumpSensor(Sensor):
         return emiter.emit('plugin_control', 'Pumps', {
             'DutyCycle': duty_cycle
         }, self.name)
-
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
     
     def calcul_state(self) -> int:
         from app import setting_object

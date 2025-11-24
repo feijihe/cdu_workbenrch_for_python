@@ -52,7 +52,7 @@ class Sensor(ABC):
         Returns:
             int: 0 1 3 4
         """
-        pass
+        return self.calcul_state()
     
     @abstractmethod
     def calcul_state(self, value=None) -> int:

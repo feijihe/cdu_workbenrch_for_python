@@ -20,10 +20,6 @@ class ValveSensor(Sensor):
             "DutyCycle": duty_cycle
         }, [0])
     
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
-    
     def calcul_state(self, value=None) -> int:
         return sensor_state['work']
     
