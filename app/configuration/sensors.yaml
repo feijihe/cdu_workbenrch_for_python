@@ -25,6 +25,12 @@ plugins:
               unit: V
               formula: $Voltage / 1000
               decimal_places: 3
+            Opening: # 901 0%  8215 100%
+              read_method: read_holding_registers
+              unit: '%'
+              # formula: ($Voltage - 901) / (8215 - 901) * 100
+              formula: ($Voltage - 901) / 73.14
+              decimal_places: 0
         devices:
           '1':
             attrs:
