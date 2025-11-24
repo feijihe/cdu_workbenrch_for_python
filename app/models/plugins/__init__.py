@@ -112,9 +112,15 @@ class Plugin():
         return self.sensors[id].get_redfish_data()
 
     def get_cdu_data(self) -> Dict:
+        if len(self.group_manager_list) > 0:
+            return [group.sensor.get_cdu_data() for group in self.group_manager_list]
         return [sensor.get_cdu_data() for sensor in self.sensors.values()]
     
     def get_cdu_data_by_id(self, id: str) -> Dict:
+        if len(self.group_manager_list) > 0:
+            for group in self.group_manager_list:
+                if id == group.sensor.name:
+                    return group.sensor.get_cdu_data()
         return self.sensors[id].get_cdu_data()
 
     # 获取所有传感器状态
@@ -277,11 +283,15 @@ class Plugin():
         if id == None:
             for sensor in self.sensors.values():
                 for key, value in body.items():
+                    if self.name == 'Valves':
+                        continue
                     write_config[f'{self.name}.{sensor.name}.{key}'] = value
         else:
             for key, value in body.items():
+                if self.name == 'Valves':
+                    continue
                 write_config[f'{self.name}.{id}.{key}'] = value
-        emiter.emit('change_run_config', write_config)
+        emiter.emit('change_run_config_mbc', write_config)
 
         return self.write_modbus_by_config(config, write_values)
 

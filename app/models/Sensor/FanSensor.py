@@ -13,18 +13,12 @@ class FanSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        duty_address = self.config['DutyCycle']['address']
-        # status_address = self.config['Status']['address']
-
-        emiter.emit('modbus_client_write', 'write_registers', duty_address, [0])
-        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(0)])
+        return self.open(0)
     
-    def open(self):
-        duty_address = self.config['DutyCycle']['address']
-        # status_address = self.config['Status']['address']
-    
-        emiter.emit('modbus_client_write', 'write_registers', duty_address, [100])
-        # emiter.emit('modbus_client_write', 'write_coil', status_address, [bool(1)])
+    def open(self, duty_cycle: int = 20):
+        return emiter.emit('plugin_control', 'Fans', {
+            'DutyCycle': duty_cycle
+        }, self.name)
     
     @property
     def state(self) -> int:

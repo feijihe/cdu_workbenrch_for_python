@@ -46,7 +46,7 @@ class PluginManager:
                 print(f'Plugin {plugin_name} register failed: ', e)
                 continue
         self._update_merge_config()
-        for key, value in run_config.config['dutyCycle'].items():
+        for key, value in run_config.config['MB_client_config'].items():
             plugin_name, sensor_name, sensor_attr = key.split('.')
             plugin = self.get_plugin_by_name(plugin_name)
             if plugin == None:
@@ -142,12 +142,15 @@ class PluginManager:
     @property
     def data(self):
         data = {}
+        has_data = False
         for plugin in self.plugin_dict.values():
             for sensor in plugin.sensors.values():
                 _data = sensor.data
                 for key in sensor.keys:
-                    data[f'{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data[key])
-        return data
+                    if key in _data:
+                        has_data = True
+                        data[f'{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data.get(key))
+        return data if has_data else None
 
     def _update_config(self, config):
         defaults = config.get('defaults')
@@ -195,10 +198,8 @@ class PluginManager:
         return read_result
 
     def system_run(self):
-        pass
-        # for plugin in self.plugin_dict.values():
-        #     if plugin.can_write:
-        #         plugin.write_modbus({'DutyCycle': 20, 'Power': True})
+        valve_plugin = self.get_plugin_by_name('Valves')
+        valve_plugin.write_modbus({'DutyCycle': 100})
 
     def system_stop(self):
         for plugin in self.plugin_dict.values():
@@ -251,5 +252,7 @@ class PluginManager:
 
     def _save_data_2_file(self):
         data = self.data
+        if data is None:
+            return
         save_data_2_csv(data)
 

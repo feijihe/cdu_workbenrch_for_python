@@ -202,10 +202,5 @@
   "LogConfig": {
     "Day": 1,
     "Interval": 1
-  },
-  "BackupMode": {
-    "HotMode": false,
-    "RunPump": 1
-  },
-  "AutoSwitchToAutoMode": true
+  }
 }
