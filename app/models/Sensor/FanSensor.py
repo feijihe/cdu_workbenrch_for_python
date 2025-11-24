@@ -4,7 +4,6 @@ from app.models.Emiter import emiter
 
 
 class FanSensor(Sensor):
-    state = 'working'
     data: Dict = {}
     type: str = 'fan'
 
