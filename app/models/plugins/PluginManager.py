@@ -148,7 +148,8 @@ class PluginManager:
                 for key in sensor.keys:
                     if key in _data:
                         has_data = True
-                        data[f'{plugin.name}_{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data.get(key))
+                        # data[f'{plugin.name}_{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data.get(key))
+                        data[f'{plugin.name}_{sensor.name}_{key}'] = sensor._format_data(key, _data.get(key))
         return data if has_data else None
 
     def _update_config(self, config):
