@@ -283,6 +283,23 @@ class Plugin():
                 if not is_origin_value:
                     write_value *= (10 ** decimal_places)
                 write_values.append({key: write_value})
+        
+        write_config = {}
+        if id == None:
+            for sensor in self.sensors.values():
+                for key, value in body.items():
+                    if self.name == 'Valves':
+                        continue
+                    write_config[f'{self.name}.{sensor.name}.{key}'] = value
+        else:
+            for key, value in body.items():
+                if self.name == 'Valves':
+                    continue
+                write_config[f'{self.name}.{id}.{key}'] = value
+        emiter.emit('change_run_config_mbc', write_config)
+
+        return self.write_modbus_by_config(config, write_values)
+
     def write_modbus_by_config(
         self, config: dict[str, Any] | list[dict[str, Any]], values, verify_write: bool = False
     ) -> list[bool]:
