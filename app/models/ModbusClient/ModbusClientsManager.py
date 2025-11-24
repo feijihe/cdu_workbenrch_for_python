@@ -1,4 +1,3 @@
-import asyncio
 import threading
 # from pymodbus.client import ModbusTcpClient
 from .ModbusTcpClient import ModbusTcpClient

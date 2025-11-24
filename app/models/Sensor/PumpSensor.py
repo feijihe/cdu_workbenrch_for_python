@@ -1,10 +1,10 @@
 from . import Sensor, sensor_state
 from typing import Dict
+from app.models.Emiter import emiter
 
 class PumpSensor(Sensor):
     name: str = ''
     data: Dict = {}
-    index: int = 300
     type: str = 'pump'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
@@ -13,52 +13,36 @@ class PumpSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        from app import modbus_client_manager
-
-        duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
-        try:
-            modbus_client = modbus_client_manager.get_connected_client()
-            modbus_client.write_registers(duty_address, values=[0])
-            modbus_client.write_coil(status_address, bool(0))
-        except Exception as e:
-            print(f"Error closing pump {self.name}: {e}")
-        pass
+        return self.open(0)
     
-    def open(self):
-        from app import modbus_client_manager
-
-        duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
-        try:
-            modbus_client = modbus_client_manager.get_connected_client()
-            modbus_client.write_registers(duty_address, values=[100])
-            modbus_client.write_coil(status_address, bool(1))
-        except Exception as e:
-            print(f"Error opening pump {self.name}: {e}")
-        pass
+    def open(self, duty_cycle: int = 20):
+        return emiter.emit('plugin_control', 'Pumps', {
+            'DutyCycle': duty_cycle
+        }, self.name)
 
     @property
     def state(self) -> int:
+        return self.calcul_state()
+    
+    def calcul_state(self) -> int:
         from app import setting_object
         
         config = setting_object.config['AlarmConfig']
-        if 'Speed' not in self.data or 'Current' not in self.data:
-            return sensor_state['work']
-        if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
+        if not self.data.get('Speed') or not self.data.get('Current'):
             return sensor_state['error']
+        if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
+            return sensor_state['warning']
         else:
             return sensor_state['work']
     
     def get_cdu_data(self) -> dict:
         res = {}
-        res['DutyCycle'] = self._format_data("DutyCycle")
-        res['Speed'] = self._format_data("Speed")
-        res['Current'] = self._format_data("Current")
-        res['state'] = 1
-        res['Status'] = 1 if self.data['Status'] else 0
-        res["Id"] = f'{self.name}'
-        res["Name"] = f'Pump {self.name}'
+        for key in self.keys:
+            res[key] = self._format_data(key)
+        res['state'] = self.state
+        res['Status'] = 1 if self.state == sensor_state['work'] else 0
+        res["Id"] = self.name
+        res["Name"] = self.name
         return res
 
 
@@ -68,8 +52,10 @@ class PumpSensor(Sensor):
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res['Status'] = {
-            "Health": "Ok" if self.data['Status'] else "Warning",
-            "State": "Enabled" if self.data['Status'] else "Disabled",
+            # "Health": "Ok" if self.data['Status'] else "Warning",
+            # "State": "Enabled" if self.data['Status'] else "Disabled",
+            "Health": "Ok" if self.state == sensor_state['work'] else "Warning",
+            "State": "Enabled" if self.state == sensor_state['work'] else "Disabled",
         }
         if 'DutyCycle' in self.data:
             duty_cycle_reading = self._format_data("DutyCycle")

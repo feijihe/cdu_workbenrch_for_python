@@ -1,10 +1,8 @@
-from . import Sensor
-from typing import Dict, Any
-
+from . import Sensor, sensor_state
+from typing import Dict
 
 class FlowSensor(Sensor):
     data: Dict = {}
-    index: int = 500
     type: str = 'flow'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
@@ -19,15 +17,23 @@ class FlowSensor(Sensor):
 
     @property
     def state(self) -> int:
-        return self.state
+        return self.calcul_state()
+    
+    def calcul_state(self, value=None) -> int:
+        flow = value if value is not None else self._format_data("value")
+        if flow >= -4 and flow <= 400:
+            return sensor_state['work']
+        if (flow < -4 and flow > -10) or (flow > 400 and flow < 800):
+            return sensor_state['warning']
+        else:
+            return sensor_state['error']
     
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
-        name_split = self.name.split("_")
-        res["name"] = name_split[0]
-        res["label"] = name_split[-1]
-        res["value"] = self._format_data("value")
+        for key in self.keys:
+            res[key] = self._format_data(key)
+        res["name"] = self.name
+        res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'L/Min')
         res["type"] = self.type
         res["is_sensor"] = 1

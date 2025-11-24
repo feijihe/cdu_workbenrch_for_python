@@ -105,7 +105,8 @@ def get_pid_object(config, name: str, target_value):
         "Kp": config["Kp"],
         "Ki": config["Ki"],
         "Kd": config["Kd"],
-        "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
+        # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
+        "Dt": config['Dt']['value'],
         "taget_value": target_value,
     }
 
@@ -273,3 +274,9 @@ def get_global_config():
         print(f"读取全局配置文件失败: {e}")
         # 如果读取失败，返回默认配置
         return default_config
+
+def to_u16(value: int) -> int:
+    """
+    将整数转换为无符号16位整数
+    """
+    return (value + 0x10000) & 0xFFFF

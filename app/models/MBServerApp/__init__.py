@@ -6,8 +6,8 @@ from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext
 from pymodbus.pdu.device import ModbusDeviceIdentification
 # from pymodbus.datastore.store import BaseModbusDataBlock
 # from pymodbus.constants import ExcCodes
-import logging
-from datetime import datetime
+# import logging
+# from datetime import datetime
 from typing import  Callable, Awaitable, List
 # from collections import deque
 # from .OperationLogger import OperationLogger
@@ -39,6 +39,11 @@ class MBServerApp:
 
         self.before_serving_funcs: list[Callable[[], Awaitable[None]]] = [] 
         self.after_serving_funcs: list[Callable[[], Awaitable[None]]] = []
+
+        self._interceptors: dict[str, list[Callable]] = {
+            'read': [],
+            'write': [],
+        }
 
     def get_data_block(self, data_type: str) -> AdvancedMonitoredDataBlock:
         """根据数据类型获取数据块"""
@@ -88,7 +93,7 @@ class MBServerApp:
         try:
             data_block = self.get_data_block(data_type)
             # 使用setValues方法设置多个值
-            result = data_block.setValues(address, values)
+            result = data_block.setValues(address, values, False)
             # 如果result为None表示成功
             success = result is None
             if success:
@@ -98,7 +103,7 @@ class MBServerApp:
                 print(f"✗ 设置 {data_type} 地址范围失败: {result}")
             return success
         except Exception as e:
-            print(f"✗ 设置多个值时出错: {e}")
+            print(f"✗ 设置多个值时出错: {e}", values)
             return False
     
     def update_data_block(self, data_type: str, values: List[int]) -> bool:
@@ -146,121 +151,6 @@ class MBServerApp:
             print(f"✗ 清空数据时出错: {e}")
             return False
 
-    async def run_tcp_server_async(self, host: str, port: int):
-        """异步启动Modbus TCP服务器"""
-        print(f"{get_formatted_datetime()} Running Modbus TCP Server on {host}:{port}")
-        try:
-            # StartTcpServer是阻塞函数，需要在单独的协程中运行
-            # 使用asyncio.to_thread将阻塞调用转换为异步调用
-            await asyncio.to_thread(
-                StartTcpServer,
-                context=self.store,
-                identity=self.identity,
-                address=(host, port)
-            )
-        except Exception as e:
-            print(f"Modbus TCP服务器运行错误: {e}")
-            # 不再抛出异常，允许其他服务器继续运行
-            return False
-        return True
-            
-    async def run_serial_server_async(self, port: str, baudrate: int = 9600, timeout: float = 1.0):
-        """异步启动Modbus串口服务器"""
-        print(f"{get_formatted_datetime()} Running Modbus Serial Server on {port}")
-        try:
-            # 先检查串口是否存在
-            try:
-                import serial.tools.list_ports
-                ports = [p.device for p in serial.tools.list_ports.comports()]
-                if port not in ports:
-                    print(f"警告: 串口 {port} 不存在，可用串口: {ports}")
-                    # 如果是Windows系统，尝试使用一个默认的存在的串口
-                    if 'win32' in str(sys.platform).lower() and ports:
-                        print(f"尝试使用第一个可用串口: {ports[0]}")
-                        port = ports[0]
-            except ImportError:
-                print("未安装pyserial.tools，跳过串口检测")
-                
-            # StartSerialServer是阻塞函数，需要在单独的协程中运行
-            await asyncio.to_thread(
-                StartSerialServer,
-                context=self.store,
-                identity=self.identity,
-                port=port,
-                baudrate=baudrate,
-                timeout=timeout,
-                framer="rtu",
-                bytesize=serial.EIGHTBITS,
-                parity=serial.PARITY_NONE,
-                stopbits=serial.STOPBITS_ONE,
-                xonxoff=False,
-                rtscts=False,
-                dsrdtr=False,
-            )
-        except Exception as e:
-            print(f"Modbus串口服务器运行错误: {e}")
-            # 不再抛出异常，允许TCP服务器继续运行
-            return False
-        return True
-    
-    def run_servers_together(self, tcp_config, serial_config):
-        """在同一线程中同时运行TCP和串口服务器
-        
-        Args:
-            tcp_config: TCP服务器配置，包含host和port
-            serial_config: 串口服务器配置，包含port、baudrate和timeout
-        """
-        try:
-            # 执行所有注册的before_serving函数
-            for func in self.before_serving_funcs:
-                run_async_scheduler(func)
-            
-            print(f"{get_formatted_datetime()} 启动Modbus双服务器模式 (TCP + Serial)")
-            
-            # 创建事件循环
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            
-            # 创建任务列表
-            tasks = []
-            
-            # 添加TCP服务器任务
-            tasks.append(self.run_tcp_server_async(tcp_config['host'], tcp_config['port']))
-            
-            # 尝试添加串口服务器任务，但不阻止整个启动过程
-            try:
-                tasks.append(self.run_serial_server_async(
-                    serial_config['port'], 
-                    serial_config['baudrate'], 
-                    serial_config['timeout']
-                ))
-            except Exception as e:
-                print(f"添加串口服务器任务失败，但TCP服务器仍会启动: {e}")
-            
-            # 只有当有任务时才运行
-            if tasks:
-                # 使用asyncio.gather同时运行服务器，return_exceptions=True允许一个服务器失败不影响其他
-                results = loop.run_until_complete(
-                    asyncio.gather(*tasks, return_exceptions=True)
-                )
-                
-                # 检查结果
-                success_count = sum(1 for r in results if isinstance(r, bool) and r)
-                error_count = sum(1 for r in results if isinstance(r, Exception))
-                
-                print(f"Modbus服务器状态: {success_count}个成功, {error_count}个失败")
-            else:
-                print("没有可用的服务器任务")
-            
-        except Exception as e:
-            print(f"Modbus双服务器运行失败: {e}")
-        except KeyboardInterrupt:
-            print("\n关闭Modbus双服务器...")
-            print("服务器已关闭")
-        finally:
-            if 'loop' in locals() and loop.is_running():
-                loop.close()
-    
     def run_tcp_server(self, host: str, port: int = 502):
         """启动Modbus服务器应用"""
 
@@ -316,7 +206,7 @@ class MBServerApp:
             print("\n关闭Modbus串口服务器...")
             print("服务器已关闭")
     
-    def add_event_listener(self, event_type: str):
+    def add_event_listener(self, event_type: str, data_type: str = 'holding_registers'):
         """添加事件监听器装饰器
         
         用于监听Modbus操作事件，支持的事件类型包括：
@@ -326,32 +216,83 @@ class MBServerApp:
         - 'write_specific': 特定地址的写入操作
         
         示例用法：
-        @app.add_event_listener('read')
+        @app.add_event_listener('read', 'holding_registers')
         def handle_read_event(data_type, address, values):
             print(f"读取事件: {data_type}, 地址: {address}, 值: {values}")
         """
         def decorator(func):
+            event_name = event_type + '__' + data_type
             if event_type not in self.event_listeners:
-                self.event_listeners[event_type] = []
-            self.event_listeners[event_type].append(func)
-            print(f"事件监听器已注册: {event_type}")
+                self.event_listeners[event_name] = []
+            self.event_listeners[event_name].append(func)
             return func
         return decorator
     
-    def trigger_event(self, event_type: str, *args, **kwargs):
+    def trigger_event(self, event_type: str, data_type: str, *args, **kwargs):
         """触发事件并执行所有注册的监听器
         
         Args:
             event_type: 事件类型
             *args, **kwargs: 传递给监听器的参数
         """
-        if event_type in self.event_listeners:
-            for listener in self.event_listeners[event_type]:
+        event_name = event_type + '__' + data_type
+        if event_name in self.event_listeners:
+            for listener in self.event_listeners[event_name]:
                 try:
                     listener(*args, **kwargs)
                 except Exception as e:
-                    print(f"事件监听器执行错误 [{event_type}]: {e}")
+                    print(f"事件监听器执行错误 [{event_name}]: {e}")
+    
+    def interceptors(self, operation: str, func: Callable = None):
+        """拦截器装饰器，用于注册请求和响应拦截器
+        
+        支持两种使用方式：
+        1. @mb_server.interceptors('write')
+           def interceptor_function(data_type, address, values, is_request):
+               pass
+        
+        2. mb_server.interceptors('write', my_function)
+        
+        拦截器函数应该接收以下参数：
+        - data_type: 数据类型 ('discrete_inputs', 'coils', 'holding_registers', 'input_registers')
+        - address: 寄存器地址
+        - values: 值列表（写入操作）或None（读取操作前）
+        - is_request: 是否为请求阶段（True为请求前，False为响应后）
+        
+        拦截器可以返回：
+        - 对于请求拦截（is_request=True）：
+          - None 或 True: 继续处理请求
+          - False 或 (False, error_code): 拒绝请求，可指定错误码
+          - 修改后的values: 替换原始值
+        - 对于响应拦截（is_request=False）：
+          - None: 使用原始响应值
+          - 任何值: 替换原始响应值
+        """
+        # 如果提供了func参数，直接注册拦截器
+        if func is not None:
+            if operation in self._interceptors:
+                self._interceptors[operation].append(func)
+                print(f"拦截器已注册: {func.__name__} (操作类型: {operation})")
+            return func
+        
+        # 装饰器工厂模式：返回真正的装饰器函数
+        def decorator(user_func):
+            if operation in self._interceptors:
+                self._interceptors[operation].append(user_func)
+                print(f"拦截器已注册: {user_func.__name__} (操作类型: {operation})")
+            return user_func
+        
+        return decorator
 
-    def before_serving(self, func: Callable):
-        self.before_serving_funcs.append(func)
-        return func
+    def set_intercept_rules(self, rules: List[Callable]):
+        """设置拦截器规则
+        
+        Args:
+            operation: 操作类型 ('read', 'write')
+            rules: 拦截器函数列表
+        """
+        # self._interceptors[operation] = rules
+        # print(f"已设置 {operation} 操作的拦截器规则: {[rule.__name__ for rule in rules]}")
+        for block in self.data_blocks:
+            if hasattr(block, 'update_intercept_rules'):
+                block.update_intercept_rules(rules)

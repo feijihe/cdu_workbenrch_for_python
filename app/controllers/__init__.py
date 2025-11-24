@@ -5,6 +5,7 @@ from app.controllers.configuration import configuration_bp
 from app.controllers.control_mode import control_mode_bp
 from app.controllers.cdu import create_components_routes
 from app.models import SnmpAPP
+from app.models.plugins import Plugin
 
 def create_routes(app: Quart):
     # 使用绝对路径来配置静态文件服务，确保路径的准确性
@@ -51,20 +52,22 @@ def bind_get_request(snmp_app: SnmpAPP, ):
         j = 1
         devices = plugin.config.get('devices', {})
         # plugin = plugin_manager.get_plugin_by_name(key)
-        for _, value in devices.items():
+        for sensor_id, value in devices.items():
             k = 0
             for device_key in value:
                 k += 1
                 item_key = device_key
                 current_plugin = plugin  # 绑定当前插件实例
 
-                def closure_factory(plugin_ref, key_ref, index_ref):
+                def closure_factory(plugin_ref: Plugin, key_ref: str, sensor_id: str):
                     def handler():
-                        sensor_data = plugin_ref.data[index_ref - 1]
-                        return sensor_data.get(key_ref, 'N/A')
+                        sensor = plugin_ref.sensors.get(sensor_id, None)
+                        if sensor is None:
+                            return 'N/A'
+                        return sensor._format_data(key_ref)
                     return handler
 
-                handler = closure_factory(current_plugin, item_key, j)
+                handler = closure_factory(current_plugin, item_key, sensor_id)
                 snmp_app.oid(f"1.3.5.1.2.1.{i}.{j}.{k}", methods=['GET', 'GETNEXT'])(handler)
             j += 1
         i += 1

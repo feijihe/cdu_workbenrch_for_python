@@ -1,3 +1,4 @@
+from ..Sensor import Sensor, FanSensor, PumpSensor, FlowSensor, TemperatureSensor, PressureSensor, ValveSensor, PhSensor, PhtSensor
 
 # 合并配置, 将多个连续地址的配置合并为一个配置项
 # 例如:
@@ -29,8 +30,6 @@
 #     },
 # ]
 
-from types import NoneType
-
 
 def generate_merged_config(config):
     defaults = config.get('defaults')
@@ -38,8 +37,8 @@ def generate_merged_config(config):
     # 按key、slave和method分组所有配置项
     key_slave_method_groups = {}
     for device_id, device_configs in devices.items():
-        for key in device_configs:
-            item = device_configs[key]
+        for key in device_configs['attrs']:
+            item = device_configs['attrs'][key]
             # key = config_item["key"]
             slave = item.get("slave", defaults.get("slave"))
             read_method = item.get("read_method", defaults["param_defaults"][key].get("read_method", None))
@@ -196,3 +195,22 @@ def merge_modbus_data(config_list, result_list):
         result.append(obj)
     
     return result
+
+def get_sensor_class_by_name(name:str) -> Sensor:
+    sensor_class_dict = {
+        'Pressures': PressureSensor,
+        'Temperatures': TemperatureSensor,
+        'Flows': FlowSensor,
+        'Pumps': PumpSensor,
+        'Fans': FanSensor,
+        'Valves': ValveSensor,
+        'PHs': PhSensor,
+        'PHTs': PhtSensor,
+    }
+
+    sensor_class = sensor_class_dict.get(name, None)
+    if sensor_class is None:
+        # raise ValueError(f"Sensor {name} not found")
+        return Sensor
+    return sensor_class
+

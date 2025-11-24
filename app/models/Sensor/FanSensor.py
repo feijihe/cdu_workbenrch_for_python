@@ -1,11 +1,11 @@
 from . import Sensor, sensor_state
-from typing import Dict, Any
+from typing import Dict
+from app.models.Emiter import emiter
 
 
 class FanSensor(Sensor):
     state = 'working'
     data: Dict = {}
-    index: int = 200
     type: str = 'fan'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
@@ -13,31 +13,18 @@ class FanSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        from app import modbus_client_manager
-
-        duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
-        try:
-            modbus_client = modbus_client_manager.get_connected_client()
-            modbus_client.write_registers(duty_address, values=[0])
-            modbus_client.write_coil(status_address, bool(0))
-        except Exception as e:
-            print(f"Error closing pump {self.name}: {e}")
+        return self.open(0)
     
-    def open(self):
-        from app import modbus_client_manager
-
-        duty_address = self.config['DutyCycle']['address']
-        status_address = self.config['Status']['address']
-        try:
-            modbus_client = modbus_client_manager.get_connected_client()
-            modbus_client.write_registers(duty_address, values=[100])
-            modbus_client.write_coil(status_address, bool(1))
-        except Exception as e:
-            print(f"Error opening pump {self.name}: {e}")
+    def open(self, duty_cycle: int = 20):
+        return emiter.emit('plugin_control', 'Fans', {
+            'DutyCycle': duty_cycle
+        }, self.name)
     
     @property
     def state(self) -> int:
+        return self.calcul_state()
+
+    def calcul_state(self, value=None) -> int:
         from app import setting_object
         
         if self.data['Speed'] <= setting_object.config['AlarmConfig']["FanNoSpeedAlarm"] or self.data['Current'] <= setting_object.config['AlarmConfig']["FanNoCurrentAlarm"]:
@@ -47,13 +34,12 @@ class FanSensor(Sensor):
     
     def get_cdu_data(self):
         res = {}
-        res['state'] = 1
-        res['Status'] = 1 if self.data['Status'] else 0
-        res["Id"] = f'{self.name}'
-        res["Name"] = f'Fan {self.name}'
-        res['DutyCycle'] = self._format_data("DutyCycle")
-        res['Speed'] = self._format_data("Speed")
-        res['Current'] = self._format_data("Current")
+        for key in self.keys:
+            res[key] = self._format_data(key)
+        res['state'] = self.state
+        res['Status'] = 1 if self.state == sensor_state['work'] else 0
+        res["Id"] = self.name
+        res["Name"] = self.name
 
         return res
 
@@ -63,7 +49,9 @@ class FanSensor(Sensor):
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res['Status'] = {
-            "Health": "Ok" if self.data['Status'] else "Warning",
+            # "Health": "Ok" if self.data['Status'] else "Warning",
+            # "State": "Enabled" if self.data['Status'] else "Disabled",
+            "Health": "Ok" if self.state == sensor_state['work'] else "Warning",
             "State": "Enabled" if self.data['Status'] else "Disabled",
         }
         duty_cycle_reading = self._format_data("DutyCycle")

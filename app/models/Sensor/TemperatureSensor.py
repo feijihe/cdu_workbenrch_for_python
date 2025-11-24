@@ -1,11 +1,9 @@
-from . import Sensor
-from typing import Dict, Any
-from app.models.Emiter import emiter
+from . import Sensor, sensor_state
+from typing import Dict
 
 
 class TemperatureSensor(Sensor):
     data: Dict = {}
-    index: int = 400
     type: str = 'temperature'
 
     def __init__(self, name: str, config: Dict, default_config: Dict):
@@ -21,19 +19,25 @@ class TemperatureSensor(Sensor):
 
     def update_data(self, data):
         self.data = data
-        # emiter.emit('mb_server_set_values', 'holding_registers', )
 
     @property
     def state(self) -> int:
-        return self.state
+        return self.calcul_state()
+    
+    def calcul_state(self, value=None) -> int:
+        temp = value if value is not None else self._format_data('value')
+        if temp < -10 or temp > 80:
+            return sensor_state['error']
+        if temp > 60:
+            return sensor_state['warning']
+        return sensor_state['work']
 
     def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
-        name_split = self.name.split("_")
-        res['value'] = self._format_data('value')
-        res["name"] = name_split[-1]
-        res["label"] = name_split[0]
+        for key in self.keys:
+            res[key] = self._format_data(key)
+        res["name"] = self.name
+        res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', '℃')
         res["type"] = self.type
         res["is_sensor"] = 1

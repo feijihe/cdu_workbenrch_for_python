@@ -1,0 +1,14 @@
+.git
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env
+.tox
+.coverage
+.coverage.*
+.cache
+*.cover
+*.log
+.gitignore

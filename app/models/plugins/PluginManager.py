@@ -1,10 +1,17 @@
 
 from app.models.plugins import Plugin
-from typing import Dict
-import time
+from app.models.Emiter import emiter
+from typing import Dict, List
 from app.models.utils import merge_contiguous_addresses
+from app.utils import to_u16, schedule_cron_job
+from app.utils.evaluate_expression import evaluate_expression
+from app.utils.save_data_2_csv import save_data_2_csv
+import yaml
+import re
+
 
 class PluginManager:
+    computed_sensors: List[Dict[str, Dict]] = []
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -22,6 +29,38 @@ class PluginManager:
             'write': []
         }
 
+    def init_plugins(self, run_config):
+        with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
+            self.sensors_config = yaml.safe_load(file)
+
+        for plugin_config in self.sensors_config.get('plugins', []):
+            plugin_name = list(plugin_config.keys())[0]
+            try:
+                options = plugin_config[plugin_name]
+                properties = options['properties']
+                config = options['config']
+                plugin = Plugin(properties, config)
+                self.register_plugin(plugin)
+                print(f'Plugin {plugin_name} registered')
+            except ValueError as e:
+                print(f'Plugin {plugin_name} register failed: ', e)
+                continue
+        self._update_merge_config()
+        for key, value in run_config.config['MB_client_config'].items():
+            plugin_name, sensor_name, sensor_attr = key.split('.')
+            plugin = self.get_plugin_by_name(plugin_name)
+            if plugin == None:
+                print(f"警告: 插件 {key.split('.')[0]} 不存在")
+                continue
+            sensor = plugin.sensors[sensor_name]
+            if sensor == None:
+                print(f"警告: 传感器 {key.split('.')[1]} 不存在")
+                continue
+            body = {sensor_attr: value}
+            if plugin.validate_body(body):
+                plugin.write_modbus({sensor_attr: value}, sensor.name)
+        self.register_finish()
+
     # 注册插件
     def register_plugin(self, plugin: Plugin):
         self.plugin_dict[plugin.name.lower()] = plugin
@@ -32,6 +71,12 @@ class PluginManager:
     def get_plugin_by_name(self, name: str) -> Plugin | None:
         name = name.lower()
         return self.plugin_dict.get(name, None)
+    
+    def get_plugin_by_index(self, index: int) -> Plugin | None:
+        for plugin in self.plugin_dict.values():
+            if plugin.index == index:
+                return plugin
+        return None
 
     # 更新插件数据
     def update_plugin_data(self):
@@ -41,6 +86,15 @@ class PluginManager:
             return
         for plugin in self.plugin_dict.values():
             plugin.update_date_by_result(read_result)
+
+        self.computed_sensors = self.get_computed_sensors(True)
+
+        start_address = 1600
+        for computed_sensor in self.computed_sensors:
+            start_address += 1
+            value = computed_sensor['value']
+            value = to_u16(int(value))
+            emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
@@ -55,9 +109,11 @@ class PluginManager:
         for plugin in self.plugin_dict.values():
             if plugin.is_sensor:
                 _data = plugin.get_cdu_data()
-                computed_data = plugin.get_computed_sensor_value()
                 data.extend(_data)
-                data.extend(computed_data)
+
+        computed_data = self.get_computed_sensors()
+        data.extend(computed_data)
+
         return data
 
     # 检查插件是否支持写入
@@ -77,13 +133,30 @@ class PluginManager:
 
     # 插件注册完成后调用
     def register_finish(self):
-        self._update_merge_config()
+        with open('app/configuration/data_store.config.yaml', 'r', encoding='utf-8') as file:
+            data_store_config = yaml.safe_load(file)
+        
+        if data_store_config['enable']:
+            schedule_cron_job(self._save_data_2_file, data_store_config['cron'])
+
+    @property
+    def data(self):
+        data = {}
+        has_data = False
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                _data = sensor.data
+                for key in sensor.keys:
+                    if key in _data:
+                        has_data = True
+                        data[f'{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data.get(key))
+        return data if has_data else None
 
     def _update_config(self, config):
         defaults = config.get('defaults')
         devices = config.get('devices')
         for device_config in devices.values():
-            for key, cfg in device_config.items():
+            for key, cfg in device_config['attrs'].items():
                 read_method = defaults["param_defaults"].get(key).get('read_method')
                 write_method = defaults["param_defaults"].get(key).get('write_method', None)
                 if read_method:
@@ -118,9 +191,68 @@ class PluginManager:
         for config in self._merge_config['read']:
             res = modbus_client.read(config['method'], config['start'], config['count'], 1)
             if res is None:
-                print(f'read {config["method"]} {config["start"]} {config["count"]} failed')
                 continue
             start = config['start']
             for i, val in enumerate(res):
                 read_result[start + i] = val
         return read_result
+
+    def system_run(self):
+        valve_plugin = self.get_plugin_by_name('Valves')
+        valve_plugin.write_modbus({'DutyCycle': 100})
+
+    def system_stop(self):
+        for plugin in self.plugin_dict.values():
+            if plugin.can_write:
+                plugin.write_modbus({'DutyCycle': 0})
+
+    def get_computed_sensors(self, calculate_decimal_places: bool = False) -> List[Dict]:
+        """获取计算传感器值"""
+        result = []
+        computed_devices = self.sensors_config.get('computed_devices', {})
+        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
+
+        for id, cfg in computed_devices.items():
+            expression: str = cfg.get('value', {}).get('expression', '')
+            decimal_places: int = cfg.get('decimal_places', 0)
+            if expression == '':
+                continue
+            _expression = expression
+            ex_tokens = re.findall(ex_pattern, expression)
+            is_valid = True
+            sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
+            for index,[plugin_name, sensor_id, key] in enumerate(sensor_ids_and_keys):
+                plugin = self.get_plugin_by_name(plugin_name)
+                if plugin is None:
+                    is_valid = False
+                    continue
+                sensor = plugin.sensors.get(sensor_id, None)
+                if sensor is None:
+                    is_valid = False
+                    continue
+                value = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key)
+                if value is None:
+                    is_valid = False
+                    continue
+                _expression = _expression.replace(ex_tokens[index], str(value))
+            if is_valid:
+                value = evaluate_expression(_expression)
+                if calculate_decimal_places:
+                    value = value * (10 ** decimal_places)
+                result.append({
+                    'Id': id, 
+                    'name': cfg.get('name', ''), 
+                    'label': id, 
+                    'type': cfg.get('type', 'other'), 
+                    'unit': cfg.get('unit', ''), 
+                    'value': value,
+                    'is_sensor': 0
+                })
+        return result
+
+    def _save_data_2_file(self):
+        data = self.data
+        if data is None:
+            return
+        save_data_2_csv(data)
+

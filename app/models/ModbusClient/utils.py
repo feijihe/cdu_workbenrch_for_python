@@ -5,7 +5,6 @@ def read_handler(client, read_method: str, address: int, count: int, device_id: 
         if not client.connected:
             if client.connected != client.last_connected:
                 client.last_connected = client.connected
-                client._run_connected_change_callback()
             return None
 
         # 检查读取方法是否有效
@@ -169,7 +168,7 @@ def write_handler(client, write_method: str, address: int, values, device_id: in
                         )
                         return False
 
-        print(f"Modbus写入成功: 地址={address}, 值={values}, 从机={device_id}")
+        # print(f"Modbus写入成功: 地址={address}, 值={values}, 从机={device_id}")
         return True
 
     except RuntimeError as e:
