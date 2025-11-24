@@ -14,10 +14,6 @@ class FlowSensor(Sensor):
     
     def open(self):
         pass
-
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
     
     def calcul_state(self, value=None) -> int:
         flow = value if value is not None else self._format_data("value")

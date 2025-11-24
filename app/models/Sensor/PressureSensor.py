@@ -15,10 +15,6 @@ class PressureSensor(Sensor):
     
     def open(self):
         pass
-
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
     
     def calcul_state(self, value=None) -> int:
         pressure = value if value is not None else self._format_data('value')

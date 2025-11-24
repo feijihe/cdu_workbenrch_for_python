@@ -16,10 +16,6 @@ class PhSensor(Sensor):
     def open(self):
         pass
 
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
-
     def calcul_state(self, value=None) -> int:
         ph = value if value is not None else self._format_data("value")
         if ph < 0 or ph > 14:

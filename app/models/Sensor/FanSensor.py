@@ -19,10 +19,6 @@ class FanSensor(Sensor):
         return emiter.emit('plugin_control', 'Fans', {
             'DutyCycle': duty_cycle
         }, self.name)
-    
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
 
     def calcul_state(self, value=None) -> int:
         from app import setting_object
