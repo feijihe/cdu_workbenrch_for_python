@@ -4,7 +4,6 @@ from app.models.Emiter import emiter
 
 
 class ValveSensor(Sensor):
-    state = 'working'
     data: Dict = {}
     type: str = 'valve'
 
