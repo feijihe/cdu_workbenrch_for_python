@@ -1,6 +1,9 @@
 import json
 import yaml
 import os
+import copy
+
+
 
 EVENT_NAME = 'change'
 
@@ -16,6 +19,7 @@ class FileStore:
             self.save_config()
         else:
             self.config = self.load_config()
+        self._last_config = copy.deepcopy(self.config)
     
     def load_config(self):
         config = self._read_file(self.config_path)
@@ -27,7 +31,8 @@ class FileStore:
             self._write_file(self.config_path, self.config)
             # self.config = self.load_config()
             if self.config_change_callback.get(EVENT_NAME):
-                self.config_change_callback[EVENT_NAME](self.config)
+                self.config_change_callback[EVENT_NAME](self.config, self._last_config)
+            self._last_config = copy.deepcopy(self.config)
             return True
         except Exception as e:
             print(f'保存配置文件 {self.config_path} 失败: ', e)

@@ -26,7 +26,7 @@ plugins:
               formula: $Voltage / 1000
               decimal_places: 3
         devices:
-          valve1:
+          '1':
             attrs:
               DutyCycle:
                 address: 3427
@@ -68,7 +68,7 @@ plugins:
               formula: $Voltage / 10
               decimal_places: 3
         devices:
-          pump1:
+          '1':
             attrs:
               DutyCycle:
                 address: 2192
@@ -80,7 +80,7 @@ plugins:
                 address: 2113
               Voltage:
                 address: 2112
-          pump2:
+          '2':
             attrs:
               DutyCycle:
                 address: 2193
@@ -94,8 +94,8 @@ plugins:
                 address: 2116
         switch_list:
           - devices:
-              - 'pump1'
-              - 'pump2'
+              - '1'
+              - '2'
             auto_switch: False
             operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
             # operating_cycle: 30 # 30 secondss
@@ -318,7 +318,7 @@ plugins:
   - pht: # 温湿度传感器
       properties:
         name: PHTs
-        is_sensor: True
+        is_sensor: False
         can_write: False
         index: 800
       config:
@@ -375,14 +375,14 @@ computed_devices:
       expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
   Differential_Pressure:
     unit: PSi
-    type: other
+    type: pressure
     decimal_places: 1
     name: P4 - P3
     value:
       expression: Pressures.P4.value - Pressures.P3.value
   Total_Flow:
     unit: L/Min
-    type: other
+    type: flow
     decimal_places: 1
     name: F2
     value:

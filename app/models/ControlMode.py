@@ -23,19 +23,28 @@ class Option(TypedDict):
     target_differential_pressure: float # 目标压差值（MPa）
 
 class ControlMode:
+    from app.models import FileStore
     def __init__(self, 
                  app,
                  plugin_manager: Optional[PluginManager] = None,
                  pid_controllers: Optional[Dict[str, PID]] = None,
-                 run_config = None,
+                 run_config: FileStore = None,
                  option: Option = {"mode": 0, "interval": 5}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
             raise ValueError(f"Invalid mode {option['mode']}, must be 0-4")
         if option["interval"] <= 0:
             raise ValueError(f"Invalid interval {option['interval']}, must be greater than 0")
-
+        self._auto_switch_auto_mode = run_config.config['MB_server_config']['AutoSwitchToAutoMode']
+        
+        @run_config.change()
+        def run_config_change(config, old_config):
+            old_value = old_config['MB_server_config']['AutoSwitchToAutoMode']['value']
+            new_value = config['MB_server_config']['AutoSwitchToAutoMode']['value']
+            if new_value != old_value and new_value:
+                self._switch_auto_mode()
+        
         self.app = app
-        self.system_running = run_config.config['system_run']
+        self.system_running = run_config.config['MB_server_config']['system_run']['value']
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
@@ -99,7 +108,16 @@ class ControlMode:
             self._task.cancel()
 
     def manual_mode(self):
-        pass
+        if self._auto_switch_auto_mode['value']:
+            self._switch_auto_mode()
+
+    def _switch_auto_mode(self, mode = 1):
+        delay = self._auto_switch_auto_mode.get('delay', 60)
+        def __switch_auto_mode():
+            if self._auto_switch_auto_mode.get('value'):
+                emiter.emit('change_control_mode', mode)
+        set_timeout(__switch_auto_mode, delay)
+
 
     def flow_valve(self):
         flow_pid = self.pid_controllers.get('flow_pid')
@@ -112,7 +130,7 @@ class ControlMode:
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
             self._cancel_task()
             self._task = set_timeout(_flow_valve, flow_pid.dt)
@@ -131,7 +149,7 @@ class ControlMode:
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
             self._task = set_timeout(_diff_pressure_valve, pressure_pid.dt)
 
@@ -154,10 +172,10 @@ class ControlMode:
                 valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
-                }, 'valve1')
+                }, '1')
                 last_pump_duty_cycle = pump_duty_cycle
                 last_valve_duty_cycle = valve_duty_cycle
             self._task = set_timeout(_flow_temp, flow_pid.dt)
@@ -181,10 +199,10 @@ class ControlMode:
                 valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                })
+                }, get_run_pump_id())
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
-                }, 'valve1')
+                }, '1')
                 last_pump_duty_cycle = pump_duty_cycle
                 last_valve_duty_cycle = valve_duty_cycle
             self._task = set_timeout(_diff_pressure_temp, pressure_pid.dt)
@@ -208,3 +226,16 @@ class ControlMode:
         temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
         current_temperature = temperature_plugin.sensors['T4'].get_cdu_data()["value"]
         return current_temperature
+
+
+def get_run_pump_id():
+    from app import run_config
+
+    mbs_cfg = run_config.config['MB_server_config']
+    is_hot_mode = mbs_cfg["HotBackupMode"]['value']
+    if is_hot_mode:
+        return None
+    
+    run_pump_id = mbs_cfg["RunPump"]['value']
+
+    return str(run_pump_id)
