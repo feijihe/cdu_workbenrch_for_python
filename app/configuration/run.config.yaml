@@ -4,10 +4,10 @@ MB_client_config:
   Valves.1.DutyCycle: 0
 MB_server_config:
   AutoSwitchToAutoMode:
-    delay: 60
     address: 11
     data_type: coils
-    value: true
+    delay: 60
+    value: false
   HotBackupMode:
     address: 10
     data_type: coils
@@ -19,7 +19,7 @@ MB_server_config:
   control_mode:
     address: 10
     data_type: holding_registers
-    value: 1
+    value: 0
   system_run:
     address: 1
     data_type: holding_registers

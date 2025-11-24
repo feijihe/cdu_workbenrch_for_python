@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+import re
 from typing import Dict
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
@@ -59,9 +60,11 @@ class Sensor(ABC):
         """计算传感器状态"""
         pass
 
-    def _format_data(self, key: str, value = None):
+    def _format_data(self, key: str, data = None):
         """格式化数据"""
-        if value is None:
+        if data is not None:
+            value = data.get(key, 0)
+        else:
             value = self.data.get(key, 0) or 0
         # if value != self.formula_value[key]:
         #     self.formula_value[key] = value
@@ -84,7 +87,15 @@ class Sensor(ABC):
         if formula is None:
             return value
 
-        expression = formula.replace(f'${key}', str(value))
+        def replace_variable(match):
+            var_name = match.group(1)
+            if data is not None:
+                value = data.get(var_name, 0) or 0
+            else:
+                value = self.data.get(var_name, 0) or 0
+            return str(value)
+        
+        expression = re.sub(r'\$([A-Za-z0-9_]+)', replace_variable, formula)
         try:
             _value = evaluate_expression(expression)
             value = round(_value, decimal_places)
@@ -97,9 +108,9 @@ class Sensor(ABC):
             self.formula_value[key] = None
             return value
         
-    def _formate_hmi_data(self, key: str, value = None):
+    def _formate_hmi_data(self, key: str, data = None):
         """格式化HMI数据"""
-        value = self._format_data(key, value)
+        value = self._format_data(key, data)
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return int(value)

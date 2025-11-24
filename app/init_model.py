@@ -176,8 +176,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
         # if address == 1500:
-        #     print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
-        # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
+        #     print(f"地址: {address}, 结果: {result}")
+        # print(f"地址: {address}, 结果: {result}")
         pass
     @mb_server_app.add_event_listener('write', 'holding_registers')
     def on_write_holding_registers(address, values):
