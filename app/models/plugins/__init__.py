@@ -250,7 +250,7 @@ class Plugin():
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body: Dict, id=None) -> tuple[bool, str]:
+    def write_modbus(self, body: Dict, id=None, is_origin_value = False) -> tuple[bool, str]:
         config = []
         write_values = []
 
@@ -262,7 +262,9 @@ class Plugin():
                 decimal_places = default_params[key].get('decimal_places', 0)
                 if write_value != None:
                     config.append(cfg)
-                    write_values.append({key: write_value * (10 ** decimal_places)})
+                    if not is_origin_value:
+                        write_value *= (10 ** decimal_places)
+                    write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
             device_config = self.config["devices"][id]['attrs']
             for key, value in device_config.items():
@@ -277,24 +279,10 @@ class Plugin():
                 cfg['count'] = 1
                 cfg['slave'] = 1
                 config.append(cfg)
-                write_values.append({key: body[key] * (10 ** decimal_places)})
-        
-        write_config = {}
-        if id == None:
-            for sensor in self.sensors.values():
-                for key, value in body.items():
-                    if self.name == 'Valves':
-                        continue
-                    write_config[f'{self.name}.{sensor.name}.{key}'] = value
-        else:
-            for key, value in body.items():
-                if self.name == 'Valves':
-                    continue
-                write_config[f'{self.name}.{id}.{key}'] = value
-        emiter.emit('change_run_config_mbc', write_config)
-
-        return self.write_modbus_by_config(config, write_values)
-
+                write_value = body[key]
+                if not is_origin_value:
+                    write_value *= (10 ** decimal_places)
+                write_values.append({key: write_value})
     def write_modbus_by_config(
         self, config: dict[str, Any] | list[dict[str, Any]], values, verify_write: bool = False
     ) -> list[bool]:
