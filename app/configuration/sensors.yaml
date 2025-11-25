@@ -346,10 +346,10 @@ plugins:
               unit: '%'
               min: 0
               max: 100
-              decimal_places: 2
+              decimal_places: 1
             DewPoint:
               read_method: read_holding_registers
-              formula: $DewPoint / 100
+              formula: $Temperature / 100 - (10000 - $Humidity) / 500
               unit: '℃'
               min: -40
               max: 80
@@ -361,8 +361,8 @@ plugins:
                 address: 3344
               Humidity:
                 address: 3345
-              DewPoint:
-                address: 3346
+              # DewPoint:
+              #   address: 3346
 
 computed_devices:
   Apporach_Temperature:
