@@ -387,7 +387,7 @@ def init_pid_and_settings():
         setting_object.save_config()
     
     @control_mode_config.change()
-    def on_change_control_mode_config(config: Dict):
+    def on_change_control_mode_config(config: Dict, oldConfig):
         temp_pid.change_option({ "taget_value": config["target_temp"]['value'] })
         flow_pid.change_option({ "taget_value": config["target_flow"]['value'] })
         pressure_pid.change_option({ "taget_value": config["diff_pressure"]['value'] })
