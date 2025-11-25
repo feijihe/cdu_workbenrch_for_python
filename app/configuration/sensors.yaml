@@ -30,7 +30,7 @@ plugins:
               unit: '%'
               # formula: ($Voltage - 901) / (8215 - 901) * 100
               formula: ($Voltage - 901) / 73.14
-              decimal_places: 0
+              decimal_places: 2
         devices:
           '1':
             attrs:
