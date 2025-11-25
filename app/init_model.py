@@ -85,7 +85,7 @@ def init_plugin_manager():
                 
             # 处理批量写入
             if address == (plugin.index / 10):
-                success, result = plugin.write_modbus({'DutyCycle': values[0]})
+                success, result = plugin.write_modbus({'DutyCycle': values[0]}, None, True)
                 if not success:
                     print(f'插件{plugin.name}批量写入失败: {result}')
                 return success
@@ -105,7 +105,7 @@ def init_plugin_manager():
                 print('未找到地址为{}的插件的传感器'.format(write_address))
                 return False
                 
-            success, result = plugin.write_modbus({'DutyCycle': values[0]}, sensor.name)
+            success, result = plugin.write_modbus({'DutyCycle': values[0]}, sensor.name, True)
             if not success:
                 print(f'插件{plugin.name}单个写入失败: {result}')
                 
@@ -176,8 +176,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
         # if address == 1500:
-        #     print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
-        # print(f"读取事件: {event_name}, 地址: {address}, 结果: {result}")
+        #     print(f"地址: {address}, 结果: {result}")
+        # print(f"地址: {address}, 结果: {result}")
         pass
     @mb_server_app.add_event_listener('write', 'holding_registers')
     def on_write_holding_registers(address, values):
@@ -387,7 +387,7 @@ def init_pid_and_settings():
         setting_object.save_config()
     
     @control_mode_config.change()
-    def on_change_control_mode_config(config: Dict):
+    def on_change_control_mode_config(config: Dict, oldConfig):
         temp_pid.change_option({ "taget_value": config["target_temp"]['value'] })
         flow_pid.change_option({ "taget_value": config["target_flow"]['value'] })
         pressure_pid.change_option({ "taget_value": config["diff_pressure"]['value'] })

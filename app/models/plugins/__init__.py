@@ -159,7 +159,6 @@ class Plugin():
                 write_data['value'] = read_result.get(config['address'], None)
                 write_data['address'] = config['address']
                 write_data['write_method'] = default_config.get('param_defaults', {}).get(key, {}).get('write_method', None)
-                # address_map_data.append(write_data)
                 address_map_data_item[key] = write_data
             data.append(item)
             address_map_data.append(address_map_data_item)
@@ -168,33 +167,38 @@ class Plugin():
     def update_data(self, data: List[Any], address_map_data):
         i = 0
         state_address = 1500
-        def _update_register_address(sensor: Sensor, item):
+        def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
-            for key, value in item.items():
-                if key == 'Id':
-                    continue
+            for key in sensor.keys:
+                value = item.get(key)
                 map_address = self.index + i
-                if (len(self.data) == 0):
-                    write_value = sensor._formate_hmi_data(key, value)
+                if len(self.data) == 0:
+                    write_value = sensor._formate_hmi_data(key, item)
                     emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
-                    config = address_map_data[index][key]
-                    self._address_map[map_address] = (config['address'], config['write_method'], sensor)
-                elif self.data[index].get(key, None) != value:
-                    write_value = sensor._formate_hmi_data(key, value)
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                    config = address_map_data[index].get(key)
+                    self._address_map[map_address] = config and (config['address'], config['write_method'], sensor)
+                else:
+                    if value is not None and value != self.data[index].get(key):
+                        write_value = sensor._formate_hmi_data(key, item)
+                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                    elif value is None:
+                        write_value = sensor._formate_hmi_data(key, item)
+                        if write_value is not None:
+                            emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
+        
         if len(self.group_manager_list) > 0:
             for group_manager in self.group_manager_list:
                 sensor = group_manager.sensor
                 index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
                 item = data[index]
-                _update_register_address(sensor, item)
+                _update_register_address(sensor, item, index)
                 emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
                 state_address += 1
         else:
             for index,item in enumerate(data):
                 sensor = self.sensors[item['Id']]
-                _update_register_address(sensor, item)
+                _update_register_address(sensor, item, index)
                 emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
                 state_address += 1
         for index,item in enumerate(data):
@@ -250,7 +254,7 @@ class Plugin():
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body: Dict, id=None) -> tuple[bool, str]:
+    def write_modbus(self, body: Dict, id=None, is_origin_value = False) -> tuple[bool, str]:
         config = []
         write_values = []
 
@@ -262,7 +266,9 @@ class Plugin():
                 decimal_places = default_params[key].get('decimal_places', 0)
                 if write_value != None:
                     config.append(cfg)
-                    write_values.append({key: write_value * (10 ** decimal_places)})
+                    if not is_origin_value:
+                        write_value *= (10 ** decimal_places)
+                    write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
             device_config = self.config["devices"][id]['attrs']
             for key, value in device_config.items():
@@ -277,7 +283,10 @@ class Plugin():
                 cfg['count'] = 1
                 cfg['slave'] = 1
                 config.append(cfg)
-                write_values.append({key: body[key] * (10 ** decimal_places)})
+                write_value = body[key]
+                if not is_origin_value:
+                    write_value *= (10 ** decimal_places)
+                write_values.append({key: write_value})
         
         write_config = {}
         if id == None:

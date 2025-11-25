@@ -4,7 +4,6 @@ from app.models.Emiter import emiter
 
 
 class ValveSensor(Sensor):
-    state = 'working'
     data: Dict = {}
     type: str = 'valve'
 
@@ -19,10 +18,6 @@ class ValveSensor(Sensor):
         emiter.emit('plugin_control', 'Valves', {
             "DutyCycle": duty_cycle
         }, [0])
-    
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
     
     def calcul_state(self, value=None) -> int:
         return sensor_state['work']
