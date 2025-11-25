@@ -180,8 +180,6 @@ class Plugin():
                 else:
                     if value is not None and value != self.data[index].get(key):
                         write_value = sensor._formate_hmi_data(key, item)
-                        if map_address == 200:
-                            print(f'write_value={write_value}, value={item.get(key)}')
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     elif value is None:
                         write_value = sensor._formate_hmi_data(key, item)
