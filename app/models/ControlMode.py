@@ -50,7 +50,7 @@ class ControlMode:
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
         self._interval = option["interval"]
-        self._task = None
+        self._task_dict = {"valve": None, "pump": None}
         # self._stop_event = threading.Event()  # 新增事件对象
         self.logger = logging.getLogger("ControlMode")
         self.mode_handlers = {
@@ -70,10 +70,9 @@ class ControlMode:
             self.system_running = run_state
             if not run_state:
                 # 系统停止时，取消所有任务
-                if not self._task == None:
-                    self._task.cancel()
+                self._cancel_task()
             else:
-                self._task = self.mode_handlers[self.current_mode]()
+                self._tasks = self.mode_handlers[self.current_mode]()
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -96,7 +95,7 @@ class ControlMode:
         try:
             # 取消当前任务
             self._cancel_task()
-            self._task = self.mode_handlers[mode]()
+            self.mode_handlers[mode]()
         except Exception as e:
             self.logger.error(f"Error in mode {mode}: {e}")
             return False
@@ -104,8 +103,10 @@ class ControlMode:
         return True
     
     def _cancel_task(self):
-        if not self._task == None:
-            self._task.cancel()
+        for key, task in self._task_dict.items():
+            if task is not None:
+                task.cancel()
+                self._task_dict[key] = None
 
     def manual_mode(self):
         if self._auto_switch_auto_mode['value']:
@@ -123,7 +124,7 @@ class ControlMode:
         flow_pid = self.pid_controllers.get('flow_pid')
         last_pump_duty_cycle = 0
 
-        def _flow_valve():
+        def _flow():
             if self.system_running:
                 nonlocal last_pump_duty_cycle
                 current_flow = self._get_current_flow()
@@ -133,16 +134,18 @@ class ControlMode:
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
             self._cancel_task()
-            self._task = set_timeout(_flow_valve, flow_pid.dt)
+            flow_task = set_timeout(_flow, flow_pid.dt)
+            self._task_dict['pump'] = flow_task
 
-            return self._task
+            return flow_task
 
-        return _flow_valve()
+        _flow()
+
     def diff_pressure_valve(self):
         pressure_pid = self.pid_controllers.get('pressure_pid')
         last_pump_duty_cycle = 0
 
-        def _diff_pressure_valve():
+        def _diff_pressure():
             if self.system_running:
                 nonlocal last_pump_duty_cycle
                 current_diff_pressure = self._get_current_diff_pressure()
@@ -151,64 +154,89 @@ class ControlMode:
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
-            self._task = set_timeout(_diff_pressure_valve, pressure_pid.dt)
+            dp_task = set_timeout(_diff_pressure, pressure_pid.dt)
+            self._task_dict['pump'] = dp_task
 
-            return self._task
+            return dp_task
 
-        return _diff_pressure_valve()
+        _diff_pressure()
+    
     def flow_temp(self):
         flow_pid = self.pid_controllers.get('flow_pid')
         temp_pid = self.pid_controllers.get('temp_pid')
         last_pump_duty_cycle = 0
-        last_valve_duty_cycle = 0
+        last_valve_duty_cycle = 100
 
-        def _flow_temp():
+        def _flow():
             if self.system_running:
                 nonlocal last_pump_duty_cycle
-                nonlocal last_valve_duty_cycle
-                current_temp = self._get_current_temperature()
                 current_flow = self._get_current_flow()
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
-                valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
+                last_pump_duty_cycle = pump_duty_cycle
+
+            flow_task = set_timeout(_flow, flow_pid.dt)
+            self._task_dict['pump'] = flow_task
+
+            return flow_task
+        
+        def _temp():
+            if self.system_running:
+                nonlocal last_valve_duty_cycle
+                current_temp = self._get_current_temperature()
+                valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
                 }, '1')
-                last_pump_duty_cycle = pump_duty_cycle
                 last_valve_duty_cycle = valve_duty_cycle
-            self._task = set_timeout(_flow_temp, flow_pid.dt)
 
-            return self._task
+            temp_task = set_timeout(_temp, temp_pid.dt)
+            self._task_dict['valve'] = temp_task
 
-        return _flow_temp()
+            return temp_task
+
+        _flow()
+        _temp()
+
     def diff_pressure_temp(self):
         pressure_pid = self.pid_controllers.get('pressure_pid')
         temp_pid = self.pid_controllers.get('temp_pid')
         last_pump_duty_cycle = 0
-        last_valve_duty_cycle = 0
+        last_valve_duty_cycle = 100
 
-        def _diff_pressure_temp():
+        def _diff_pressure():
             if self.system_running:
                 nonlocal last_pump_duty_cycle
-                nonlocal last_valve_duty_cycle
                 current_diff_pressure = self._get_current_diff_pressure()
-                current_temperature = self._get_current_temperature()
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
-                valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
+
+                last_pump_duty_cycle = pump_duty_cycle
+
+            dp_task = set_timeout(_diff_pressure, pressure_pid.dt)
+            self._task_dict['pump'] = dp_task
+
+            return dp_task
+        def _temp():
+            if self.system_running:
+                nonlocal last_valve_duty_cycle
+                current_temperature = self._get_current_temperature()
+                valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
                 }, '1')
-                last_pump_duty_cycle = pump_duty_cycle
                 last_valve_duty_cycle = valve_duty_cycle
-            self._task = set_timeout(_diff_pressure_temp, pressure_pid.dt)
+            temp_task = set_timeout(_temp, temp_pid.dt)
+            self._task_dict['valve'] = temp_task
 
-            return self._task
-        return _diff_pressure_temp()
+            return temp_task
+
+        _diff_pressure()
+        _temp()
     
     def _get_current_flow(self):
         flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
