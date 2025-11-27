@@ -202,7 +202,11 @@ plugins:
           P5':
             attrs:
               value:
-                address: 3401 
+                address: 3401
+          P5'':
+            attrs:
+              value:
+                address: 3405
         group_list:
           - devices:
               - P1
@@ -220,10 +224,10 @@ plugins:
               - P4
               - P4'
             name: P4
-          - devices:
-              - P5
-              - P5'
-            name: P5  
+          # - devices:
+          #     - P5
+          #     - P5'
+          #   name: P5  
   - temperature:
       properties:
         name: Temperatures
