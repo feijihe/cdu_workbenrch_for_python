@@ -1,16 +1,20 @@
 from app.models.Emiter import emiter
 from app.utils import set_timeout
 from typing import Dict
+import yaml
 
 class Light():
     def __init__(self, address, state=0) -> None:
         self._address = address
         self._falsh_task = None
-        self.state = state
+        result = emiter.emit('modbus_client_read', 'read_coils', self._address, 1)
+        self.state = int(result[0][0])
 
     def _change_state(self, state, flag=False):
         if self.state == int(state):
             return
+        if not flag:
+            self.state = int(state)
         if not flag:
             if self._falsh_task != None:
                 self._falsh_task.cancel()
@@ -24,21 +28,32 @@ class Light():
     def close(self, flag = False):
         self._change_state(False, flag)
 
-    def flash(self, duration=0.5):
+    def flash(self, duration=0.33):
         if self.state == -1:
             return
         self.state = -1
         def _falsh():
+            if self.state != -1:
+                return
             self.open(True)
             def _close():
                 self.close(True)
                 self._falsh_task = set_timeout(_falsh, duration)
-            self._falsh_task = set_timeout(_close, _close)
+            self._falsh_task = set_timeout(_close, duration)
         _falsh()
 
 class LightManager():
-    def __init__(self, lights: Dict[str, Light]) -> None:
+    def __init__(self, lights: Dict[str, Light] = {}) -> None:
         self.lights: Dict[str, Light] = lights
+
+    def init_lights(self):
+        with open('app/configuration/light.yaml', 'r', encoding='utf-8') as file:
+            lights_config = yaml.safe_load(file)
+        
+        for light_config in lights_config:
+            name = light_config.name
+            light = Light(light_config.address)
+            self.lights[name] = light
 
     def change_state(self, state, name):
         def _change_state(light: Light, state):
@@ -50,7 +65,7 @@ class LightManager():
                 light.flash()
         
         if name is None:
-            for light in self.lights.values():
+            for name, light in self.lights.items():
                 _change_state(light, state)
         else:
             light = self.lights.get(name)
@@ -65,13 +80,3 @@ class LightManager():
     
     def flash(self, name=None):
         self.change_state(-1, name)
-
-r_light = Light(776)
-g_light = Light(777)
-y_light = Light(778)
-
-light_manager = LightManager({'r': r_light, 'g': g_light, 'y': y_light})
-
-emiter.on('change_light_state')
-def change_light_state(name, state):
-    light_manager.change_state(name, state)

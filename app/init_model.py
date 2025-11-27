@@ -453,3 +453,16 @@ def init_run_config():
         return is_changed
 
     return run_config
+
+
+def init_light_manager():
+    from .models.LightManager import LightManager, Light
+
+    light_manager = LightManager()
+
+    emiter.on('change_light_state')
+    def change_light_state(name, state):
+        light_manager.change_state(name, state)
+    
+    return light_manager
+
