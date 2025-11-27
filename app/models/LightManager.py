@@ -51,8 +51,8 @@ class LightManager():
             lights_config = yaml.safe_load(file)
         
         for light_config in lights_config:
-            name = light_config.name
-            light = Light(light_config.address)
+            name = light_config['name']
+            light = Light(light_config['address'])
             self.lights[name] = light
 
     def change_state(self, state, name):
@@ -80,3 +80,11 @@ class LightManager():
     
     def flash(self, name=None):
         self.change_state(-1, name)
+    
+    def only_open(self, name):
+        for _name, light in self.lights.items():
+            light.open() if name == _name else light.close()
+
+    def only_close(self, name):
+        for _name, light in self.lights.items():
+            light.close() if name == _name else light.open()

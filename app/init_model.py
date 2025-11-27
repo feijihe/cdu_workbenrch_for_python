@@ -459,8 +459,8 @@ def init_light_manager():
 
     light_manager = LightManager()
 
-    emiter.on('change_light_state')
+    @emiter.on('change_light_state')
     def change_light_state(name, state):
-        light_manager.change_state(name, state)
+        light_manager.change_state(state, name)
     
     return light_manager
