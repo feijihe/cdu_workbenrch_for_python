@@ -9,6 +9,7 @@ from .controllers import create_routes
 from .utils import async_scheduler, run_async_scheduler
 from .models import ControlMode
 from .models.Emiter import emiter
+from .models.LightManager import light_manager
 from .init_model import (
     init_pid_and_settings, 
     init_plugin_manager, 
@@ -61,6 +62,8 @@ def change_system_run_state(run_state: bool) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
+            light_manager.close()
+            light_manager.open('r')
         else:
             plugin_manager.system_stop()
             
