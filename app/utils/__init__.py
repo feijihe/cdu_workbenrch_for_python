@@ -108,7 +108,7 @@ def get_pid_object(config, name: str, target_value):
         # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
         "Dt": config['Dt']['value'],
         "min_value": config.get('min', 0),
-        "taget_value": target_value,
+        "target_value": target_value,
     }
 
     if pid is not None:
