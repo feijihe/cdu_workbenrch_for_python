@@ -69,7 +69,6 @@ def __getattr__(name):
 
 
 class Plugin():
-    modbus_client = None
     config: Dict[str, Any] = {}
     merged_config: Dict[str, Any] = {}
     is_sensor: bool = False
@@ -227,7 +226,6 @@ class Plugin():
                     if is_consecutive:
                         address = cfg["address"][0]
                         count = len(cfg["address"])
-                        # data = modbus_client.read(cfg['read_method'], address, count, cfg['slave'])
                         data = emiter.emit('modbus_client_read', cfg['read_method'], address, count, cfg['slave'])
 
                         # 处理返回None的情况
