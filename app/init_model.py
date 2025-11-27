@@ -454,7 +454,6 @@ def init_run_config():
 
     return run_config
 
-
 def init_light_manager():
     from .models.LightManager import LightManager, Light
 
@@ -465,4 +464,3 @@ def init_light_manager():
         light_manager.change_state(name, state)
     
     return light_manager
-
