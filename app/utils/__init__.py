@@ -107,6 +107,7 @@ def get_pid_object(config, name: str, target_value):
         "Kd": config["Kd"],
         # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
         "Dt": config['Dt']['value'],
+        "min_value": config.get('min', 0),
         "taget_value": target_value,
     }
 

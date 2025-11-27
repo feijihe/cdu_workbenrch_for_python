@@ -139,7 +139,7 @@ class ControlMode:
 
             return flow_task
 
-        _flow()
+        set_timeout(_flow, flow_pid.dt)
 
     def diff_pressure_valve(self):
         pressure_pid = self.pid_controllers.get('pressure_pid')
@@ -159,7 +159,7 @@ class ControlMode:
 
             return dp_task
 
-        _diff_pressure()
+        set_timeout(_diff_pressure, pressure_pid.dt)
     
     def flow_temp(self):
         flow_pid = self.pid_controllers.get('flow_pid')
@@ -197,8 +197,8 @@ class ControlMode:
 
             return temp_task
 
-        _flow()
-        _temp()
+        set_timeout(_flow, flow_pid.dt)
+        set_timeout(_temp, temp_pid.dt)
 
     def diff_pressure_temp(self):
         pressure_pid = self.pid_controllers.get('pressure_pid')
@@ -235,8 +235,8 @@ class ControlMode:
 
             return temp_task
 
-        _diff_pressure()
-        _temp()
+        set_timeout(_diff_pressure, pressure_pid.dt)
+        set_timeout(_temp, temp_pid.dt)
     
     def _get_current_flow(self):
         flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")

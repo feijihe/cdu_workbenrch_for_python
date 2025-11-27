@@ -91,11 +91,12 @@
     "Temp": {
       "Dt": {
         "unit": "S",
-        "value": 2
+        "value": 10
       },
       "Kd": 0,
       "Ki": 0.0,
-      "Kp": 0.1
+      "Kp": 1.5,
+      "min": 20
     },
     "Flow": {
       "Dt": {
