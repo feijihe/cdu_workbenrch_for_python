@@ -123,7 +123,7 @@ class PluginManager:
         return plugin.can_write
 
     # 获取所有组件数据
-    def get_all_component_data(self):
+    def get_all_component_state(self):
         data = {}
         for plugin in self.plugin_dict.values():
             sensor_state = plugin.get_sensor_state()
