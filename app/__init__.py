@@ -9,7 +9,6 @@ from .controllers import create_routes
 from .utils import async_scheduler, run_async_scheduler
 from .models import ControlMode
 from .models.Emiter import emiter
-from .models.LightManager import light_manager
 from .init_model import (
     init_pid_and_settings, 
     init_plugin_manager, 
@@ -64,12 +63,10 @@ def change_system_run_state(run_state: bool) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
-            light_manager.close()
-            light_manager.open('g')
+            light_manager.only_open('g')
         else:
             plugin_manager.system_stop()
-            light_manager.close()
-            light_manager.open('r')
+            light_manager.only_open('r')
             
         # 检查是否需要更新状态
         if system_info['run'] == run_state:
@@ -137,6 +134,9 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             # 如果系统运行, 则启动插件
             if system_info['run']:
                 plugin_manager.system_run()
+                light_manager.only_open('g')
+            else:
+                light_manager.only_open('r')
             
             # 定义插件数据更新函数
             def run_update_plugin_data():

@@ -161,10 +161,6 @@ class ControlMode:
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
-                if abs(current_flow - flow_pid.target_value) > 10:
-                    emiter.emit('change_light_state', 'g', -1)
-                else:
-                    emiter.emit('change_light_state', 'g', 1)
             self._cancel_task()
             flow_task = set_timeout(_flow, flow_pid.dt)
             self._task_dict['pump'] = flow_task
@@ -186,10 +182,6 @@ class ControlMode:
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
-                if abs(current_diff_pressure - pressure_pid.target_value) > 1:
-                    emiter.emit('change_light_state', 'g', -1)
-                else:
-                    emiter.emit('change_light_state', 'g', 1)
             self._cancel_task()
             dp_task = set_timeout(_diff_pressure, pressure_pid.dt)
             self._task_dict['pump'] = dp_task
@@ -204,20 +196,6 @@ class ControlMode:
         last_pump_duty_cycle = 0
         last_valve_duty_cycle = 100
 
-        def light_control(current_flow, current_temp, current_diff_pressure):
-            if abs(current_flow - flow_pid.target_value) > 10:
-                emiter.emit('change_light_state', 'g', -1)
-            else:
-                emiter.emit('change_light_state', 'g', 1)
-            if abs(current_temp - temp_pid.target_value) > 1:
-                emiter.emit('change_light_state', 'r', -1)
-            else:
-                emiter.emit('change_light_state', 'r', 1)
-            if abs(current_diff_pressure - pressure_pid.target_value) > 1:
-                emiter.emit('change_light_state', 'y', -1)
-            else:
-                emiter.emit('change_light_state', 'y', 1)
-
         def _flow():
             if self.system_running:
                 nonlocal last_pump_duty_cycle
@@ -227,10 +205,6 @@ class ControlMode:
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
-                if abs(current_flow - flow_pid.target_value) > 10:
-                    emiter.emit('change_light_state', 'g', -1)
-                else:
-                    emiter.emit('change_light_state', 'g', 1)
             self._cancel_task()
             flow_task = set_timeout(_flow, flow_pid.dt)
             self._task_dict['pump'] = flow_task
@@ -357,7 +331,6 @@ class ControlMode:
                 light_state = light_control(type, current_value, target_value)
                 if light_state == -1:
                     state = -1
-            
             emiter.emit('change_light_state', 'g', state)
 
             self._check_light_state_task = set_timeout(_check_light_state, 2)
