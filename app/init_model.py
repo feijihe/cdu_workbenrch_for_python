@@ -263,7 +263,6 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
     
     @emiter.on('mb_server_set_values')
     def on_set_values(data_type, address, values):
-        # print(f"写入事件: {data_type}, 地址: {address}, 值: {values}")
         if isinstance(values, int):
             values = [values]
         mb_server_app.set_values(data_type, address, values)
