@@ -16,7 +16,8 @@ from .init_model import (
     init_snmp_server, 
     init_modbus_server, 
     init_modbus_clients, 
-    init_run_config
+    init_run_config, 
+    init_light_manager
 )
 
 # alarm_log = AlarmLog()
@@ -26,6 +27,7 @@ modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
 setting_object, control_mode_config, temp_pid, flow_pid, pressure_pid = init_pid_and_settings()
 run_config = init_run_config()
+light_manager = init_light_manager()
 
 _is_update_data = False  # 是否更新插件数据
 
@@ -61,8 +63,10 @@ def change_system_run_state(run_state: bool) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
+            light_manager.only_open('g')
         else:
             plugin_manager.system_stop()
+            light_manager.only_open('r')
             
         # 检查是否需要更新状态
         if system_info['run'] == run_state:
@@ -125,10 +129,14 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
 
             # 初始化插件
             plugin_manager.init_plugins(run_config)
+            light_manager.init_lights()
             
             # 如果系统运行, 则启动插件
             if system_info['run']:
                 plugin_manager.system_run()
+                light_manager.only_open('g')
+            else:
+                light_manager.only_open('r')
             
             # 定义插件数据更新函数
             def run_update_plugin_data():

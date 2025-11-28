@@ -69,7 +69,6 @@ def __getattr__(name):
 
 
 class Plugin():
-    modbus_client = None
     config: Dict[str, Any] = {}
     merged_config: Dict[str, Any] = {}
     is_sensor: bool = False
@@ -195,12 +194,14 @@ class Plugin():
                 _update_register_address(sensor, item, index)
                 emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
                 state_address += 1
-        else:
-            for index,item in enumerate(data):
-                sensor = self.sensors[item['Id']]
-                _update_register_address(sensor, item, index)
-                emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
-                state_address += 1
+        
+        for index,item in enumerate(data):
+            sensor = self.sensors[item['Id']]
+            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
+                continue
+            _update_register_address(sensor, item, index)
+            emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
+            state_address += 1
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
@@ -227,7 +228,6 @@ class Plugin():
                     if is_consecutive:
                         address = cfg["address"][0]
                         count = len(cfg["address"])
-                        # data = modbus_client.read(cfg['read_method'], address, count, cfg['slave'])
                         data = emiter.emit('modbus_client_read', cfg['read_method'], address, count, cfg['slave'])
 
                         # 处理返回None的情况

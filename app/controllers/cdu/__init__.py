@@ -13,7 +13,7 @@ def create_components_routes(app: Quart, path: str):
             
             return jsonify(get_response_data(data)), 200
         if name =='Components':
-            data = plugin_manager.get_all_component_data()
+            data = plugin_manager.get_all_component_state()
             return jsonify(get_response_data(data)), 200
 
         plugin = plugin_manager.get_plugin_by_name(name)

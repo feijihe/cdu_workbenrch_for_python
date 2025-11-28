@@ -29,13 +29,23 @@ def evaluate_expression(expression):
                 left -= right
         return left
     
+    def parse_power(tokens):
+        """解析幂运算"""
+        left = parse_factor(tokens)
+        
+        while tokens and tokens[0] == '**':
+            tokens.pop(0)  # 移除**运算符
+            right = parse_factor(tokens)
+            left = left ** right
+        return left
+    
     def parse_mul_div(tokens):
         """解析乘除法"""
-        left = parse_factor(tokens)
+        left = parse_power(tokens)
         
         while tokens and tokens[0] in ('*', '/'):
             op = tokens.pop(0)
-            right = parse_factor(tokens)
+            right = parse_power(tokens)
             if op == '*':
                 left *= right
             else:
@@ -82,7 +92,11 @@ def evaluate_expression(expression):
                     i = j
                     continue
             
-            if expr[i] in '()+-*/':
+            # 检查是否为**运算符
+            if i < len(expr) - 1 and expr[i] == '*' and expr[i+1] == '*':
+                tokens.append('**')
+                i += 2
+            elif expr[i] in '()+-*/':
                 tokens.append(expr[i])
                 i += 1
             elif expr[i].isdigit() or expr[i] == '.':
@@ -122,6 +136,9 @@ def test_evaluate_expression():
         ('1 + 2 * 3 - 4 / 2', 5.0),
         ('3.5 * 2', 7.0),
         ('(-3 + 5) / 2', 1.0),
+        ('10 ** 2', 100.0),
+        ('9 ** 0.5', 3.0),
+        ('3 * ((4 ** 0.5) * 2)', 12.0)
     ]
     
     for expr, expected in test_cases:
