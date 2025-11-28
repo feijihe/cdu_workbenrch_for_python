@@ -214,7 +214,7 @@ class PluginManager:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
-        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
+        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.\']*' # 匹配变量名 包含下划线和点号
 
         for id, cfg in computed_devices.items():
             expression: str = cfg.get('value', {}).get('expression', '')

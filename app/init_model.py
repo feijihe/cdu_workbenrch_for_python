@@ -303,7 +303,9 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
 
     mbs_cfg = run_config.config['MB_server_config']
     for cfg in mbs_cfg.values():
-        mb_server_app.set_values(cfg['data_type'], cfg['address'], [cfg['value']])
+        decimal_places = cfg.get('decimal_places', 0)
+        write_value = cfg['value'] * (10 ** decimal_places)
+        mb_server_app.set_values(cfg['data_type'], cfg['address'], [write_value])
 
     return mb_server_app
 
@@ -445,6 +447,9 @@ def init_run_config():
             if key not in cfg:
                 print(f"警告: 配置项 {key} 不存在于当前配置中")
                 continue
+            decimal_places = cfg[key].get('decimal_places', 0)
+            if decimal_places > 0:
+                value = int(value / (10 ** decimal_places))
             if value != cfg[key]['value'] and value != None:
                 is_changed = True
                 cfg[key]['value'] = value
