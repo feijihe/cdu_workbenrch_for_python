@@ -8,6 +8,11 @@ MB_server_config:
     data_type: coils
     delay: 60
     value: false
+  Cd_threshold:
+    address: 2400
+    data_type: holding_registers
+    decimal_places: 1
+    value: 10
   HotBackupMode:
     address: 10
     data_type: coils
