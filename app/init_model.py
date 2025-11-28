@@ -201,6 +201,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
             SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0])),
             RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
             CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False),
+            Cv_THRESHOLD_ADDRESS: lambda: emiter.emit('change_run_config_mbs', {'Cv_threshold': values[0]}),
         }
         
         # 先检查普通地址处理器

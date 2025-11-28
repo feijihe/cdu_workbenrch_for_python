@@ -94,6 +94,10 @@ class PluginManager:
             value = computed_sensor['value']
             value = to_u16(int(value))
             emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
+            if computed_sensor['name'] == 'Cv':
+                from app import run_config
+                if value > run_config.config['MB_server_config']['Cd_threshold']['value']:
+                    emiter.emit('change_light_state', 'g', -1)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
