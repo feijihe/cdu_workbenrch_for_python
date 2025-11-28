@@ -397,3 +397,10 @@ computed_devices:
     name: F2
     value:
       expression: Flows.F2.value
+  Cv:
+    unit: m³/h
+    type: other
+    decimal_places: 1
+    name: Cv
+    value:
+      expression: Flows.F2.value * 0.2642 * ((Pressures.P4.value - Pressures.P5''.value) ** 0.5)
