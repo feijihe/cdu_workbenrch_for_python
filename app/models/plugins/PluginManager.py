@@ -96,8 +96,10 @@ class PluginManager:
             emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
             if computed_sensor['name'] == 'Cv':
                 from app import run_config
-                if value > run_config.config['MB_server_config']['Cd_threshold']['value']:
-                    emiter.emit('change_light_state', 'g', -1)
+                if value > run_config.config['MB_server_config']['Cv_threshold']['value']:
+                    emiter.emit('change_light_state', 'y', 1)
+                else:
+                    emiter.emit('change_light_state', 'y', 0)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
@@ -241,6 +243,8 @@ class PluginManager:
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
                 value = evaluate_expression(_expression)
+                if isinstance(value, complex):
+                    value = 0
                 if calculate_decimal_places:
                     value = value * (10 ** decimal_places)
                 result.append({

@@ -51,6 +51,7 @@ class ControlMode:
                  app,
                  plugin_manager: Optional[PluginManager] = None,
                  pid_controllers: Optional[Dict[str, PID]] = None,
+                 control_mode_config: FileStore = None,
                  run_config: FileStore = None,
                  option: Option = {"mode": 0, "interval": 5}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
@@ -72,6 +73,7 @@ class ControlMode:
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
+        self.control_mode_config = control_mode_config
         self._interval = option["interval"]
         self._task_dict = {"valve": None, "pump": None}
         self._check_light_state_task = None
@@ -151,6 +153,10 @@ class ControlMode:
     def flow_valve(self):
         flow_pid = self.pid_controllers.get('flow_pid')
         last_pump_duty_cycle = 0
+        valve_duty = self.control_mode_config.config['valve']['value']
+        emiter.emit('plugin_control', 'Valves', {
+            "DutyCycle": int(valve_duty)
+        })
 
         def _flow():
             if self.system_running:
@@ -172,6 +178,10 @@ class ControlMode:
     def diff_pressure_valve(self):
         pressure_pid = self.pid_controllers.get('pressure_pid')
         last_pump_duty_cycle = 0
+        valve_duty = self.control_mode_config.config['valve']['value']
+        emiter.emit('plugin_control', 'Valves', {
+            "DutyCycle": int(valve_duty)
+        })
 
         def _diff_pressure():
             if self.system_running:
@@ -302,10 +312,8 @@ class ControlMode:
             threshold = light_config.get(type).get('threshold')
             if abs(current_value - target_value) > threshold:
                 return -1
-                # emiter.emit('change_light_state', 'g', -1)
             else:
                 return 1
-                # emiter.emit('change_light_state', 'g', 1)
 
         def _check_light_state():
             if self.current_mode == 0:

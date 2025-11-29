@@ -172,7 +172,8 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             control_mode = ControlMode(
                 app, 
                 plugin_manager=plugin_manager, 
-                pid_controllers=pid_controllers, 
+                pid_controllers=pid_controllers,
+                control_mode_config=control_mode_config,
                 run_config=run_config,
                 option={
                     "mode": run_config.config.get('MB_server_config')['control_mode']['value'], 
