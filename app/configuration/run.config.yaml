@@ -8,11 +8,11 @@ MB_server_config:
     data_type: coils
     delay: 60
     value: false
-  Cd_threshold:
+  Cv_threshold:
     address: 2400
     data_type: holding_registers
     decimal_places: 1
-    value: 10
+    value: 15
   HotBackupMode:
     address: 10
     data_type: coils
@@ -28,8 +28,4 @@ MB_server_config:
   system_run:
     address: 1
     data_type: holding_registers
-    value: true
-  Cd_threshold:
-    address: 2400
-    data_type: holding_registers
-    value: 10
+    value: false
