@@ -21,6 +21,9 @@ class PumpSensor(Sensor):
         }, self.name)
     
     def calcul_state(self) -> int:
+        if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
+            return sensor_state['no_work']
+            
         from app import setting_object
         
         config = setting_object.config['AlarmConfig']

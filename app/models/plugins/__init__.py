@@ -111,9 +111,17 @@ class Plugin():
         return self.sensors[id].get_redfish_data()
 
     def get_cdu_data(self) -> Dict:
-        if len(self.group_manager_list) > 0:
-            return [group.sensor.get_cdu_data() for group in self.group_manager_list]
-        return [sensor.get_cdu_data() for sensor in self.sensors.values()]
+        result = []
+        for group in self.group_manager_list:
+            result.append(group.sensor.get_cdu_data())
+        for sensor in self.sensors.values():
+            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
+                continue
+            result.append(sensor.get_cdu_data())
+        return result
+        # if len(self.group_manager_list) > 0:
+        #     return [group.sensor.get_cdu_data() for group in self.group_manager_list]
+        # return [sensor.get_cdu_data() for sensor in self.sensors.values()]
     
     def get_cdu_data_by_id(self, id: str) -> Dict:
         if len(self.group_manager_list) > 0:
@@ -165,7 +173,6 @@ class Plugin():
 
     def update_data(self, data: List[Any], address_map_data):
         i = 0
-        state_address = 1500
         def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
             for key in sensor.keys:
@@ -185,6 +192,10 @@ class Plugin():
                         if write_value is not None:
                             emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
+            state_address = self.index + i
+            state = sensor.state
+            emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
+            i += 1
         
         if len(self.group_manager_list) > 0:
             for group_manager in self.group_manager_list:
@@ -192,16 +203,12 @@ class Plugin():
                 index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
                 item = data[index]
                 _update_register_address(sensor, item, index)
-                emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
-                state_address += 1
         
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
                 continue
             _update_register_address(sensor, item, index)
-            emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
-            state_address += 1
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
