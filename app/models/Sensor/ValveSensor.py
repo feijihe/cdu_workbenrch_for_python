@@ -20,6 +20,8 @@ class ValveSensor(Sensor):
         }, [0])
     
     def calcul_state(self, value=None) -> int:
+        if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
+            return sensor_state['no_work']
         return sensor_state['work']
     
     def get_cdu_data(self):
