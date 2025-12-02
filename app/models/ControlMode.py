@@ -40,10 +40,6 @@ light_config = {
 
 class Option(TypedDict):
     mode: Literal[0, 1, 2, 3, 4]  # 控制模式
-    interval: float # 轮询间隔时间（秒, 支持小数）
-    target_t1: float # 目标T1值（℃）
-    target_flow: float # 目标流量值（L/min）
-    target_differential_pressure: float # 目标压差值（MPa）
 
 class ControlMode:
     from app.models import FileStore
@@ -53,11 +49,9 @@ class ControlMode:
                  pid_controllers: Optional[Dict[str, PID]] = None,
                  control_mode_config: FileStore = None,
                  run_config: FileStore = None,
-                 option: Option = {"mode": 0, "interval": 5}):
+                 option: Option = {"mode": 0}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
             raise ValueError(f"Invalid mode {option['mode']}, must be 0-4")
-        if option["interval"] <= 0:
-            raise ValueError(f"Invalid interval {option['interval']}, must be greater than 0")
         self._auto_switch_auto_mode = run_config.config['MB_server_config']['AutoSwitchToAutoMode']
         
         @run_config.change()
