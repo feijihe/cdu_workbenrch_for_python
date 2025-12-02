@@ -313,27 +313,28 @@ class ControlMode:
             if self.current_mode == 0:
                 emiter.emit('change_light_state', None, 0)
                 return
-            current_flow = self._get_current_flow()
-            current_diff_pressure = self._get_current_diff_pressure()
-            current_temp = self._get_current_temperature()
-            
-            state = 1
-            for type in mode_types[self.current_mode]:
-                if type == 'flow':
-                    current_value = current_flow
-                    target_value = flow_pid.target_value
-                elif type == 'diff_pressure':
-                    current_value = current_diff_pressure
-                    target_value = pressure_pid.target_value
-                elif type == 'temp':
-                    current_value = current_temp
-                    target_value = temp_pid.target_value
-                else:
-                    raise ValueError(f"Unknown sensor type: {type}")
-                light_state = light_control(type, current_value, target_value)
-                if light_state == -1:
-                    state = -1
-            emiter.emit('change_light_state', 'g', state)
+            if self.system_running:
+                current_flow = self._get_current_flow()
+                current_diff_pressure = self._get_current_diff_pressure()
+                current_temp = self._get_current_temperature()
+                
+                state = 1
+                for type in mode_types[self.current_mode]:
+                    if type == 'flow':
+                        current_value = current_flow
+                        target_value = flow_pid.target_value
+                    elif type == 'diff_pressure':
+                        current_value = current_diff_pressure
+                        target_value = pressure_pid.target_value
+                    elif type == 'temp':
+                        current_value = current_temp
+                        target_value = temp_pid.target_value
+                    else:
+                        raise ValueError(f"Unknown sensor type: {type}")
+                    light_state = light_control(type, current_value, target_value)
+                    if light_state == -1:
+                        state = -1
+                emiter.emit('change_light_state', 'g', state)
 
             self._check_light_state_task = set_timeout(_check_light_state, 2)
         

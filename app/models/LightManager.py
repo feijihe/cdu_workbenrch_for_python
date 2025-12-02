@@ -37,6 +37,8 @@ class Light():
                 return
             self.open(True)
             def _close():
+                if self.state != -1:
+                    return
                 self.close(True)
                 self._falsh_task = set_timeout(_falsh, duration)
             self._falsh_task = set_timeout(_close, duration)
