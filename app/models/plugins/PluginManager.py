@@ -94,6 +94,12 @@ class PluginManager:
             value = computed_sensor['value']
             value = to_u16(int(value))
             emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
+            if computed_sensor['name'] == 'Cv':
+                from app import run_config
+                if value > run_config.config['MB_server_config']['Cv_threshold']['value']:
+                    emiter.emit('change_light_state', 'y', 1)
+                else:
+                    emiter.emit('change_light_state', 'y', 0)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
@@ -210,7 +216,7 @@ class PluginManager:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
-        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
+        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.\']*' # 匹配变量名 包含下划线和点号
 
         for id, cfg in computed_devices.items():
             expression: str = cfg.get('value', {}).get('expression', '')
@@ -237,6 +243,8 @@ class PluginManager:
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
                 value = evaluate_expression(_expression)
+                if isinstance(value, complex):
+                    value = 0
                 if calculate_decimal_places:
                     value = value * (10 ** decimal_places)
                 result.append({

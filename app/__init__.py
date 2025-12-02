@@ -6,7 +6,7 @@ from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import async_scheduler, run_async_scheduler
+from .utils import schedule_cron_job
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -146,15 +146,15 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
                         plugin_manager.update_plugin_data()
                     except Exception as e:
                         print(f'插件数据更新失败: {str(e)}')
-
+            schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
             # 启动插件数据更新线程
-            update_thread = threading.Thread(
-                target=run_async_scheduler, 
-                daemon=True, 
-                name='Plugin-Update', 
-                args=(async_scheduler, run_update_plugin_data, 0.5)
-            )
-            update_thread.start()
+            # update_thread = threading.Thread(
+            #     target=run_async_scheduler, 
+            #     daemon=True, 
+            #     name='Plugin-Update', 
+            #     args=(async_scheduler, run_update_plugin_data, 0.5)
+            # )
+            # update_thread.start()
             
             # 初始化SNMP服务器
             init_snmp_server(config)
@@ -172,7 +172,8 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             control_mode = ControlMode(
                 app, 
                 plugin_manager=plugin_manager, 
-                pid_controllers=pid_controllers, 
+                pid_controllers=pid_controllers,
+                control_mode_config=control_mode_config,
                 run_config=run_config,
                 option={
                     "mode": run_config.config.get('MB_server_config')['control_mode']['value'], 
