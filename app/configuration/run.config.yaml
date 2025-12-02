@@ -28,4 +28,8 @@ MB_server_config:
   system_run:
     address: 1
     data_type: holding_registers
-    value: false
+    value: true
+  Cd_threshold:
+    address: 2400
+    data_type: holding_registers
+    value: 10
