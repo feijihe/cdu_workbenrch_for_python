@@ -128,27 +128,54 @@ class ModbusClientsManager:
 
     # modbus客户端添加完后调用， 开始检查链接状态
     def init_finish(self):
-        from app.utils import run_async_scheduler, async_scheduler
+        # from app.utils import run_async_scheduler, async_scheduler
+        from app.utils import schedule_cron_job
         self.connect()
-        threading.Thread(target=run_async_scheduler, daemon=True, name='check-connect', args=(async_scheduler, self.check_connected, 2)).start()
+        schedule_cron_job(self.check_connected, '*/2 * * * * *')
+        # threading.Thread(target=run_async_scheduler, daemon=True, name='check-connect', args=(async_scheduler, self.check_connected, 2)).start()
 
     # 检查链接状态， 如果链接失败， 则尝试重新连接
     def check_connected(self):
         """
         轻量级连接检查，优化执行时间
         1. 首先检查是否已关闭
-        2. 只检查当前已连接的客户端是否保持连接
-        3. 如果当前无连接，只尝试连接默认客户端
-        4. 避免频繁打印日志和复杂逻辑
+        2. 检查默认客户端是否可用，如果可用则优先使用默认客户端
+        3. 如果默认客户端不可用，检查现有连接是否有效
+        4. 如果没有有效连接，尝试连接默认客户端和其他客户端
+        5. 避免频繁打印日志和复杂逻辑
         """
         # 如果已关闭，不再检查连接
         if self._closed:
             return
         
-        # 快速检查：如果已经有连接，只需验证现有连接是否仍然有效
+        # 优先检查默认客户端是否可用（如果尚未连接）
+        if self._default_client and not self._default_client.connected:
+            try:
+                # 尝试连接默认客户端
+                if self._default_client._connect():
+                    # 默认客户端连接成功，切换到默认客户端
+                    self._current_client_name = self._default_client.name
+                    self.last_connected_client = self._default_client
+                    # 更新连接状态
+                    if not self.last_connected:
+                        self._change_last_connected(True)
+                    return  # 连接成功后直接返回
+            except Exception as e:
+                # 捕获异常但不打印详细信息，避免日志过多
+                pass
+        
+        # 快速检查：如果当前连接不是默认客户端，且默认客户端已连接，则切换到默认客户端
+        if (self.last_connected_client and 
+            self._default_client and 
+            self.last_connected_client != self._default_client and 
+            self._default_client.connected):
+            # 默认客户端已连接，切换到默认客户端
+            self._current_client_name = self._default_client.name
+            self.last_connected_client = self._default_client
+            return
+        
+        # 检查现有连接是否仍然有效
         if self.last_connected and self.last_connected_client:
-            # 只需检查现有连接是否仍然有效
-            # 避免不必要的重新连接尝试，减少执行时间
             if self.last_connected_client.connected:
                 # 连接仍然有效，无需任何操作
                 return
@@ -158,22 +185,6 @@ class ModbusClientsManager:
         else:
             # 没有现有连接，开始检查
             connected = False
-        
-        # 优先尝试默认客户端连接（如果尚未连接）
-        if not connected and self._default_client and not self._default_client.connected:
-            try:
-                # 尝试连接默认客户端
-                if self._default_client._connect():
-                    connected = True
-                    self._current_client_name = self._default_client.name
-                    self.last_connected_client = self._default_client
-                    # 仅在连接状态变化时打印日志
-                    if connected != self.last_connected:
-                        self._change_last_connected(connected)
-                    return  # 连接成功后直接返回
-            except Exception as e:
-                # 捕获异常但不打印详细信息，避免日志过多
-                pass
         
         # 如果默认客户端连接失败，尝试其他客户端（但限制重试频率）
         if not connected:
