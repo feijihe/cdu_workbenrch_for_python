@@ -281,3 +281,69 @@ def to_u16(value: int) -> int:
     将整数转换为无符号16位整数
     """
     return (value + 0x10000) & 0xFFFF
+
+def get_dict_value_by_path(dict_data: dict, path: str) -> Any:
+    """
+    根据路径获取字典中的值
+    """
+    keys = path.split('.')
+    value = dict_data
+    for key in keys:
+        if key.isdigit():
+            key = int(key)
+        # 检查key是否在value中，区分字典和列表
+        is_in = False
+        if isinstance(value, dict):
+            is_in = key in value
+        elif isinstance(value, list):
+            # 对于列表，检查key是否是有效的整数索引
+            is_in = isinstance(key, int) and 0 <= key < len(value)
+        if is_in:
+            value = value[key]
+        else:
+            return None
+    return value
+
+def set_dict_value_by_path(dict_data: dict, path: str, value: Any):
+    """
+    根据路径设置字典中的值，如果路径不存在则报错
+    """
+    keys = path.split('.')
+    current = dict_data
+    
+    # 遍历路径中的每个键（除了最后一个）
+    for i, key in enumerate(keys[:-1]):
+        if key.isdigit():
+            key = int(key)
+        
+        # 检查当前对象类型
+        if isinstance(current, dict):
+            if key not in current:
+                raise KeyError(f"路径不存在: {'.'.join(keys[:i+1])}")
+            current = current[key]
+        elif isinstance(current, list):
+            if not isinstance(key, int):
+                raise TypeError(f"列表索引必须是整数，路径: {'.'.join(keys[:i+1])}")
+            if key < 0 or key >= len(current):
+                raise IndexError(f"列表索引超出范围: {'.'.join(keys[:i+1])}, 有效范围: 0-{len(current)-1}")
+            current = current[key]
+        else:
+            raise TypeError(f"路径中间节点必须是字典或列表，路径: {'.'.join(keys[:i+1])}, 当前类型: {type(current).__name__}")
+    
+    # 处理最后一个键
+    last_key = keys[-1]
+    if last_key.isdigit():
+        last_key = int(last_key)
+    
+    if isinstance(current, dict):
+        if last_key not in current:
+            raise KeyError(f"路径不存在: {'.'.join(keys)}")
+        current[last_key] = value
+    elif isinstance(current, list):
+        if not isinstance(last_key, int):
+            raise TypeError(f"列表索引必须是整数，路径: {'.'.join(keys)}")
+        if last_key < 0 or last_key >= len(current):
+            raise IndexError(f"列表索引超出范围: {'.'.join(keys)}, 有效范围: 0-{len(current)-1}")
+        current[last_key] = value
+    else:
+        raise TypeError(f"路径最后节点必须是字典或列表，路径: {'.'.join(keys)}, 当前类型: {type(current).__name__}")

@@ -1,0 +1,127 @@
+# Available comparators:
+#   '>'         : greater than
+#   '<'         : less than
+#   '='         : equal
+#   '>='        : greater than or equal
+#   '<='        : less than or equal
+#   '!='        : not equal
+#   'range'     : range of values
+#   'out_range' : out of range
+
+# computed_devices:
+#   Cv: 
+#     - threshold: 10
+#       comparator: '<'
+#       level: warn
+# Temperatures:
+#   T1: 
+#     - range: [8, 60]
+#       comparator: 'out_range'
+#       level: warn
+#     - range: [-10, 70]
+#       comparator: 'out_range'
+#       level: error
+# Flows:
+#   F1:
+#     - range: [0, 100]
+#       comparator: 'out_range'
+#       level: warn
+#     - range: [-10, 110]
+#       comparator: 'out_range'
+#       level: error
+
+F1:
+  value:
+    - min: 20
+      address: 2600
+    - max: 320
+      address: 2601
+F2: 
+  value:
+    - min: 10
+      address: 2602
+    - max: 320
+      address: 2603
+T1:
+  value:
+    - min: 0
+      address: 2604
+    - max: 45
+      address: 2605
+T2:
+  value:
+    - min: 0
+      address: 2606
+    - max: 60
+      address: 2607
+P1:
+  value:
+    - min: 0
+      address: 2608
+    - max: 150
+      address: 2609
+P2:
+  value:
+    - min: 0
+      address: 2610
+    - max: 150
+      address: 2611
+T3:
+  value:
+    - min: 0
+      address: 2612
+    - max: 65
+      address: 2613
+T4:
+  value:
+    - min: 0
+      address: 2614
+    - max: 45
+      address: 2615
+P3:
+  value:
+    - min: 0
+      address: 2616
+    - max: 105
+      address: 2617
+P4:
+  value:
+    - min: 0
+      address: 2618
+    - max: 105
+      address: 2619
+P5:
+  value:
+    - min: 0
+      address: 2620
+    - max: 48
+      address: 2621
+PH1:
+  value:
+    - min: 8
+      address: 2622
+    - max: 10.5
+      address: 2623
+Pump1:
+  Temperature:
+    - min: 0
+      address: 2624
+    - max: 70
+      address: 2625
+Pump2:
+  Temperature:
+    - min: 0
+      address: 2626
+    - max: 70
+      address: 2627
+P1-P2:
+  value:
+    - min: 150
+      address: 2628
+P4-P3:
+  value:
+    - min: 3.5
+      address: 2629
+      decimal_places: 1
+    - max: 60
+      address: 2630

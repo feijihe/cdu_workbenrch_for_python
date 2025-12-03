@@ -24,15 +24,7 @@ class PumpSensor(Sensor):
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
             return sensor_state['no_work']
             
-        from app import setting_object
-        
-        config = setting_object.config['AlarmConfig']
-        if not self.data.get('Speed') or not self.data.get('Current'):
-            return sensor_state['error']
-        if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
-            return sensor_state['warning']
-        else:
-            return sensor_state['work']
+        return super().calcul_state()
     
     def get_cdu_data(self) -> dict:
         res = {}

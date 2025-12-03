@@ -3,7 +3,7 @@ from typing import Dict, List, Optional, Any
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-# from app.utils import to_u16
+from app.utils import set_dict_value_by_path, get_dict_value_by_path
 from app.models.MBServerApp.address import *
 
 
@@ -158,7 +158,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, setting_object, control_mode_config):
+def init_modbus_server(config, run_config, setting_object, control_mode_config, alarm_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp, SerialPortMonitor
     mb_server_app = MBServerApp(
@@ -171,7 +171,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         },
     )
 
-    control_mode_config_address = { cfg['address']: name  for name, cfg in control_mode_config.config.items()}
+    control_mode_config_address = { cfg['address']: name for name, cfg in control_mode_config.config.items()}
+    alarm_config_address_map = { config['address']: f'{name}.{key}.{i}.{"min" if "min" in config else "max"}' for name, cfg in alarm_config.config.items() for key, val in cfg.items() for i, config in enumerate(val) }
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -213,6 +214,11 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         if address in control_mode_config_address:
             emiter.emit('change_control_mode_config', {control_mode_config_address[address]: values[0]})
             return
+        
+        if address in alarm_config_address_map:
+            path = alarm_config_address_map[address]
+            emiter.emit('change_alarm_config', path, values[0])
+            return
             
         # 处理插件控制
         index = address if address < 100 else address // 100 * 100
@@ -244,7 +250,6 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         # 执行对应的处理函数
         if address in coil_handlers:
             coil_handlers[address]()
-
 
     # 获取配置
     mb_server_config = config.get('modbus_server', {})
@@ -306,6 +311,17 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config):
         decimal_places = cfg.get('decimal_places', 0)
         write_value = cfg['value'] * (10 ** decimal_places)
         mb_server_app.set_values(cfg['data_type'], cfg['address'], [write_value])
+
+    for cfg in alarm_config.config.values():
+       for items in cfg.values():
+           for item in items:
+                address = item.get('address')
+                if address is None:
+                    continue
+                key = 'min' if 'min' in item else 'max'
+                decimal_places = item.get('decimal_places', 0)
+                write_value = item[key] * (10 ** decimal_places)
+                mb_server_app.set_values('holding_registers', address, [write_value])
 
     return mb_server_app
 
@@ -470,3 +486,21 @@ def init_light_manager():
         light_manager.change_state(state, name)
     
     return light_manager
+
+def init_alarm_config():
+    from .models import FileStore
+
+    alarm_config = FileStore("app/configuration/alarm.config.yaml")
+
+    @emiter.on('change_alarm_config')
+    def on_change_alarm_config(path, value):
+        old_value = get_dict_value_by_path(alarm_config.config, path)
+        if old_value is None:
+            return f'{path} not exit.'
+        if old_value == value:
+            return False
+        set_dict_value_by_path(alarm_config.config, path, value)
+        alarm_config.save_config()
+        return True
+
+    return alarm_config

@@ -15,12 +15,6 @@ class PressureSensor(Sensor):
     
     def open(self):
         pass
-    
-    def calcul_state(self, value=None) -> int:
-        pressure = value if value is not None else self._format_data('value')
-        if pressure < -20 or pressure > 500:
-            return sensor_state['error']
-        return sensor_state['work']
 
     def get_cdu_data(self) -> dict:
         res = {}
