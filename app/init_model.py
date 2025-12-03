@@ -307,7 +307,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
     mbs_cfg = run_config.config['MB_server_config']
     for cfg in mbs_cfg.values():
         decimal_places = cfg.get('decimal_places', 0)
-        write_value = cfg['value'] * (10 ** decimal_places)
+        value = cfg['value'] * (10 ** decimal_places)
+        write_value = to_u16(int(value))
         mb_server_app.set_values(cfg['data_type'], cfg['address'], [write_value])
 
     for cfg in alarm_config.config.values():
@@ -318,7 +319,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
                     continue
                 key = 'min' if 'min' in item else 'max'
                 decimal_places = item.get('decimal_places', 0)
-                write_value = item[key] * (10 ** decimal_places)
+                value = item[key] * (10 ** decimal_places)
+                write_value = to_u16(int(value))
                 mb_server_app.set_values('holding_registers', address, [write_value])
 
     return mb_server_app

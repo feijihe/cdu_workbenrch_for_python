@@ -17,9 +17,6 @@ class TemperatureSensor(Sensor):
     def open(self):
         pass
 
-    def update_data(self, data):
-        self.data = data
-
     def get_cdu_data(self) -> dict:
         res = {}
         for key in self.keys:

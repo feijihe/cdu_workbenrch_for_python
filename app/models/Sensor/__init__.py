@@ -9,7 +9,7 @@ class Sensor(ABC):
     name: str
     config: Dict
     default_config: Dict
-    state: str
+    state: int
     data: Dict
     redfish_version: str = 'v1_7_0'
     index: int = 0
@@ -25,6 +25,7 @@ class Sensor(ABC):
         self.formula_value = {
             key: None for key in self.keys
         }
+        self.state = sensor_state['no_work']
 
     @abstractmethod
     def close(self):
