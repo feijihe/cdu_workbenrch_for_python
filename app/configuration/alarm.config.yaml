@@ -34,90 +34,119 @@ F1:
   value:
     - min: 20
       address: 2600
+      decimal_places: 1
     - max: 320
       address: 2601
+      decimal_places: 1
 F2: 
   value:
     - min: 10
       address: 2602
+      decimal_places: 1
     - max: 320
       address: 2603
+      decimal_places: 1
 T1:
   value:
     - min: 0
       address: 2604
+      decimal_places: 1
     - max: 45
       address: 2605
+      decimal_places: 1
 T2:
   value:
     - min: 0
       address: 2606
+      decimal_places: 1
     - max: 60
       address: 2607
+      decimal_places: 1
 P1:
   value:
     - min: 0
       address: 2608
+      decimal_places: 1
     - max: 150
       address: 2609
+      decimal_places: 1
 P2:
   value:
     - min: 0
       address: 2610
+      decimal_places: 1
     - max: 150
       address: 2611
+      decimal_places: 1
 T3:
   value:
     - min: 0
       address: 2612
+      decimal_places: 1
     - max: 65
       address: 2613
+      decimal_places: 1
 T4:
   value:
     - min: 0
       address: 2614
+      decimal_places: 1
     - max: 45
       address: 2615
+      decimal_places: 1
 P3:
   value:
     - min: 0
       address: 2616
+      decimal_places: 1
     - max: 105
       address: 2617
+      decimal_places: 1
 P4:
   value:
     - min: 0
       address: 2618
+      decimal_places: 1
     - max: 105
       address: 2619
+      decimal_places: 1
 P5:
   value:
     - min: 0
       address: 2620
+      decimal_places: 1
     - max: 48
       address: 2621
+      decimal_places: 1
 PH1:
   value:
     - min: 8
       address: 2622
+      decimal_places: 1
     - max: 10.5
       address: 2623
+      decimal_places: 1
 Pump1:
   Temperature:
     - min: 0
       address: 2624
+      decimal_places: 1
     - max: 70
       address: 2625
+      decimal_places: 1
 Pump2:
   Temperature:
     - min: 0
       address: 2626
+      decimal_places: 1
     - max: 70
       address: 2627
+      decimal_places: 1
 P1-P2:
   value:
     - min: 150
       address: 2628
+      decimal_places: 1
 P4-P3:
   value:
     - min: 3.5
@@ -125,3 +154,4 @@ P4-P3:
       decimal_places: 1
     - max: 60
       address: 2630
+      decimal_places: 1
