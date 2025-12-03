@@ -144,14 +144,25 @@ Pump2:
       decimal_places: 1
 P1-P2:
   value:
-    - min: 150
-      address: 2628
+    # - min: -100
+    #   address: 2628
+    #   decimal_places: 1
+    - max: 150
+      address: 2629
       decimal_places: 1
 P4-P3:
   value:
     - min: 3.5
-      address: 2629
-      decimal_places: 1
-    - max: 60
       address: 2630
+      decimal_places: 1
+    - max: 64
+      address: 2631
+      decimal_places: 1
+Cv:
+  value:
+    # - min: 0
+    #   address: 2632
+    #   decimal_places: 1
+    - max: 15
+      address: 2633
       decimal_places: 1
