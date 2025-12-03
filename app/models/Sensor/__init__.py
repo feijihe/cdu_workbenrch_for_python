@@ -55,10 +55,24 @@ class Sensor(ABC):
         """
         return self.calcul_state()
     
-    @abstractmethod
-    def calcul_state(self, value=None) -> int:
+    # @abstractmethod
+    def calcul_state(self) -> int:
         """计算传感器状态"""
-        pass
+        from app import alarm_config
+        
+        config = alarm_config.config.get(self.name, None)
+        if config is None:
+            return sensor_state['work']
+        for key, cfg in config.items():
+            if key not in self.data:
+                return sensor_state['no_work']
+            value = self.data[key]
+            for item in cfg:
+                if 'min' in item and value < item['min']:
+                    return sensor_state['warning']
+                if 'max' in item and value > item['max']:
+                    return sensor_state['warning']
+        return sensor_state['work']
 
     def _format_data(self, key: str, data = None):
         """格式化数据"""

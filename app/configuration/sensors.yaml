@@ -32,7 +32,7 @@ plugins:
               formula: ($Voltage - 901) / 73.14
               decimal_places: 2
         devices:
-          '1':
+          Valve1:
             attrs:
               DutyCycle:
                 address: 3427
@@ -74,7 +74,7 @@ plugins:
               formula: $Voltage / 10
               decimal_places: 3
         devices:
-          '1':
+          Pump1:
             attrs:
               DutyCycle:
                 address: 2192
@@ -86,7 +86,7 @@ plugins:
                 address: 2113
               Voltage:
                 address: 2112
-          '2':
+          Pump2:
             attrs:
               DutyCycle:
                 address: 2193
@@ -404,3 +404,16 @@ computed_devices:
     name: Cv
     value:
       expression: Flows.F2.value * 0.2642 * ((Pressures.P4.value - Pressures.P5''.value) ** 0.5)
+  P1-P2:
+    unit: PSI
+    type: pressure
+    decimal_places: 1
+    name: P1 - P2
+    value:
+      expression: Pressures.P1.value - Pressures.P2.value
+  T4-DewPoint:
+    unit: ''
+    type: other
+    name: 'T4 - Dew Point'
+    value:
+      expression: Temperatures.T4.value - PHTs.PHT1.DewPoint

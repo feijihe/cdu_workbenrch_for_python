@@ -19,14 +19,6 @@ class TemperatureSensor(Sensor):
 
     def update_data(self, data):
         self.data = data
-    
-    def calcul_state(self, value=None) -> int:
-        temp = value if value is not None else self._format_data('value')
-        if temp < -10 or temp > 80:
-            return sensor_state['error']
-        if temp > 60:
-            return sensor_state['warning']
-        return sensor_state['work']
 
     def get_cdu_data(self) -> dict:
         res = {}

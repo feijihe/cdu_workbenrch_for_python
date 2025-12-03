@@ -22,12 +22,7 @@ class FanSensor(Sensor):
     def calcul_state(self, value=None) -> int:
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
             return sensor_state['no_work']
-        from app import setting_object
-        
-        if self.data['Speed'] <= setting_object.config['AlarmConfig']["FanNoSpeedAlarm"] or self.data['Current'] <= setting_object.config['AlarmConfig']["FanNoCurrentAlarm"]:
-            return sensor_state['error']
-        else:
-            return sensor_state['work']
+        return super().calcul_state()
     
     def get_cdu_data(self):
         res = {}
