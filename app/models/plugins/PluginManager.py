@@ -79,13 +79,22 @@ class PluginManager:
 
     # 更新插件数据
     def update_plugin_data(self):
+        from app.models.Sensor import sensor_state
+
         read_result = self._get_read_result()
         if read_result is None:
             print('Modbus client not connected, update data failed')
             return
         for plugin in self.plugin_dict.values():
             plugin.update_date_by_result(read_result)
-
+        is_alarm = False
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                if sensor.state == sensor_state['warning']:
+                    is_alarm = True
+                    break
+            if is_alarm:
+                break
         self.computed_sensors = self.get_computed_sensors(True)
 
         start_address = 1600
@@ -106,26 +115,21 @@ class PluginManager:
                 for item in cfg:
                     if 'min' in item:
                         if value < item['min']:
-                            emiter.emit('change_light_state', 'y', 1)
+                            is_alarm = True
                             emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                         else:
-                            emiter.emit('change_light_state', 'y', 0)
                             emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
                         continue
                     if 'max' in item:
                         if value > item['max']:
-                            emiter.emit('change_light_state', 'y', 1)
+                            is_alarm = True
                             emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                         else:
-                            emiter.emit('change_light_state', 'y', 0)
                             emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
-            
-            # if computed_sensor['name'] == 'Cv':
-            #     from app import run_config
-            #     if value > run_config.config['MB_server_config']['Cv_threshold']['value']:
-            #         emiter.emit('change_light_state', 'y', 1)
-            #     else:
-            #         emiter.emit('change_light_state', 'y', 0)
+        if is_alarm:
+            emiter.emit('change_light_state', 'y', 1)
+        else:
+            emiter.emit('change_light_state', 'y', 0)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
