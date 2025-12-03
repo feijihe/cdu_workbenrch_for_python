@@ -66,7 +66,7 @@ class Sensor(ABC):
         for key, cfg in config.items():
             if key not in self.data:
                 return sensor_state['no_work']
-            value = self.data[key]
+            value = self.formula_value.get(key) or self._format_data(key)
             for item in cfg:
                 if 'min' in item and value < item['min']:
                     return sensor_state['warning']
