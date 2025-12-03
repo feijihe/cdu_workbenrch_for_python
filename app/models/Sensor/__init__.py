@@ -37,6 +37,7 @@ class Sensor(ABC):
     # @abstractmethod
     def update_data(self, data: Dict):
         self.data = data
+        self.state = self.calcul_state()
 
     @abstractmethod
     def get_redfish_data(self) -> dict:
@@ -48,13 +49,12 @@ class Sensor(ABC):
         """格式化传感器数据"""
         pass
 
-    @property
-    def state(self) -> int:
-        """
-        Returns:
-            int: 0 1 3 4
-        """
-        return self.calcul_state()
+    # def state(self) -> int:
+    #     """
+    #     Returns:
+    #         int: 0 1 3 4
+    #     """
+    #     return self.calcul_state()
     
     # @abstractmethod
     def calcul_state(self) -> int:
@@ -71,19 +71,15 @@ class Sensor(ABC):
             for item in cfg:
                 if 'min' in item:
                     if value < item['min']:
-                        emiter.emit('change_light_state', 'y', 1)
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                         return sensor_state['warning']
                     else:
-                        emiter.emit('change_light_state', 'y', 0)
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
                 if 'max' in item:
                     if value > item['max']:
-                        emiter.emit('change_light_state', 'y', 1)
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                         return sensor_state['warning']
                     else:
-                        emiter.emit('change_light_state', 'y', 0)
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         return sensor_state['work']
 
