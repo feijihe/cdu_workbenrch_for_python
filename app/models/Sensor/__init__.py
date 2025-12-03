@@ -3,6 +3,7 @@ import re
 from typing import Dict
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
+from app.models.Emiter import emiter
 
 class Sensor(ABC):
     name: str
@@ -68,10 +69,22 @@ class Sensor(ABC):
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
             for item in cfg:
-                if 'min' in item and value < item['min']:
-                    return sensor_state['warning']
-                if 'max' in item and value > item['max']:
-                    return sensor_state['warning']
+                if 'min' in item:
+                    if value < item['min']:
+                        emiter.emit('change_light_state', 'y', 1)
+                        emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                        return sensor_state['warning']
+                    else:
+                        emiter.emit('change_light_state', 'y', 0)
+                        emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+                if 'max' in item:
+                    if value > item['max']:
+                        emiter.emit('change_light_state', 'y', 1)
+                        emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                        return sensor_state['warning']
+                    else:
+                        emiter.emit('change_light_state', 'y', 0)
+                        emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         return sensor_state['work']
 
     def _format_data(self, key: str, data = None):

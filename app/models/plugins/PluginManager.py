@@ -94,12 +94,38 @@ class PluginManager:
             value = computed_sensor['value']
             value = to_u16(int(value))
             emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
-            if computed_sensor['name'] == 'Cv':
-                from app import run_config
-                if value > run_config.config['MB_server_config']['Cv_threshold']['value']:
-                    emiter.emit('change_light_state', 'y', 1)
-                else:
-                    emiter.emit('change_light_state', 'y', 0)
+            from app import alarm_config
+
+            config = alarm_config.config.get(computed_sensor['name'])
+            if config is None:
+                continue
+            for key, cfg in config.items():
+                if key not in computed_sensor:
+                    continue
+                value = computed_sensor[key]
+                for item in cfg:
+                    if 'min' in item:
+                        if value < item['min']:
+                            emiter.emit('change_light_state', 'y', 1)
+                            emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                        else:
+                            emiter.emit('change_light_state', 'y', 0)
+                            emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+                        continue
+                    if 'max' in item:
+                        if value > item['max']:
+                            emiter.emit('change_light_state', 'y', 1)
+                            emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                        else:
+                            emiter.emit('change_light_state', 'y', 0)
+                            emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+            
+            # if computed_sensor['name'] == 'Cv':
+            #     from app import run_config
+            #     if value > run_config.config['MB_server_config']['Cv_threshold']['value']:
+            #         emiter.emit('change_light_state', 'y', 1)
+            #     else:
+            #         emiter.emit('change_light_state', 'y', 0)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
