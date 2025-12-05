@@ -406,9 +406,9 @@ def init_pid_and_settings():
     
     @control_mode_config.change()
     def on_change_control_mode_config(config: Dict, oldConfig):
-        temp_pid.change_option({ "taget_value": config["target_temp"]['value'] })
-        flow_pid.change_option({ "taget_value": config["target_flow"]['value'] })
-        pressure_pid.change_option({ "taget_value": config["diff_pressure"]['value'] })
+        temp_pid.change_option({ "target_value": config["target_temp"]['value'] })
+        flow_pid.change_option({ "target_value": config["target_flow"]['value'] })
+        pressure_pid.change_option({ "target_value": config["diff_pressure"]['value'] })
 
     temp_pid = get_pid_object(setting_config["PIDControl"]["Temp"], "Temp", control_mode_config.config["target_temp"]['value'])
     flow_pid = get_pid_object(setting_config["PIDControl"]["Flow"], "Flow", control_mode_config.config["target_flow"]['value'])
