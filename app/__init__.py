@@ -91,7 +91,7 @@ def change_system_run_state(run_state: bool) -> bool:
         print(f'切换系统运行状态失败: {str(e)}')
         return False
 
-def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -> Quart:
+def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
     
     Args:
