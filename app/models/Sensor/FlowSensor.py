@@ -19,6 +19,7 @@ class FlowSensor(Sensor):
         res = {}
         for key in self.keys:
             res[key] = self._format_data(key)
+        res['state'] = self.state
         res["name"] = self.name
         res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'L/Min')
