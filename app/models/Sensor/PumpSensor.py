@@ -31,7 +31,7 @@ class PumpSensor(Sensor):
         for key in self.keys:
             res[key] = self._format_data(key)
         res['state'] = self.state
-        res['Status'] = 1 if self.state == sensor_state['work'] else 0
+        # res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = self.name
         res["Name"] = self.name
         return res

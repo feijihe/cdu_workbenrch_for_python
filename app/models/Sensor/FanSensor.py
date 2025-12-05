@@ -44,7 +44,7 @@ class FanSensor(Sensor):
             # "Health": "Ok" if self.data['Status'] else "Warning",
             # "State": "Enabled" if self.data['Status'] else "Disabled",
             "Health": "Ok" if self.state == sensor_state['work'] else "Warning",
-            "State": "Enabled" if self.data['Status'] else "Disabled",
+            "State": "Enabled" if self.state == sensor_state['work'] else "Disabled",
         }
         duty_cycle_reading = self._format_data("DutyCycle")
         res['DutyCycle'] = {
