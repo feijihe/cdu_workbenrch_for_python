@@ -386,10 +386,10 @@ plugins:
           L1:
             attrs:
               value:
-                address: 6
+                address: 10
   - liquid: # 液位
       properties:
-        name: Liquid Levels
+        name: Liquids
         is_sensor: True
         can_write: False
         index: 820
@@ -405,7 +405,7 @@ plugins:
           L1:
             attrs:
               value:
-                address: 8
+                address: 6
 
 computed_devices:
   Apporach_Temperature:
