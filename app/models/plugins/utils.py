@@ -207,7 +207,7 @@ def get_sensor_class_by_name(name:str) -> Sensor:
         'PHs': PhSensor,
         'PHTs': PhtSensor,
         'Leakages': LeakageSensor,
-        'LiquidLevels': LiquidSensor,
+        'Liquids': LiquidSensor,
     }
 
     sensor_class = sensor_class_dict.get(name, None)
