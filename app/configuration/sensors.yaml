@@ -367,6 +367,45 @@ plugins:
                 address: 3345
               # DewPoint:
               #   address: 3346
+  - leakage: #漏液
+      properties:
+        name: Leakages
+        is_sensor: True
+        can_write: False
+        index: 810
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          type: leakage
+          param_defaults:
+            value:
+              read_method: read_coils
+              unit: ''
+        devices:
+          L1:
+            attrs:
+              value:
+                address: 6
+  - liquid: # 液位
+      properties:
+        name: Liquid Levels
+        is_sensor: True
+        can_write: False
+        index: 820
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          type: liquid_level
+          param_defaults:
+            value:
+              read_method: read_coils
+        devices:
+          L1:
+            attrs:
+              value:
+                address: 8
 
 computed_devices:
   Apporach_Temperature:
@@ -397,6 +436,13 @@ computed_devices:
     name: F2
     value:
       expression: Flows.F2.value
+  DP1:
+    unit: PSi
+    type: pressure
+    decimal_places: 1
+    name: P4 - P5'
+    value:
+      expression: Pressures.P4.value - Pressures.P5''.value
   Cv:
     unit: m³/h
     type: other

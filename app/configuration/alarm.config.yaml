@@ -107,6 +107,7 @@ P4:
     - min: 0
       address: 2618
       decimal_places: 1
+      level: error
     - max: 105
       address: 2619
       decimal_places: 1
