@@ -71,15 +71,16 @@ class Sensor(ABC):
             value = self.formula_value.get(key) or self._format_data(key)
             for item in cfg:
                 if 'min' in item:
+                    level = item.get('level', 'warning')
                     if value < item['min']:
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                        return sensor_state['warning']
+                        return sensor_state[level]
                     else:
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
                 if 'max' in item:
                     if value > item['max']:
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                        return sensor_state['warning']
+                        return sensor_state[level]
                     else:
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         return sensor_state['work']
@@ -167,6 +168,8 @@ __all__ = [
     'sensor_state',
     'PhSensor',
     'PhtSensor',
+    'LeakageSensor',
+    'LiquidSensor'
 ]
 
 
@@ -178,3 +181,5 @@ from .TemperatureSensor import TemperatureSensor
 from .PressureSensor import PressureSensor
 from .PhSensor import PhSensor
 from .PhtSensor import PhtSensor
+from .LeakageSensor import LeakageSensor
+from .LiquidSensor import LiquidSensor
