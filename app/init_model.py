@@ -172,7 +172,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
     )
 
     control_mode_config_address = { cfg['address']: name for name, cfg in control_mode_config.config.items()}
-    alarm_config_address_map = { config['address']: f'{name}.{key}.{i}.{"min" if "min" in config else "max"}' for name, cfg in alarm_config.config.items() for key, val in cfg.items() for i, config in enumerate(val) }
+    alarm_config_address_map = { item['address']: f'{name}.{i}.value' for name, items in alarm_config.config.items() for i, item in enumerate(items) }
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -311,16 +311,15 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
         write_value = to_u16(int(value))
         mb_server_app.set_values(cfg['data_type'], cfg['address'], [write_value])
 
-    for cfg in alarm_config.config.values():
-       for items in cfg.values():
-           for item in items:
-                address = item.get('address')
-                if address is None:
-                    continue
-                decimal_places = item.get('decimal_places', 0)
-                value = item['value'] * (10 ** decimal_places)
-                write_value = to_u16(int(value))
-                mb_server_app.set_values('holding_registers', address, [write_value])
+    for items in alarm_config.config.values():
+        for item in items():
+            address = item.get('address')
+            if address is None:
+                continue
+            decimal_places = item.get('decimal_places', 0)
+            value = item['value'] * (10 ** decimal_places)
+            write_value = to_u16(int(value))
+            mb_server_app.set_values('holding_registers', address, [write_value])
 
     return mb_server_app
 
