@@ -472,13 +472,18 @@ def init_run_config():
     return run_config
 
 def init_light_manager():
-    from .models.LightManager import LightManager, Light
+    from .models.LightManager import LightManager, Light, Buzzer
 
     light_manager = LightManager()
+    buzzer = Buzzer()
 
     @emiter.on('change_light_state')
     def change_light_state(name, state):
         light_manager.change_state(state, name)
+    
+    @emiter.on('change_buzzer_state')
+    def change_buzzer_state(state):
+        buzzer.change_state(state)
     
     return light_manager
 
