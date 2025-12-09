@@ -198,7 +198,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
                 pass
 
         address_handlers = {
-            SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0])),
+            SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0]), False),
             RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
             CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False)
         }
@@ -472,18 +472,13 @@ def init_run_config():
     return run_config
 
 def init_light_manager():
-    from .models.LightManager import LightManager, Light, Buzzer
+    from .models.LightManager import LightManager, Light
 
     light_manager = LightManager()
-    buzzer = Buzzer()
 
     @emiter.on('change_light_state')
     def change_light_state(name, state):
         light_manager.change_state(state, name)
-    
-    @emiter.on('change_buzzer_state')
-    def change_buzzer_state(state):
-        buzzer.change_state(state)
     
     return light_manager
 
