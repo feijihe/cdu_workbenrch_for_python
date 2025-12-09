@@ -148,7 +148,7 @@ class ControlMode:
         flow_pid = self.pid_controllers.get('flow_pid')
         last_pump_duty_cycle = 0
         valve_duty = self.control_mode_config.config['valve']['value']
-        emiter.emit('plugin_control', 'Valves', {
+        emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })
 
@@ -157,7 +157,7 @@ class ControlMode:
                 nonlocal last_pump_duty_cycle
                 current_flow = self._get_current_flow()
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
-                emiter.emit('plugin_control', 'Pumps', {
+                emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
@@ -173,7 +173,7 @@ class ControlMode:
         pressure_pid = self.pid_controllers.get('pressure_pid')
         last_pump_duty_cycle = 0
         valve_duty = self.control_mode_config.config['valve']['value']
-        emiter.emit('plugin_control', 'Valves', {
+        emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })
 
@@ -182,7 +182,7 @@ class ControlMode:
                 nonlocal last_pump_duty_cycle
                 current_diff_pressure = self._get_current_diff_pressure()
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
-                emiter.emit('plugin_control', 'Pumps', {
+                emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
@@ -205,7 +205,7 @@ class ControlMode:
                 nonlocal last_pump_duty_cycle
                 current_flow = self._get_current_flow()
                 pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
-                emiter.emit('plugin_control', 'Pumps', {
+                emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
@@ -220,7 +220,7 @@ class ControlMode:
                 nonlocal last_valve_duty_cycle
                 current_temp = self._get_current_temperature()
                 valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1)
-                emiter.emit('plugin_control', 'Valves', {
+                emiter.emit('plugin_control_by_name', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
                 }, '1')
                 last_valve_duty_cycle = valve_duty_cycle
@@ -244,7 +244,7 @@ class ControlMode:
                 nonlocal last_pump_duty_cycle
                 current_diff_pressure = self._get_current_diff_pressure()
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
-                emiter.emit('plugin_control', 'Pumps', {
+                emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
 
@@ -259,7 +259,7 @@ class ControlMode:
                 nonlocal last_valve_duty_cycle
                 current_temperature = self._get_current_temperature()
                 valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle, -1)
-                emiter.emit('plugin_control', 'Valves', {
+                emiter.emit('plugin_control_by_name', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
                 }, '1')
                 last_valve_duty_cycle = valve_duty_cycle
