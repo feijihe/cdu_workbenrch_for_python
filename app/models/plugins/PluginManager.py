@@ -126,6 +126,23 @@ class PluginManager:
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 else:
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+        Linkages = alarm_config.config.get('Linkages')
+        if Linkages is not None:
+            for config in Linkages:
+                sensors = config.get('sensors', [])
+                flag = False
+                for sensor_cfg in sensors:
+                    plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
+                    sensor = plugin.sensors[sensor_cfg['sensor']]
+                    key = sensor_cfg.get('key', 'value')
+                    value = sensor.formula_value.get(key) or sensor._format_data(key)
+                    if not compare(value, sensor_cfg['value'], sensor_cfg['comparator']):
+                        flag = False
+                        break
+                    else:
+                        flag = True
+                if flag:
+                    has_error = True if config.get('level', 'warning') == 'error' else has_warning = True
         if has_error:
             buzzer.open()
             emiter.emit('change_system_run_state', False)

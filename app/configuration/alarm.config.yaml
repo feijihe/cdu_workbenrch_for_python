@@ -174,3 +174,45 @@ LI1: # 液位
   - value: 0
     comparator: '!='
     address: 2635
+T4-DewPoint:
+  - value: 5
+    comparator: '<'
+    address: 2636
+    decimal_places: 1
+Linkages:
+  - name: Pump1 dry running # 泵1空转
+    level: error
+    sensors:
+      - comparator: '>'
+        key: Speed
+        value: 1000
+        plugin: Pumps
+        sensor: Pump1
+      - comparator: '<='
+        sensor: F2
+        plugin: Flows
+        value: 0
+  - name: Pump2 dry running # 泵2空转
+    level: error
+    sensors:
+      - comparator: '>'
+        key: Speed
+        value: 1000
+        plugin: Pumps
+        sensor: Pump2
+      - comparator: '<='
+        sensor: F2
+        plugin: Flows
+        value: 0
+  - name: Valve1 dry running # 阀1空转
+    level: error
+    sensors:
+      - comparator: '>'
+        key: Voltage
+        value: 5
+        plugin: Valves
+        sensor: Valve1
+      - comparator: '<='
+        sensor: F2
+        plugin: Flows
+        value: 0
