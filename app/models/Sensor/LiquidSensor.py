@@ -15,11 +15,6 @@ class LiquidSensor(Sensor):
     
     def open(self):
         pass
-    
-    def calcul_state(self) -> int:
-        if not self.data['value']:
-            return sensor_state['error']
-        return sensor_state['work']
 
     def get_cdu_data(self) -> dict:
         res = {}
