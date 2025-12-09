@@ -61,6 +61,7 @@ class Sensor(ABC):
     def calcul_state(self) -> int:
         """计算传感器状态"""
         from app import alarm_config
+        from app.models.utils import compare
         
         config = alarm_config.config.get(self.name, None)
         if config is None:
@@ -70,19 +71,12 @@ class Sensor(ABC):
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
             for item in cfg:
-                if 'min' in item:
+                if compare(value, item['value'], item['comparator']):
+                    emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                     level = item.get('level', 'warning')
-                    if value < item['min']:
-                        emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                        return sensor_state[level]
-                    else:
-                        emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
-                if 'max' in item:
-                    if value > item['max']:
-                        emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                        return sensor_state[level]
-                    else:
-                        emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+                    return sensor_state[level]
+                else:
+                    emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         return sensor_state['work']
 
     def _format_data(self, key: str, data = None):

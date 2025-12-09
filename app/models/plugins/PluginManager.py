@@ -1,4 +1,3 @@
-
 from app.models.plugins import Plugin
 from app.models.Emiter import emiter
 from typing import Dict, List
@@ -87,14 +86,6 @@ class PluginManager:
             return
         for plugin in self.plugin_dict.values():
             plugin.update_date_by_result(read_result)
-        is_alarm = False
-        for plugin in self.plugin_dict.values():
-            for sensor in plugin.sensors.values():
-                if sensor.state == sensor_state['warning']:
-                    is_alarm = True
-                    break
-            if is_alarm:
-                break
         self.computed_sensors = self.get_computed_sensors(True)
 
         start_address = 1600
@@ -103,8 +94,25 @@ class PluginManager:
             value = computed_sensor['value']
             value = to_u16(int(value))
             emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
-            from app import alarm_config
+        
+        self.check_sensor_state()
 
+    def check_sensor_state(self, ):
+        from app import alarm_config
+        from app.models.Sensor import sensor_state
+        from app.models.utils import compare
+
+
+        has_error = False
+        has_warning = False
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                if sensor.state == sensor_state['error']:
+                    has_error = True
+                if sensor.state == sensor_state['warning']:
+                    has_warning = True
+        
+        for computed_sensor in self.computed_sensors:
             config = alarm_config.config.get(computed_sensor['name'])
             if config is None:
                 continue
@@ -113,23 +121,13 @@ class PluginManager:
                     continue
                 value = computed_sensor[key]
                 for item in cfg:
-                    if 'min' in item:
-                        if value < item['min']:
-                            is_alarm = True
-                            emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                        else:
-                            emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
-                        continue
-                    if 'max' in item:
-                        if value > item['max']:
-                            is_alarm = True
-                            emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                        else:
-                            emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
-        if is_alarm:
-            emiter.emit('change_light_state', 'y', 1)
-        else:
-            emiter.emit('change_light_state', 'y', 0)
+                    if compare(value, item['value'], item['comparator']):
+                        has_warning = True
+                        emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                    else:
+                        emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+        emiter.emit('change_system_run_state', False) if not has_error else emiter.emit('change_light_state', 'r', 0)
+        emiter.emit('change_light_state', 'y', 1) if has_warning else emiter.emit('change_light_state', 'y', 0)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
@@ -293,4 +291,3 @@ class PluginManager:
         if data is None:
             return
         save_data_2_csv(data)
-
