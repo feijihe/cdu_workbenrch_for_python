@@ -17,8 +17,8 @@ def init_plugin_manager():
     """
     plugin_manager = PluginManager()
 
-    @emiter.on('plugin_control')
-    def plugin_control(name: str, values: Dict, id: Optional[str] = None) -> Any:
+    @emiter.on('plugin_control_by_name')
+    def plugin_control_by_name(name: str, values: Dict, id: Optional[str] = None) -> Any:
         """处理插件控制事件
         
         Args:
@@ -379,7 +379,7 @@ def init_pid_and_settings():
                 control_mode_config.config[key]['value'] = value
                 is_change = True
             if key == 'valve':
-                emiter.emit('plugin_control', 'Valves', {
+                emiter.emit('plugin_control_by_name', 'Valves', {
                     "DutyCycle": int(value)
                 })
         if is_change:

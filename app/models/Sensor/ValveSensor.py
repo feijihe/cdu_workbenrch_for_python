@@ -15,7 +15,7 @@ class ValveSensor(Sensor):
         self.open(0)
     
     def open(self, duty_cycle: int = 100):
-        emiter.emit('plugin_control', 'Valves', {
+        emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": duty_cycle
         }, [0])
     
