@@ -63,7 +63,7 @@ class Sensor(ABC):
         from app import alarm_config
         from app.models.utils import compare
         
-        configs = alarm_config.config.get(self.name, None)
+        configs = alarm_config.config['single'].get(self.name, None)
         if configs is None:
             return sensor_state['work']
         for item in configs():

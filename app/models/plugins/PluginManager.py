@@ -113,7 +113,7 @@ class PluginManager:
                     has_warning = True
         
         for computed_sensor in self.computed_sensors:
-            items = alarm_config.config.get(computed_sensor['name'])
+            items = alarm_config.config['single'].get(computed_sensor['name'])
             if items is None:
                 continue
             for item in items():
@@ -142,7 +142,10 @@ class PluginManager:
                     else:
                         flag = True
                 if flag:
-                    has_error = True if config.get('level', 'warning') == 'error' else has_warning = True
+                    if config.get('level', 'warning') == 'error':
+                        has_error = True
+                    else:
+                        has_warning = True
         if has_error:
             buzzer.open()
             emiter.emit('change_system_run_state', False)
