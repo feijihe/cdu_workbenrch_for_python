@@ -383,7 +383,7 @@ plugins:
               read_method: read_coils
               unit: ''
         devices:
-          L1:
+          LE1:
             attrs:
               value:
                 address: 10
@@ -402,7 +402,7 @@ plugins:
             value:
               read_method: read_coils
         devices:
-          L1:
+          LI1:
             attrs:
               value:
                 address: 6
