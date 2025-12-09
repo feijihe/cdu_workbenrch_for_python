@@ -317,9 +317,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
                 address = item.get('address')
                 if address is None:
                     continue
-                key = 'min' if 'min' in item else 'max'
                 decimal_places = item.get('decimal_places', 0)
-                value = item[key] * (10 ** decimal_places)
+                value = item['value'] * (10 ** decimal_places)
                 write_value = to_u16(int(value))
                 mb_server_app.set_values('holding_registers', address, [write_value])
 
