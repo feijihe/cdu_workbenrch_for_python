@@ -113,19 +113,19 @@ class PluginManager:
                     has_warning = True
         
         for computed_sensor in self.computed_sensors:
-            config = alarm_config.config.get(computed_sensor['name'])
-            if config is None:
+            items = alarm_config.config.get(computed_sensor['name'])
+            if items is None:
                 continue
-            for key, cfg in config.items():
+            for item in items():
+                key = item.get('key', 'value')
                 if key not in computed_sensor:
                     continue
                 value = computed_sensor[key]
-                for item in cfg:
-                    if not compare(value, item['value'], item['comparator']):
-                        has_warning = True
-                        emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                    else:
-                        emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+                if not compare(value, item['value'], item['comparator']):
+                    has_warning = True
+                    emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                else:
+                    emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         if has_error:
             buzzer.open()
             emiter.emit('change_system_run_state', False)
