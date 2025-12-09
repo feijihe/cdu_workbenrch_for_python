@@ -8,177 +8,178 @@
 #   'range'     : range of values
 #   'out_range' : out of range
 
-F1:
-  - value: 20
-    comparator: '>'
-    address: 2600
-    decimal_places: 1
-  - value: 320
-    comparator: '<'
-    address: 2601
-    decimal_places: 1
-F2: 
-  - value: 10
-    comparator: '>'
-    address: 2602
-    decimal_places: 1
-  - value: 320
-    comparator: '<'
-    address: 2603
-    decimal_places: 1
-T1:
-  - value: 0
-    comparator: '>'
-    address: 2604
-    decimal_places: 1
-  - value: 45
-    comparator: '<'
-    address: 2605
-    decimal_places: 1
-T2:
-  - value: 0
-    comparator: '>'
-    address: 2606
-    decimal_places: 1
-  - value: 60
-    comparator: '<'
-    address: 2607
-    decimal_places: 1
-P1:
-  - value: 0
-    comparator: '>'
-    address: 2608
-    decimal_places: 1
-  - value: 150
-    comparator: '<'
-    address: 2609
-    decimal_places: 1
-P2:
-  - value: 0
-    comparator: '>'
-    address: 2610
-    decimal_places: 1
-  - value: 150
-    comparator: '<'
-    address: 2611
-    decimal_places: 1
-T3:
-  - value: 0
-    comparator: '>'
-    address: 2612
-    decimal_places: 1
-  - value: 65
-    comparator: '<'
-    address: 2613
-    decimal_places: 1
-T4:
-  - value: 0
-    comparator: '>'
-    address: 2614
-    decimal_places: 1
-  - value: 45
-    comparator: '<'
-    address: 2615
-    decimal_places: 1
-P3:
-  - value: 0
-    comparator: '>'
-    address: 2616
-    decimal_places: 1
-  - value: 105
-    comparator: '<'
-    address: 2617
-    decimal_places: 1
-P4:
-  - value: 0
-    comparator: '>'
-    address: 2618
-    decimal_places: 1
-  - value: 105
-    comparator: '<'
-    address: 2619
-    decimal_places: 1
-P5:
-  - value: 0
-    comparator: '>'
-    address: 2620
-    decimal_places: 1
-  - value: 48
-    comparator: '<'
-    address: 2621
-    decimal_places: 1
-PH1:
-  - value: 8
-    comparator: '>'
-    address: 2622
-    decimal_places: 1
-  - value: 10.5
-    comparator: '<'
-    address: 2623
-    decimal_places: 1
-Pump1:
-  - value: 0
-    key: Temperature
-    comparator: '>'
-    address: 2624
-    decimal_places: 1
-  - value: 70
-    key: Temperature
-    comparator: '<'
-    address: 2625
-    decimal_places: 1
-Pump2:
-  - value: 0
-    key: Temperature
-    comparator: '>'
-    address: 2626
-    decimal_places: 1
-  - value: 70
-    key: Temperature
-    comparator: '<'
-    address: 2627
-    decimal_places: 1
-P1-P2:
-  # - value: -100
-  #   comparator: '>'
-  #   address: 2628
-  #   decimal_places: 1
-  - value: 150
-    comparator: '<'
-    address: 2629
-    decimal_places: 1
-P4-P3:
-  - value: 3.5
-    comparator: '>'
-    address: 2630
-    decimal_places: 1
-  - value: 64
-    comparator: '<'
-    address: 2631
-    decimal_places: 1
-Cv:
-  # - value: 0
-  #   comparator: '>'
-  #   address: 2632
-  #   decimal_places: 1
-  - value: 15
-    comparator: '<'
-    address: 2633
-    decimal_places: 1
-LE1: # 漏液
-  - value: 0
-    comparator: '!='
-    level: error
-    address: 2634
-LI1: # 液位
-  - value: 0
-    comparator: '!='
-    address: 2635
-T4-DewPoint:
-  - value: 5
-    comparator: '<'
-    address: 2636
-    decimal_places: 1
+single:
+  F1:
+    - value: 20
+      comparator: '>'
+      address: 2600
+      decimal_places: 1
+    - value: 320
+      comparator: '<'
+      address: 2601
+      decimal_places: 1
+  F2: 
+    - value: 10
+      comparator: '>'
+      address: 2602
+      decimal_places: 1
+    - value: 320
+      comparator: '<'
+      address: 2603
+      decimal_places: 1
+  T1:
+    - value: 0
+      comparator: '>'
+      address: 2604
+      decimal_places: 1
+    - value: 45
+      comparator: '<'
+      address: 2605
+      decimal_places: 1
+  T2:
+    - value: 0
+      comparator: '>'
+      address: 2606
+      decimal_places: 1
+    - value: 60
+      comparator: '<'
+      address: 2607
+      decimal_places: 1
+  P1:
+    - value: 0
+      comparator: '>'
+      address: 2608
+      decimal_places: 1
+    - value: 150
+      comparator: '<'
+      address: 2609
+      decimal_places: 1
+  P2:
+    - value: 0
+      comparator: '>'
+      address: 2610
+      decimal_places: 1
+    - value: 150
+      comparator: '<'
+      address: 2611
+      decimal_places: 1
+  T3:
+    - value: 0
+      comparator: '>'
+      address: 2612
+      decimal_places: 1
+    - value: 65
+      comparator: '<'
+      address: 2613
+      decimal_places: 1
+  T4:
+    - value: 0
+      comparator: '>'
+      address: 2614
+      decimal_places: 1
+    - value: 45
+      comparator: '<'
+      address: 2615
+      decimal_places: 1
+  P3:
+    - value: 0
+      comparator: '>'
+      address: 2616
+      decimal_places: 1
+    - value: 105
+      comparator: '<'
+      address: 2617
+      decimal_places: 1
+  P4:
+    - value: 0
+      comparator: '>'
+      address: 2618
+      decimal_places: 1
+    - value: 105
+      comparator: '<'
+      address: 2619
+      decimal_places: 1
+  P5:
+    - value: 0
+      comparator: '>'
+      address: 2620
+      decimal_places: 1
+    - value: 48
+      comparator: '<'
+      address: 2621
+      decimal_places: 1
+  PH1:
+    - value: 8
+      comparator: '>'
+      address: 2622
+      decimal_places: 1
+    - value: 10.5
+      comparator: '<'
+      address: 2623
+      decimal_places: 1
+  Pump1:
+    - value: 0
+      key: Temperature
+      comparator: '>'
+      address: 2624
+      decimal_places: 1
+    - value: 70
+      key: Temperature
+      comparator: '<'
+      address: 2625
+      decimal_places: 1
+  Pump2:
+    - value: 0
+      key: Temperature
+      comparator: '>'
+      address: 2626
+      decimal_places: 1
+    - value: 70
+      key: Temperature
+      comparator: '<'
+      address: 2627
+      decimal_places: 1
+  P1-P2:
+    # - value: -100
+    #   comparator: '>'
+    #   address: 2628
+    #   decimal_places: 1
+    - value: 150
+      comparator: '<'
+      address: 2629
+      decimal_places: 1
+  P4-P3:
+    - value: 3.5
+      comparator: '>'
+      address: 2630
+      decimal_places: 1
+    - value: 64
+      comparator: '<'
+      address: 2631
+      decimal_places: 1
+  Cv:
+    # - value: 0
+    #   comparator: '>'
+    #   address: 2632
+    #   decimal_places: 1
+    - value: 15
+      comparator: '<'
+      address: 2633
+      decimal_places: 1
+  LE1: # 漏液
+    - value: 0
+      comparator: '!='
+      level: error
+      address: 2634
+  LI1: # 液位
+    - value: 0
+      comparator: '!='
+      address: 2635
+  T4-DewPoint:
+    - value: 5
+      comparator: '<'
+      address: 2636
+      decimal_places: 1
 Linkages:
   - name: Pump1 dry running # 泵1空转
     level: error

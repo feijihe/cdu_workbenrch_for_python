@@ -172,7 +172,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
     )
 
     control_mode_config_address = { cfg['address']: name for name, cfg in control_mode_config.config.items()}
-    alarm_config_address_map = { item['address']: f'{name}.{i}.value' for name, items in alarm_config.config.items() for i, item in enumerate(items) }
+    alarm_config_address_map = { item['address']: f'{name}.{i}.value' for name, items in alarm_config.config['single'].items() for i, item in enumerate(items) }
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -311,8 +311,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
         write_value = to_u16(int(value))
         mb_server_app.set_values(cfg['data_type'], cfg['address'], [write_value])
 
-    for items in alarm_config.config.values():
-        for item in items():
+    for items in alarm_config.config['single'].values():
+        for item in items:
             address = item.get('address')
             if address is None:
                 continue
@@ -488,12 +488,12 @@ def init_alarm_config():
 
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
-        old_value = get_dict_value_by_path(alarm_config.config, path)
+        old_value = get_dict_value_by_path(alarm_config.config['single'], path)
         if old_value is None:
             return f'{path} not exit.'
         if old_value == value:
             return False
-        set_dict_value_by_path(alarm_config.config, path, value)
+        set_dict_value_by_path(alarm_config.config['single'], path, value)
         alarm_config.save_config()
         return True
 

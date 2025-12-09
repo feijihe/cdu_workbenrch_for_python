@@ -52,7 +52,7 @@ class FileStore:
         return {}
 
     def _read_file(self, path: str):
-        with open(path, "r") as f:
+        with open(path, "r", encoding='utf-8') as f:
             if path.endswith('.json'):
                 config = json.load(f)
             elif path.endswith('.yaml'):
@@ -60,7 +60,7 @@ class FileStore:
         return config
 
     def _write_file(self, path: str, config: dict):
-        with open(path, "w") as f:
+        with open(path, "w", encoding='utf-8') as f:
             if path.endswith('.json'):
                 json.dump(config, f, indent=2, ensure_ascii=False)
             elif path.endswith('.yaml'):
