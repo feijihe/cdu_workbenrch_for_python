@@ -203,11 +203,11 @@ Cv:
 LE1: # 漏液
   value:
     - value: 0
-      comparator: '='
+      comparator: '!='
       level: error
       address: 2634
 LI1: # 液位
   value:
     - value: 0
-      comparator: '='
+      comparator: '!='
       address: 2635

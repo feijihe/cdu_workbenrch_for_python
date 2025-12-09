@@ -22,6 +22,7 @@ from .init_model import (
 )
 
 # alarm_log = AlarmLog()
+global buzzer
 
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
@@ -52,7 +53,7 @@ def connected_change(is_connected: bool):
         print('Modbus连接已断开, 取消插件数据更新任务')
 
 @emiter.on('change_system_run_state')
-def change_system_run_state(run_state: bool) -> bool:
+def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     """切换系统运行状态
     
     Args:
@@ -77,6 +78,10 @@ def change_system_run_state(run_state: bool) -> bool:
         # 更新并保存配置
         run_config.config['MB_server_config']['system_run']['value'] = run_state
         run_config.save_config()
+        if write2mbs:
+            address = run_config.config['MB_server_config']['system_run']['address']
+            
+            emiter.emit('mb_server_set_values', 'holding_registers', address, run_state)
         
         print(f'切换系统运行状态为: {run_state}')
         
@@ -129,8 +134,11 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化Modbus客户端
             init_modbus_clients(config, modbus_client_manager)
 
-            # 初始化插件
             plugin_manager.init_plugins(run_config)
+            from .models.LightManager import Buzzer
+            global buzzer 
+            buzzer = Buzzer()
+            # 初始化插件
             light_manager.init_lights()
             
             # 如果系统运行, 则启动插件

@@ -98,7 +98,7 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self, ):
-        from app import alarm_config
+        from app import alarm_config, buzzer
         from app.models.Sensor import sensor_state
         from app.models.utils import compare
 
@@ -127,11 +127,11 @@ class PluginManager:
                     else:
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         if has_error:
-            emiter.emit('change_buzzer_state', 1)
+            buzzer.open()
             emiter.emit('change_system_run_state', False)
         else:
             emiter.emit('change_light_state', 'r', 0)
-            emiter.emit('change_buzzer_state', 0)
+            buzzer.close()
         emiter.emit('change_light_state', 'y', 1) if has_warning else emiter.emit('change_light_state', 'y', 0)
 
     # 获取所有插件数据
