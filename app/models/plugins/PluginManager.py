@@ -121,7 +121,7 @@ class PluginManager:
                     continue
                 value = computed_sensor[key]
                 for item in cfg:
-                    if compare(value, item['value'], item['comparator']):
+                    if not compare(value, item['value'], item['comparator']):
                         has_warning = True
                         emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                     else:
