@@ -20,6 +20,10 @@ class ValveSensor(Sensor):
         }, [0])
     
     def calcul_state(self, value=None) -> int:
+        # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
+        if 'Voltage' in self.data and self.data['Voltage'] == 0:
+            return sensor_state['error']
+        # 占空比为0时，状态为无工作
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
             return sensor_state['no_work']
         return super().calcul_state()
