@@ -175,18 +175,19 @@ single:
     - value: 0
       comparator: '!='
       address: 2635
-  T4-DewPoint:
+  T4-DewPoint: # 结露点
     - value: 5
       comparator: '<'
       address: 2636
       decimal_places: 1
 Linkages:
   - name: Pump1 dry running # 泵1空转
-    level: error
+    level: 
+    address: 2637
     sensors:
       - comparator: '>'
         key: Speed
-        value: 1000
+        value: 100
         plugin: Pumps
         sensor: Pump1
       - comparator: '<='
@@ -195,6 +196,7 @@ Linkages:
         value: 0
   - name: Pump2 dry running # 泵2空转
     level: error
+    address: 2638
     sensors:
       - comparator: '>'
         key: Speed
@@ -207,6 +209,7 @@ Linkages:
         value: 0
   - name: Valve1 dry running # 阀1空转
     level: error
+    address: 2639
     sensors:
       - comparator: '>'
         key: Voltage
