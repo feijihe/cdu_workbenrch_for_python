@@ -296,30 +296,27 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
 
     from .utils import to_u16
 
-    for key, config in control_mode_config.config.items():
+    def set_registers_values(config):
         address = config.get('address')
-        _value = config.get('value', 0)
+        if address is None:
+            return
         decimal_places = config.get('decimal_places', 0)
+        _value = config.get('value', 0)
         value = _value * (10 ** decimal_places)
-        value = to_u16(int(value))
-        mb_server_app.set_values('holding_registers', address, [value])
+        write_value = to_u16(int(value))
+        data_type = config.get('data_type', 'holding_registers')
+        mb_server_app.set_values(data_type, address, [write_value])
+
+    for config in control_mode_config.config.values():
+        set_registers_values(config)
 
     mbs_cfg = run_config.config['MB_server_config']
     for cfg in mbs_cfg.values():
-        decimal_places = cfg.get('decimal_places', 0)
-        value = cfg['value'] * (10 ** decimal_places)
-        write_value = to_u16(int(value))
-        mb_server_app.set_values(cfg['data_type'], cfg['address'], [write_value])
+        set_registers_values(cfg)
 
     for items in alarm_config.config['single'].values():
         for item in items:
-            address = item.get('address')
-            if address is None:
-                continue
-            decimal_places = item.get('decimal_places', 0)
-            value = item['value'] * (10 ** decimal_places)
-            write_value = to_u16(int(value))
-            mb_server_app.set_values('holding_registers', address, [write_value])
+            set_registers_values(item)
 
     return mb_server_app
 
@@ -471,7 +468,7 @@ def init_run_config():
     return run_config
 
 def init_light_manager():
-    from .models.LightManager import LightManager, Light
+    from .models.LightAndBuzzer.LightManager import LightManager
 
     light_manager = LightManager()
 

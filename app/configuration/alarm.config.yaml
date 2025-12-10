@@ -139,7 +139,7 @@ single:
       comparator: '<'
       address: 2627
       decimal_places: 1
-  P1-P2:
+  P1-P2: # 一次测压差
     # - value: -100
     #   comparator: '>'
     #   address: 2628
@@ -148,7 +148,7 @@ single:
       comparator: '<'
       address: 2629
       decimal_places: 1
-  P4-P3:
+  P4-P3: # 二次测压差
     - value: 3.5
       comparator: '>'
       address: 2630
