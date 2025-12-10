@@ -83,6 +83,9 @@ class ControlMode:
         self.current_mode = 0
         self.set_current_mode(option["mode"])
 
+        self.last_pump_duty_cycle = 0
+        self.last_valve_duty_cycle = 100
+
         # 初始化日志记录器
 
         @emiter.on('on_change_system_run_state')
@@ -168,18 +171,20 @@ class ControlMode:
     
     def _seek_temp(self):
         temp_pid = self.pid_controllers.get('temp_pid')
-        last_valve_duty_cycle = 100
+
+        if self._task_dict['valve']:
+            self._task_dict['valve'].cancel()
+
         def _temp():
             if self.system_running:
-                nonlocal last_valve_duty_cycle
                 current_temp = self._get_current_temperature()
                 dew_point_temp = self._get_dew_point_temp()
                 taget_temp = max(dew_point_temp, temp_pid.target_value)
-                valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1, taget_temp)
+                valve_duty_cycle = temp_pid.calculate(current_temp, self.last_valve_duty_cycle, -1, taget_temp)
                 emiter.emit('plugin_control_by_name', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
                 }, 'Valve1')
-                last_valve_duty_cycle = valve_duty_cycle
+                self.last_valve_duty_cycle = valve_duty_cycle
 
             temp_task = set_timeout(_temp, temp_pid.dt)
             self._task_dict['valve'] = temp_task
@@ -190,17 +195,17 @@ class ControlMode:
 
     def _seek_flow(self):
         flow_pid = self.pid_controllers.get('flow_pid')
-        last_pump_duty_cycle = 0
+        if self._task_dict['pump']:
+            self._task_dict['pump'].cancel()
 
         def _flow():
             if self.system_running:
-                nonlocal last_pump_duty_cycle
                 current_flow = self._get_current_flow()
-                pump_duty_cycle = flow_pid.calculate(current_flow, last_pump_duty_cycle)
+                pump_duty_cycle = flow_pid.calculate(current_flow, self.last_pump_duty_cycle)
                 emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
-                last_pump_duty_cycle = pump_duty_cycle
+                self.last_pump_duty_cycle = pump_duty_cycle
             flow_task = set_timeout(_flow, flow_pid.dt)
             self._task_dict['pump'] = flow_task
 
@@ -209,18 +214,18 @@ class ControlMode:
 
     def _seek_diff_pressure(self):
         pressure_pid = self.pid_controllers.get('pressure_pid')
-        last_pump_duty_cycle = 0
+        if self._task_dict['pump']:
+            self._task_dict['pump'].cancel()
 
         def _diff_pressure():
             if self.system_running:
-                nonlocal last_pump_duty_cycle
                 current_diff_pressure = self._get_current_diff_pressure()
-                pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, last_pump_duty_cycle)
+                pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, self.last_pump_duty_cycle)
                 emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
 
-                last_pump_duty_cycle = pump_duty_cycle
+                self.last_pump_duty_cycle = pump_duty_cycle
 
             dp_task = set_timeout(_diff_pressure, pressure_pid.dt)
             self._task_dict['pump'] = dp_task
@@ -300,8 +305,8 @@ class ControlMode:
     def _get_dew_point_temp(self):
         from app import alarm_config
 
-        dew_point_temp = alarm_config.config['single']['T4-DewPoint']['value']
-        dew_point = self.plugin_manager.get_plugin_by_name('PHTs').sensors['PHT1'].get_cdu_data()["value"]
+        dew_point_temp = alarm_config.config['single']['T4-DewPoint'][0]['value']
+        dew_point = self.plugin_manager.get_plugin_by_name('PHTs').sensors['PHT1'].get_cdu_data()["DewPoint"]
         
         return dew_point_temp + dew_point
 
