@@ -209,7 +209,6 @@ class ControlMode:
                     "DutyCycle": int(pump_duty_cycle)
                 }, get_run_pump_id())
                 last_pump_duty_cycle = pump_duty_cycle
-            self._cancel_task()
             flow_task = set_timeout(_flow, flow_pid.dt)
             self._task_dict['pump'] = flow_task
 
@@ -222,7 +221,7 @@ class ControlMode:
                 valve_duty_cycle = temp_pid.calculate(current_temp, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control_by_name', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
-                }, '1')
+                }, 'Valve1')
                 last_valve_duty_cycle = valve_duty_cycle
 
             temp_task = set_timeout(_temp, temp_pid.dt)
@@ -261,7 +260,7 @@ class ControlMode:
                 valve_duty_cycle = temp_pid.calculate(current_temperature, last_valve_duty_cycle, -1)
                 emiter.emit('plugin_control_by_name', 'Valves', {
                     "DutyCycle": int(valve_duty_cycle)
-                }, '1')
+                }, 'Valve1')
                 last_valve_duty_cycle = valve_duty_cycle
             temp_task = set_timeout(_temp, temp_pid.dt)
             self._task_dict['valve'] = temp_task

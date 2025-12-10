@@ -210,7 +210,7 @@ plugins:
           DP1':
             attrs:
               value:
-                address: 3405
+                address: 3406
         group_list:
           - devices:
               - P1
