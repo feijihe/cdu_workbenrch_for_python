@@ -66,7 +66,7 @@ class Sensor(ABC):
         configs = alarm_config.config['single'].get(self.name, None)
         if configs is None:
             return sensor_state['work']
-        for item in configs():
+        for item in configs:
             key = item.get('key', 'value')
             if key not in self.data:
                 return sensor_state['no_work']

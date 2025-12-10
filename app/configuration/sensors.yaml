@@ -199,11 +199,15 @@ plugins:
             attrs:
               value:
                 address: 3400
-          # P5':
-          #   attrs:
-          #     value:
-          #       address: 3401
-          P5'':
+          P5':
+            attrs:
+              value:
+                address: 3401
+          DP1:
+            attrs:
+              value:
+                address: 3405
+          DP1':
             attrs:
               value:
                 address: 3405
@@ -224,10 +228,14 @@ plugins:
               - P4
               - P4'
             name: P4
-          # - devices:
-          #     - P5
-          #     - P5'
-          #   name: P5  
+          - devices:
+              - P5
+              - P5'
+            name: P5
+          - devices:
+              - DP1
+              - DP1'
+            name: DP1
   - temperature:
       properties:
         name: Temperatures

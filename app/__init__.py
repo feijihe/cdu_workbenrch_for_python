@@ -105,10 +105,12 @@ def on_plugin_error_change(has_error: bool):
     """
     if has_error:
         buzzer and buzzer.open()
-        emiter.emit('change_system_run_state', False)
+        emiter.emit('change_light_state', 'r', 1)
+        # emiter.emit('change_system_run_state', False)
     else:
         buzzer and buzzer.close()
-        emiter.emit('change_light_state', 'r', 0)
+        if system_info['run']:
+            emiter.emit('change_light_state', 'r', 0)
 
 @emiter.on('on_plugin_warning_change')
 def on_plugin_warning_change(has_warning: bool):
@@ -178,6 +180,8 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                     try:
                         plugin_manager.update_plugin_data()
                     except Exception as e:
+                        import traceback
+                        traceback.print_exc() 
                         print(f'插件数据更新失败: {str(e)}')
             schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
             # 启动插件数据更新线程

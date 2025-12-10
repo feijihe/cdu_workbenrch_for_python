@@ -172,7 +172,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
     )
 
     control_mode_config_address = { cfg['address']: name for name, cfg in control_mode_config.config.items()}
-    alarm_config_address_map = { item['address']: f'{name}.{i}.value' for name, items in alarm_config.config['single'].items() for i, item in enumerate(items) }
+    alarm_config_address_map = { item['address']: f'{name}.{i}' for name, items in alarm_config.config['single'].items() for i, item in enumerate(items) }
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -285,6 +285,9 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
             return False
 
         if address == 200: # 比例阀不做限制
+            return True
+        
+        if address in alarm_config_address_map:
             return True
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
@@ -485,12 +488,17 @@ def init_alarm_config():
 
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
-        old_value = get_dict_value_by_path(alarm_config.config['single'], path)
+        config = get_dict_value_by_path(alarm_config.config['single'], path)
+        key = config.get('key', 'value')
+        decimal_places = config.get('decimal_places', 0)
+        if decimal_places > 0:
+            value = int(value / (10 ** decimal_places))
+        old_value = config.get(key)
         if old_value is None:
             return f'{path} not exit.'
         if old_value == value:
             return False
-        set_dict_value_by_path(alarm_config.config['single'], path, value)
+        set_dict_value_by_path(alarm_config.config['single'], f"{path}.{key}", value)
         alarm_config.save_config()
         return True
 
