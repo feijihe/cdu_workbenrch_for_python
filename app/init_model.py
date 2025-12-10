@@ -238,6 +238,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
                 cur_pump = run_config.config['MB_server_config']['RunPump'].get('value', '0')
                 # 冷备模式关闭另一个水杯
                 emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(cur_pump))
+            emiter.emit('on_backup_mode_change', value)
 
         # 使用映射表替代多个if-return语句
         coil_handlers = {
