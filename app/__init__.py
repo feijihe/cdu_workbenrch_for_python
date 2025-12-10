@@ -66,10 +66,12 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
-            light_manager.only_open('g')
+            light_manager.close('r')
+            light_manager.open('g')
         else:
             plugin_manager.system_stop()
-            light_manager.only_open('r')
+            light_manager.close('g')
+            light_manager.open('r')
             
         # 检查是否需要更新状态
         if system_info['run'] == run_state:
