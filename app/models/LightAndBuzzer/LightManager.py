@@ -1,6 +1,5 @@
 from app.models.Emiter import emiter
 from app.utils import set_timeout
-from typing import Dict
 import yaml
 
 class Light():
@@ -44,12 +43,12 @@ class Light():
         _falsh()
 
 class LightManager():
-    def __init__(self, lights: Dict[str, Light] = {}) -> None:
-        self.lights: Dict[str, Light] = lights
+    def __init__(self, lights: dict[str, Light] = {}) -> None:
+        self.lights: dict[str, Light] = lights
 
     def init_lights(self):
-        with open('app/configuration/light.yaml', 'r', encoding='utf-8') as file:
-            lights_config = yaml.safe_load(file)
+        with open('app/configuration/light_buzzer.yaml', 'r', encoding='utf-8') as file:
+            lights_config = yaml.safe_load(file).get('lights', [])
         
         for light_config in lights_config:
             name = light_config['name']
@@ -89,7 +88,3 @@ class LightManager():
     def only_close(self, name):
         for _name, light in self.lights.items():
             light.close() if name == _name else light.open()
-
-class Buzzer(Light):
-    def __init__(self, address=771, state=0) -> None:
-        super().__init__(address, state)

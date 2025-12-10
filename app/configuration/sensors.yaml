@@ -413,6 +413,7 @@ computed_devices:
     type: temperature
     decimal_places: 1
     name: T4 - T1
+    address: 1601
     value:
       expression: Temperatures.T4.value - Temperatures.T1.value
   Cooling_Capacity:
@@ -420,6 +421,7 @@ computed_devices:
     type: other
     decimal_places: 1
     name: CAP
+    address: 1602
     value:
       expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
   Differential_Pressure:
@@ -427,6 +429,7 @@ computed_devices:
     type: pressure
     decimal_places: 1
     name: P4 - P3
+    address: 1603
     value:
       expression: Pressures.P4.value - Pressures.P3.value
   Total_Flow:
@@ -434,6 +437,7 @@ computed_devices:
     type: flow
     decimal_places: 1
     name: F2
+    address: 1604
     value:
       expression: Flows.F2.value
   DP1:
@@ -441,6 +445,7 @@ computed_devices:
     type: pressure
     decimal_places: 1
     name: P4 - P5'
+    address: 1605
     value:
       expression: Pressures.P4.value - Pressures.P5''.value
   Cv:
@@ -448,6 +453,7 @@ computed_devices:
     type: other
     decimal_places: 1
     name: Cv
+    address: 1606
     value:
       expression: Flows.F2.value * 0.2642 * ((Pressures.P4.value - Pressures.P5''.value) ** 0.5)
   P1-P2:
@@ -455,11 +461,13 @@ computed_devices:
     type: pressure
     decimal_places: 1
     name: P1 - P2
+    address: 1607
     value:
       expression: Pressures.P1.value - Pressures.P2.value
   T4-DewPoint:
     unit: ''
     type: other
     name: 'T4 - Dew Point'
+    address: 1608
     value:
       expression: Temperatures.T4.value - PHTs.PHT1.DewPoint
