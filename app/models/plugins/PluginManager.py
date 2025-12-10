@@ -131,6 +131,7 @@ class PluginManager:
         if Linkages is not None:
             for config in Linkages:
                 sensors = config.get('sensors', [])
+                address = config.get('address')
                 flag = False
                 for sensor_cfg in sensors:
                     plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
@@ -139,10 +140,12 @@ class PluginManager:
                     value = sensor.formula_value.get(key) or sensor._format_data(key)
                     if not compare(value, sensor_cfg['value'], sensor_cfg['comparator']):
                         flag = False
+                        emiter.emit('mb_server_set_values', 'coils', address, [0])
                         break
                     else:
                         flag = True
                 if flag:
+                    emiter.emit('mb_server_set_values', 'coils', address, [1])
                     if config.get('level', 'warning') == 'error':
                         has_error = True
                     else:
