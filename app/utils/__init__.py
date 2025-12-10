@@ -1,7 +1,7 @@
 import asyncio
 from app.models.PID import PID
 from typing import Any
-from .cronScheduler import CronScheduler
+from .cronScheduler import schedule_cron_job
 import yaml
 
 async def async_scheduler(task_function, interval=2.0):
@@ -201,7 +201,7 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
     """
     # 创建全局调度器实例
     if not hasattr(schedule_cron_job, 'scheduler'):
-        schedule_cron_job.scheduler = CronScheduler()
+        schedule_cron_job.scheduler = schedule_cron_job
     
     return schedule_cron_job.scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
 
