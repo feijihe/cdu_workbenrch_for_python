@@ -91,7 +91,7 @@
     "Temp": {
       "Dt": {
         "unit": "S",
-        "value": 10
+        "value": 5
       },
       "Kd": 0,
       "Ki": 0.0,
