@@ -117,7 +117,7 @@ class PluginManager:
             items = alarm_config.config['single'].get(computed_sensor['name'])
             if items is None:
                 continue
-            for item in items():
+            for item in items:
                 key = item.get('key', 'value')
                 if key not in computed_sensor:
                     continue

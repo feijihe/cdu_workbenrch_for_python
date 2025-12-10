@@ -351,4 +351,4 @@ def get_run_pump_id():
     
     run_pump_id = mbs_cfg["RunPump"]['value']
 
-    return str(run_pump_id)
+    return f'Pump{run_pump_id}'

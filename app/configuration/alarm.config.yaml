@@ -182,7 +182,7 @@ single:
       decimal_places: 1
 Linkages:
   - name: Pump1 dry running # 泵1空转
-    level: 
+    # level: warning
     address: 2637
     sensors:
       - comparator: '>'
@@ -195,7 +195,7 @@ Linkages:
         plugin: Flows
         value: 0
   - name: Pump2 dry running # 泵2空转
-    level: error
+    # level: error
     address: 2638
     sensors:
       - comparator: '>'
@@ -208,7 +208,7 @@ Linkages:
         plugin: Flows
         value: 0
   - name: Valve1 dry running # 阀1空转
-    level: error
+    # level: error
     address: 2639
     sensors:
       - comparator: '>'
