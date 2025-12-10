@@ -90,12 +90,11 @@ class PluginManager:
             plugin.update_date_by_result(read_result)
         self.computed_sensors = self.get_computed_sensors(True)
 
-        start_address = 1600
         for computed_sensor in self.computed_sensors:
-            start_address += 1
+            address = computed_sensor['address']
             value = computed_sensor['value']
             value = to_u16(int(value))
-            emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
+            emiter.emit('mb_server_set_values', 'holding_registers', address, value)
         
         self.check_sensor_state()
 
@@ -305,6 +304,7 @@ class PluginManager:
                     'Id': id, 
                     'name': cfg.get('name', ''), 
                     'label': id, 
+                    'address': cfg.get('address', 0),
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 
                     'value': value,
