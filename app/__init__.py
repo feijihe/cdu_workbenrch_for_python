@@ -96,6 +96,29 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         print(f'切换系统运行状态失败: {str(e)}')
         return False
 
+@emiter.on('on_plugin_error_change')
+def on_plugin_error_change(has_error: bool):
+    """处理插件错误状态变化
+    
+    Args:
+        has_error: 是否有错误
+    """
+    if has_error:
+        buzzer and buzzer.open()
+        emiter.emit('change_system_run_state', False)
+    else:
+        buzzer and buzzer.close()
+        emiter.emit('change_light_state', 'r', 0)
+
+@emiter.on('on_plugin_warning_change')
+def on_plugin_warning_change(has_warning: bool):
+    """处理插件警告状态变化
+    
+    Args:
+        has_warning: 是否有警告
+    """
+    light_manager.open('y') if has_warning else light_manager.close('r')
+
 def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
     
@@ -135,7 +158,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             init_modbus_clients(config, modbus_client_manager)
 
             plugin_manager.init_plugins(run_config)
-            from .models.LightManager import Buzzer
+            from .models.LightAndBuzzer.Buzzer import Buzzer
             global buzzer 
             buzzer = Buzzer()
             # 初始化插件

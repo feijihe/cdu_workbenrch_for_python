@@ -27,6 +27,8 @@ class PluginManager:
             'read': [],
             'write': []
         }
+        self._has_error = False
+        self._has_warning = False
 
     def init_plugins(self, run_config):
         with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
@@ -146,13 +148,12 @@ class PluginManager:
                         has_error = True
                     else:
                         has_warning = True
-        if has_error:
-            buzzer.open()
-            emiter.emit('change_system_run_state', False)
-        else:
-            emiter.emit('change_light_state', 'r', 0)
-            buzzer.close()
-        emiter.emit('change_light_state', 'y', 1) if has_warning else emiter.emit('change_light_state', 'y', 0)
+        if has_error != self._has_error:
+            self._has_error = has_error
+            emiter.emit('on_plugin_error_change', has_error)
+        if has_warning != self._has_warning:
+            self._has_warning = has_warning
+            emiter.emit('on_plugin_warning_change', has_warning)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
