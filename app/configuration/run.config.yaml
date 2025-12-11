@@ -8,6 +8,13 @@ MB_server_config:
     data_type: coils
     delay: 60
     value: false
+    children:
+      - address: 30
+        value: 0
+      - address: 31
+        value: 2
+      - address: 32
+        value: 0
   HotBackupMode:
     address: 10
     data_type: coils
@@ -16,6 +23,13 @@ MB_server_config:
     address: 15
     data_type: holding_registers
     value: 1
+    children:
+      - address: 33
+        value: 0
+      - address: 34
+        value: 0
+      - address: 35
+        value: 0
   control_mode:
     address: 10
     data_type: holding_registers
