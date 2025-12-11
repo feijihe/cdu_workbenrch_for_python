@@ -306,9 +306,9 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
         if address is None:
             return
         decimal_places = config.get('decimal_places', 0)
-        _value = config.get('value', 0)
+        value = config.get('value', 0)
         if decimal_places > 0:
-            value = _value * (10 ** decimal_places)
+            value = value * (10 ** decimal_places)
         write_value = to_u16(int(value))
         data_type = config.get('data_type', 'holding_registers')
         mb_server_app.set_values(data_type, address, [write_value])
