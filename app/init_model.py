@@ -3,7 +3,7 @@ from typing import Dict, List, Optional, Any
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import set_dict_value_by_path, get_dict_value_by_path
+from app.utils import set_dict_value_by_path, get_dict_value_by_path, set_timeout, get_key_map_path
 from app.models.MBServerApp.address import *
 
 
@@ -171,8 +171,9 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
         },
     )
 
-    control_mode_config_address = { cfg['address']: name for name, cfg in control_mode_config.config.items()}
-    alarm_config_address_map = { item['address']: f'{name}.{i}' for name, items in alarm_config.config['single'].items() for i, item in enumerate(items) }
+    control_mode_config_address = get_key_map_path(control_mode_config.config, 'address')
+    alarm_config_address_map = get_key_map_path(alarm_config.config['single'], 'address')
+    run_config_address_map = get_key_map_path(run_config.config, 'address')
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -306,10 +307,14 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
             return
         decimal_places = config.get('decimal_places', 0)
         _value = config.get('value', 0)
-        value = _value * (10 ** decimal_places)
+        if decimal_places > 0:
+            value = _value * (10 ** decimal_places)
         write_value = to_u16(int(value))
         data_type = config.get('data_type', 'holding_registers')
         mb_server_app.set_values(data_type, address, [write_value])
+        if 'children' in config and isinstance(config['children'], list):
+            for child in config['children']:
+                set_registers_values(child)
 
     for config in control_mode_config.config.values():
         set_registers_values(config)
