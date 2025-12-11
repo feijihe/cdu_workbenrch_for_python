@@ -15,19 +15,25 @@ class ValveSensor(Sensor):
         self.open(0)
     
     def open(self, duty_cycle: int = 100):
-        emiter.emit('plugin_control', 'Valves', {
+        emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": duty_cycle
         }, [0])
     
     def calcul_state(self, value=None) -> int:
-        return sensor_state['work']
+        # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
+        if 'Voltage' in self.data and self.data['Voltage'] == 0:
+            return sensor_state['error']
+        # 占空比为0时，状态为无工作
+        if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
+            return sensor_state['no_work']
+        return super().calcul_state()
     
     def get_cdu_data(self):
         res = {}
         for key in self.keys:
             res[key] = self._format_data(key)
         res['state'] = self.state
-        res['Status'] = 1 if self.state == sensor_state['work'] else 0
+        # res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = self.name
         res["Name"] = self.name
 

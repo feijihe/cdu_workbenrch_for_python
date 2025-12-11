@@ -19,8 +19,9 @@ class PID:
         self.max_value = option.get('max_value', self.max_value)
         self.min_value = option.get('min_value', self.min_value)
     
-    def calculate(self, current_value, last_value = 0, flag = 1):
-        error = (self.target_value - current_value) * flag
+    def calculate(self, current_value, last_value = 0, flag = 1, target_value=None):
+        _target_value = target_value or self.target_value
+        error = (_target_value - current_value) * flag
 
         self.integral += error * self.dt
         derivative = (error - self.previous_error) / self.dt

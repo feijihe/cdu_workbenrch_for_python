@@ -15,24 +15,10 @@ class ReadOnlySensor(Sensor):
     def open(self):
         pass
 
-    @property
-    def state(self) -> int:
-        value = self.data.get('value', None)
-        max_value = self.param_defaults.get('value', {}).get('max', None)
-        min_value = self.param_defaults.get('value', {}).get('min', None)
-        
-        if value is None:
-            return sensor_state['no_work']
-        
-        if max_value is not None and value > max_value:
-            return sensor_state['error']
-        if min_value is not None and value < min_value:
-            return sensor_state['error']
-        return sensor_state['work']
-
     def get_cdu_data(self):
         res = {}
-        res.update(self.data)
+        for key in self.keys:
+            res[key] = self._format_data(key)
         res['value'] = self._format_data('value')
         res["name"] = self.name
         res["label"] = self.name

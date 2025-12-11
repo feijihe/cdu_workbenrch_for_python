@@ -17,10 +17,12 @@ from .init_model import (
     init_modbus_server, 
     init_modbus_clients, 
     init_run_config, 
-    init_light_manager
+    init_light_manager,
+    init_alarm_config
 )
 
 # alarm_log = AlarmLog()
+global buzzer
 
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
@@ -28,6 +30,7 @@ plugin_manager = init_plugin_manager()
 setting_object, control_mode_config, temp_pid, flow_pid, pressure_pid = init_pid_and_settings()
 run_config = init_run_config()
 light_manager = init_light_manager()
+alarm_config = init_alarm_config()
 
 _is_update_data = False  # 是否更新插件数据
 
@@ -50,7 +53,7 @@ def connected_change(is_connected: bool):
         print('Modbus连接已断开, 取消插件数据更新任务')
 
 @emiter.on('change_system_run_state')
-def change_system_run_state(run_state: bool) -> bool:
+def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     """切换系统运行状态
     
     Args:
@@ -63,10 +66,12 @@ def change_system_run_state(run_state: bool) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
-            light_manager.only_open('g')
+            light_manager.close('r')
+            light_manager.open('g')
         else:
             plugin_manager.system_stop()
-            light_manager.only_open('r')
+            light_manager.close('g')
+            light_manager.open('r')
             
         # 检查是否需要更新状态
         if system_info['run'] == run_state:
@@ -75,6 +80,10 @@ def change_system_run_state(run_state: bool) -> bool:
         # 更新并保存配置
         run_config.config['MB_server_config']['system_run']['value'] = run_state
         run_config.save_config()
+        if write2mbs:
+            address = run_config.config['MB_server_config']['system_run']['address']
+            
+            emiter.emit('mb_server_set_values', 'holding_registers', address, run_state)
         
         print(f'切换系统运行状态为: {run_state}')
         
@@ -89,7 +98,32 @@ def change_system_run_state(run_state: bool) -> bool:
         print(f'切换系统运行状态失败: {str(e)}')
         return False
 
-def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -> Quart:
+@emiter.on('on_plugin_error_change')
+def on_plugin_error_change(has_error: bool):
+    """处理插件错误状态变化
+    
+    Args:
+        has_error: 是否有错误
+    """
+    if has_error:
+        buzzer and buzzer.open()
+        emiter.emit('change_light_state', 'r', 1)
+        # emiter.emit('change_system_run_state', False)
+    else:
+        buzzer and buzzer.close()
+        if system_info['run']:
+            emiter.emit('change_light_state', 'r', 0)
+
+@emiter.on('on_plugin_warning_change')
+def on_plugin_warning_change(has_warning: bool):
+    """处理插件警告状态变化
+    
+    Args:
+        has_warning: 是否有警告
+    """
+    light_manager.open('y') if has_warning else light_manager.close('r')
+
+def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
     
     Args:
@@ -127,8 +161,11 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             # 初始化Modbus客户端
             init_modbus_clients(config, modbus_client_manager)
 
-            # 初始化插件
             plugin_manager.init_plugins(run_config)
+            from .models.LightAndBuzzer.Buzzer import Buzzer
+            global buzzer 
+            buzzer = Buzzer()
+            # 初始化插件
             light_manager.init_lights()
             
             # 如果系统运行, 则启动插件
@@ -145,6 +182,8 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
                     try:
                         plugin_manager.update_plugin_data()
                     except Exception as e:
+                        import traceback
+                        traceback.print_exc() 
                         print(f'插件数据更新失败: {str(e)}')
             schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
             # 启动插件数据更新线程
@@ -159,7 +198,7 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             # 初始化SNMP服务器
             init_snmp_server(config)
             # 初始化Modbus服务器
-            init_modbus_server(config, run_config, setting_object, control_mode_config)
+            init_modbus_server(config, run_config, setting_object, control_mode_config, alarm_config)
 
             # 配置PID控制器
             pid_controllers = {

@@ -56,7 +56,6 @@ class CronScheduler:
                 )
                 
                 self.jobs[job_id] = job
-                print(f"任务 {job_id} 已添加，cron 表达式: {cron_expression}")
                 return job_id
                 
         except Exception as e:
@@ -92,3 +91,5 @@ class CronScheduler:
         """停止调度器"""
         self.scheduler.shutdown()
         print("调度器已停止")
+
+cron_scheduler = CronScheduler()

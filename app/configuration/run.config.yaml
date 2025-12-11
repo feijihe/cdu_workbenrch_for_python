@@ -1,18 +1,13 @@
 MB_client_config:
-  Pumps.1.DutyCycle: 0
-  Pumps.2.DutyCycle: 0
-  Valves.1.DutyCycle: 0
+  Pumps.Pump1.DutyCycle: 0
+  Pumps.Pump2.DutyCycle: 0
+  Valves.Valve1.DutyCycle: 0
 MB_server_config:
   AutoSwitchToAutoMode:
     address: 11
     data_type: coils
     delay: 60
     value: false
-  Cv_threshold:
-    address: 2400
-    data_type: holding_registers
-    decimal_places: 1
-    value: 15
   HotBackupMode:
     address: 10
     data_type: coils
@@ -28,4 +23,4 @@ MB_server_config:
   system_run:
     address: 1
     data_type: holding_registers
-    value: false
+    value: true
