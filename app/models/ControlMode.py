@@ -204,7 +204,7 @@ class ControlMode:
                 pump_duty_cycle = flow_pid.calculate(current_flow, self.last_pump_duty_cycle)
                 emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                }, get_run_pump_id())
+                }, get_run_pump_id(), True)
                 self.last_pump_duty_cycle = pump_duty_cycle
             flow_task = set_timeout(_flow, flow_pid.dt)
             self._task_dict['pump'] = flow_task
@@ -223,7 +223,7 @@ class ControlMode:
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, self.last_pump_duty_cycle)
                 emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": int(pump_duty_cycle)
-                }, get_run_pump_id())
+                }, get_run_pump_id(), True)
 
                 self.last_pump_duty_cycle = pump_duty_cycle
 

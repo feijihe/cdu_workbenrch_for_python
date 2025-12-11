@@ -18,13 +18,14 @@ def init_plugin_manager():
     plugin_manager = PluginManager()
 
     @emiter.on('plugin_control_by_name')
-    def plugin_control_by_name(name: str, values: Dict, id: Optional[str] = None) -> Any:
+    def plugin_control_by_name(name: str, values: Dict, id: Optional[str] = None, is_close_other: bool = False) -> Any:
         """处理插件控制事件
         
         Args:
             name: 插件名称
             values: 控制参数值
             id: 可选的插件ID
+            is_close_other: 是否关闭其他插件，默认False
             
         Returns:
             成功时返回True，失败时返回错误信息
@@ -44,6 +45,9 @@ def init_plugin_manager():
             if not valid:
                 print(f"插件{name}参数校验失败: {result}")
                 return result
+            
+            if id is not None and is_close_other:
+                set_timeout(lambda: close_other_pumps(name, id), 2)
             
             success, res = plugin.write_modbus(values, id)
             if not success:
@@ -173,7 +177,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
 
     control_mode_config_address = get_key_map_path(control_mode_config.config, 'address')
     alarm_config_address_map = get_key_map_path(alarm_config.config['single'], 'address')
-    run_config_address_map = get_key_map_path(run_config.config, 'address')
+    run_config_address_map = get_key_map_path(run_config.config['MB_server_config'], 'address')
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -218,7 +222,11 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
             path = alarm_config_address_map[address]
             emiter.emit('change_alarm_config', path, values[0])
             return
-            
+        if address in run_config_address_map:
+            path = run_config_address_map[address]
+            emiter.emit('change_run_config_mbs_by_path', path, values[0])
+            return
+
         # 处理插件控制
         index = address if address < 100 else address // 100 * 100
         emiter.emit('plugin_control_by_index', index, address, values)
@@ -326,6 +334,10 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
     for items in alarm_config.config['single'].values():
         for item in items:
             set_registers_values(item)
+    
+    is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
+    from app import on_backup_mode_change
+    on_backup_mode_change(is_hot_backup_mode)
 
     return mb_server_app
 
@@ -473,6 +485,24 @@ def init_run_config():
         if is_changed:
             run_config.save_config()
         return is_changed
+
+    @emiter.on('change_run_config_mbs_by_path')
+    def change_run_config_mbs_by_path(path, value):
+        config = get_dict_value_by_path(run_config.config['MB_server_config'], path)
+        if config is None:
+            return f'{path} not exit.'
+        key = config.get('key', 'value')
+        decimal_places = config.get('decimal_places', 0)
+        if decimal_places > 0:
+            value = int(value / (10 ** decimal_places))
+        old_value = config.get(key)
+        if old_value is None:
+            return f'{path} not exit.'
+        if old_value == value:
+            return False
+        set_dict_value_by_path(run_config.config['MB_server_config'], f"{path}.{key}", value)
+        run_config.save_config()
+        return True
 
     return run_config
 
