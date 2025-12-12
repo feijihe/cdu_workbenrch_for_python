@@ -101,3 +101,23 @@ def merge_contiguous_addresses(addresses: list[int], method: str) -> list[dict]:
     
     merged.append({'start': start, 'count': count, 'method': method})
     return merged
+
+def compare(value, compare_value, comparator: str):
+    if comparator == '>':
+        return value > compare_value
+    elif comparator == '<':
+        return value < compare_value
+    elif comparator == '>=':
+        return value >= compare_value
+    elif comparator == '<=':
+        return value <= compare_value
+    elif comparator == '==':
+        return value == compare_value
+    elif comparator == '!=':
+        return value != compare_value
+    elif comparator == 'range':
+        return compare_value[0] <= value <= compare_value[1]
+    elif comparator == 'out_range':
+        return value < compare_value[0] or value > compare_value[1]
+    else:
+        return False

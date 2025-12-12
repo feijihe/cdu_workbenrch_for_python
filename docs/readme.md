@@ -1,3 +1,28 @@
+# Event Name
+
+| 事件名称 | 事件描述 | 参数 |
+| -------- | -------- | -------- |
+| `modbus_connected_change` | Modbus连接状态改变 | `(bool)` |
+| `change_system_run_state` | 改变系统运行状态 | `(bool)` |
+| `change_control_mode` | 改变控制模式 | `(int, bool)` |
+| `plugin_control_by_name` | 插件控制事件，通过插件名称 | `(str, dict, Optional[str])` |
+| `plugin_control_by_index` | 插件控制事件，通过插件索引 | `(int, dict, Optional[str])` |
+| `plugin_control_close_other_sensors` | 关闭其他传感器, 排除当前传感器, 传入`None`时关闭所有传感器 | `(str)` |
+| `modbus_client_write` | Modbus客户端写入事件 | `(str, int, list[int])` |
+| `modbus_client_read` | Modbus客户端读取事件 | `(str, int, int)` |
+| `mb_server_set_values` | 设置Modbus服务器寄存器值 | `(str, int, list[int])` |
+| `change_control_mode_config` | 改变控制模式配置 | `(dict)` |
+| `change_backup_mode` | 改变备份模式 | `(int)` |
+| `change_run_pump` | 改变冷备模式下运行的泵 | `(int)` |
+| `change_auto_switch_to_auto_mode` | 改变自动切换到自动模式 | `(bool)` |
+| `change_run_config_mbc` | 改变运行配置，主要用于改变Modbus客户端的读取地址 | `(dict)` |
+| `change_run_config_mbs` | 改变运行配置，主要用于改变Modbus服务器的读取地址 | `(dict)` |
+| `change_light_state` | 改变灯的状态 | `(str, int)` |
+| `change_alarm_config` | 改变报警配置 | `(str, dict)` |
+| `on_change_system_run_state` | 监听系统运行状态改变 | `(bool)` |
+
+
+
 ## ControlMode
 
 **@property**

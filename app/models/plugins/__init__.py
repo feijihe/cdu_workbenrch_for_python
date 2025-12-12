@@ -111,9 +111,17 @@ class Plugin():
         return self.sensors[id].get_redfish_data()
 
     def get_cdu_data(self) -> Dict:
-        if len(self.group_manager_list) > 0:
-            return [group.sensor.get_cdu_data() for group in self.group_manager_list]
-        return [sensor.get_cdu_data() for sensor in self.sensors.values()]
+        result = []
+        for group in self.group_manager_list:
+            result.append(group.sensor.get_cdu_data())
+        for sensor in self.sensors.values():
+            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
+                continue
+            result.append(sensor.get_cdu_data())
+        return result
+        # if len(self.group_manager_list) > 0:
+        #     return [group.sensor.get_cdu_data() for group in self.group_manager_list]
+        # return [sensor.get_cdu_data() for sensor in self.sensors.values()]
     
     def get_cdu_data_by_id(self, id: str) -> Dict:
         if len(self.group_manager_list) > 0:
@@ -165,7 +173,6 @@ class Plugin():
 
     def update_data(self, data: List[Any], address_map_data):
         i = 0
-        state_address = 1500
         def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
             for key in sensor.keys:
@@ -185,6 +192,10 @@ class Plugin():
                         if write_value is not None:
                             emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
+            state_address = self.index + i
+            state = sensor.state
+            emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
+            i += 1
         
         if len(self.group_manager_list) > 0:
             for group_manager in self.group_manager_list:
@@ -192,16 +203,12 @@ class Plugin():
                 index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
                 item = data[index]
                 _update_register_address(sensor, item, index)
-                emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
-                state_address += 1
         
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
                 continue
             _update_register_address(sensor, item, index)
-            emiter.emit('mb_server_set_values', 'holding_registers', state_address, sensor.state)
-            state_address += 1
         for index,item in enumerate(data):
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
@@ -370,40 +377,46 @@ class Plugin():
                 sensors = [self.sensors[device_id] for device_id in devices]
                 self.group_manager_list.append(GroupManager(sensors))
 
+    def _switch_run(self, stop_sensor_id: str, start_sensor_id: str=None):
+        """切换传感器的状态"""
+        """
+        先把占空比调小，再用低占空比开启新水泵，
+        等新水泵运行到指定时间，再关闭旧水泵，
+        最后把占空比调回原来的比例。
+        """
+        stop_sensor = self.sensors[stop_sensor_id]
+        stop_sensor.close()
+        if start_sensor_id:
+            start_sensor = self.sensors[start_sensor_id]
+            start_sensor.open()
+    
+    def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: list=None):
+        """获取下一个可用的传感器ID"""
+        if sensor_name_list is None:
+            sensor_name_list = list(self.sensors.keys())
+        next_sensor_name = get_next_item_in_list(sensor_name_list, current_sensor_name)
+        next_sensor = self.sensors[next_sensor_name]
+        while next_sensor.state == sensor_state['error']:
+            next_sensor_name = get_next_item_in_list(sensor_name_list, next_sensor_name)
+            next_sensor = self.sensors[next_sensor_name]
+            if next_sensor_name == current_sensor_name:
+                # 所有传感器都错误，无法切换
+                print(f'所有传感器 {self.name} 状态错误，无法切换')
+                return None
+        return next_sensor_name
+
     def auto_switch(self, device_id_list: list, operating_cycle: int, current_device_id: str=None):
         """切换传感器的状态"""
         if current_device_id is None:
             current_device_id = device_id_list[0]
         def switch_sensor():
-            current_sensor = self.sensors[current_device_id]
-            next_device_id = get_next_item_in_list(device_id_list, current_device_id)
-            next_sensor = self.sensors[next_device_id]
-            while next_sensor.state == sensor_state['error']:
-                print(f'传感器 {self.name} {next_device_id} 状态错误，切换到下一个继续尝试')
-                next_device_id = get_next_item_in_list(device_id_list, next_device_id)
-                next_sensor = self.sensors[next_device_id]
-                if next_device_id == current_device_id:
-                    print(f'当前运行传感器：{self.name} {current_device_id}， 已切换到最后一个传感器，无多余可用传感器')
-                    self.auto_switch(device_id_list, operating_cycle, current_device_id)
-                    return 
-            """
-            先把占空比调小，再用低占空比开启新水泵，
-            等新水泵运行到指定时间，再关闭旧水泵，
-            最后把占空比调回原来的比例。
-            """
-            current_duty_cycle = current_sensor.data.get('DutyCycle', 0)
-            _duty_cycle = max(20, current_duty_cycle // 2) # 占空比不能低于20%
-            self.write_modbus({ "DutyCycle": _duty_cycle }, current_sensor.name)
-            next_sensor.open(_duty_cycle)
-            def close_current_sensor():
-                current_sensor.close()
-                next_sensor.open(current_duty_cycle)
-                (times, units) = format_times(operating_cycle)
-                time_str = ' '.join([f'{time} {unit}' for time, unit in zip(times, units)])
-                print(f'{self.name} {current_device_id} 已运行 {time_str}, 切换到传感器 {next_device_id}')
-            # 等待新水泵运行到指定时间
-            set_timeout(close_current_sensor, 10)
+            nonlocal current_device_id
+            next_device_id = self._get_next_valid_sensor_name(current_device_id, device_id_list)
+            if next_device_id is None:
+                return
+            self._switch_run(current_device_id, next_device_id)
+            current_device_id = next_device_id
 
-            self.auto_switch(device_id_list, operating_cycle, next_device_id)
+            return switch_sensor(device_id_list, operating_cycle, next_device_id)
         # schedule_cron_job(switch_sensor, cron)
-        set_timeout(switch_sensor, operating_cycle)
+        return set_timeout(switch_sensor, operating_cycle)

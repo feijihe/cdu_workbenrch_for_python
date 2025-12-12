@@ -3,12 +3,13 @@ import re
 from typing import Dict
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
+from app.models.Emiter import emiter
 
 class Sensor(ABC):
     name: str
     config: Dict
     default_config: Dict
-    state: str
+    state: int
     data: Dict
     redfish_version: str = 'v1_7_0'
     index: int = 0
@@ -24,6 +25,7 @@ class Sensor(ABC):
         self.formula_value = {
             key: None for key in self.keys
         }
+        self.state = sensor_state['no_work']
 
     @abstractmethod
     def close(self):
@@ -36,6 +38,7 @@ class Sensor(ABC):
     # @abstractmethod
     def update_data(self, data: Dict):
         self.data = data
+        self.state = self.calcul_state()
 
     @abstractmethod
     def get_redfish_data(self) -> dict:
@@ -47,18 +50,34 @@ class Sensor(ABC):
         """格式化传感器数据"""
         pass
 
-    @property
-    def state(self) -> int:
-        """
-        Returns:
-            int: 0 1 3 4
-        """
-        return self.calcul_state()
+    # def state(self) -> int:
+    #     """
+    #     Returns:
+    #         int: 0 1 3 4
+    #     """
+    #     return self.calcul_state()
     
-    @abstractmethod
-    def calcul_state(self, value=None) -> int:
+    # @abstractmethod
+    def calcul_state(self) -> int:
         """计算传感器状态"""
-        pass
+        from app import alarm_config
+        from app.models.utils import compare
+        
+        configs = alarm_config.config['single'].get(self.name, None)
+        if configs is None:
+            return sensor_state['work']
+        for item in configs:
+            key = item.get('key', 'value')
+            if key not in self.data:
+                return sensor_state['no_work']
+            value = self.formula_value.get(key) or self._format_data(key)
+            if not compare(value, item['value'], item['comparator']):
+                emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                level = item.get('level', 'warning')
+                return sensor_state[level]
+            else:
+                emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+        return sensor_state['work']
 
     def _format_data(self, key: str, data = None):
         """格式化数据"""
@@ -143,6 +162,8 @@ __all__ = [
     'sensor_state',
     'PhSensor',
     'PhtSensor',
+    'LeakageSensor',
+    'LiquidSensor'
 ]
 
 
@@ -154,3 +175,5 @@ from .TemperatureSensor import TemperatureSensor
 from .PressureSensor import PressureSensor
 from .PhSensor import PhSensor
 from .PhtSensor import PhtSensor
+from .LeakageSensor import LeakageSensor
+from .LiquidSensor import LiquidSensor

@@ -1,4 +1,3 @@
-
 from app.models.plugins import Plugin
 from app.models.Emiter import emiter
 from typing import Dict, List
@@ -28,6 +27,8 @@ class PluginManager:
             'read': [],
             'write': []
         }
+        self._has_error = False
+        self._has_warning = False
 
     def init_plugins(self, run_config):
         with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
@@ -79,21 +80,82 @@ class PluginManager:
 
     # 更新插件数据
     def update_plugin_data(self):
+        from app.models.Sensor import sensor_state
+
         read_result = self._get_read_result()
         if read_result is None:
             print('Modbus client not connected, update data failed')
             return
         for plugin in self.plugin_dict.values():
             plugin.update_date_by_result(read_result)
-
         self.computed_sensors = self.get_computed_sensors(True)
 
-        start_address = 1600
         for computed_sensor in self.computed_sensors:
-            start_address += 1
+            address = computed_sensor['address']
             value = computed_sensor['value']
             value = to_u16(int(value))
-            emiter.emit('mb_server_set_values', 'holding_registers', start_address, value)
+            emiter.emit('mb_server_set_values', 'holding_registers', address, value)
+        
+        self.check_sensor_state()
+
+    def check_sensor_state(self, ):
+        from app import alarm_config, buzzer
+        from app.models.Sensor import sensor_state
+        from app.models.utils import compare
+
+
+        has_error = False
+        has_warning = False
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                if sensor.state == sensor_state['error']:
+                    has_error = True
+                if sensor.state == sensor_state['warning']:
+                    has_warning = True
+        
+        for computed_sensor in self.computed_sensors:
+            items = alarm_config.config['single'].get(computed_sensor['name'])
+            if items is None:
+                continue
+            for item in items:
+                key = item.get('key', 'value')
+                if key not in computed_sensor:
+                    continue
+                value = computed_sensor[key]
+                if not compare(value, item['value'], item['comparator']):
+                    has_warning = True
+                    emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                else:
+                    emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+        Linkages = alarm_config.config.get('Linkages')
+        if Linkages is not None:
+            for config in Linkages:
+                sensors = config.get('sensors', [])
+                address = config.get('address')
+                flag = False
+                for sensor_cfg in sensors:
+                    plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
+                    sensor = plugin.sensors[sensor_cfg['sensor']]
+                    key = sensor_cfg.get('key', 'value')
+                    value = sensor.formula_value.get(key) or sensor._format_data(key)
+                    if not compare(value, sensor_cfg['value'], sensor_cfg['comparator']):
+                        flag = False
+                        emiter.emit('mb_server_set_values', 'coils', address, [0])
+                        break
+                    else:
+                        flag = True
+                if flag:
+                    emiter.emit('mb_server_set_values', 'coils', address, [1])
+                    if config.get('level', 'warning') == 'error':
+                        has_error = True
+                    else:
+                        has_warning = True
+        if has_error != self._has_error:
+            self._has_error = has_error
+            emiter.emit('on_plugin_error_change', has_error)
+        if has_warning != self._has_warning:
+            self._has_warning = has_warning
+            emiter.emit('on_plugin_warning_change', has_warning)
 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> Dict[str, Dict]:
@@ -149,7 +211,7 @@ class PluginManager:
                     if key in _data:
                         has_data = True
                         # data[f'{plugin.name}_{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data)
-                        data[f'{plugin.name}_{sensor.name}_{key}'] = sensor._format_data(key, _data)
+                        data[f'{sensor.name}_{key}'] = sensor._format_data(key, _data)
         return data if has_data else None
 
     def _update_config(self, config):
@@ -210,7 +272,7 @@ class PluginManager:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
-        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.]*' # 匹配变量名 包含下划线和点号
+        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.\']*' # 匹配变量名 包含下划线和点号
 
         for id, cfg in computed_devices.items():
             expression: str = cfg.get('value', {}).get('expression', '')
@@ -237,12 +299,15 @@ class PluginManager:
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
                 value = evaluate_expression(_expression)
+                if isinstance(value, complex):
+                    value = 0
                 if calculate_decimal_places:
                     value = value * (10 ** decimal_places)
                 result.append({
                     'Id': id, 
                     'name': cfg.get('name', ''), 
                     'label': id, 
+                    'address': cfg.get('address', 0),
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 
                     'value': value,
@@ -255,4 +320,3 @@ class PluginManager:
         if data is None:
             return
         save_data_2_csv(data)
-

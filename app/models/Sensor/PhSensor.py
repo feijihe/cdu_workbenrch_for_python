@@ -16,17 +16,11 @@ class PhSensor(Sensor):
     def open(self):
         pass
 
-    def calcul_state(self, value=None) -> int:
-        ph = value if value is not None else self._format_data("value")
-        if ph < 0 or ph > 14:
-            return sensor_state['work']
-        else:
-            return sensor_state['no_work']
-
     def get_cdu_data(self) -> dict:
         res = {}
         for key in self.keys:
             res[key] = self._format_data(key)
+        res['state'] = self.state
         res["name"] = self.name
         res["label"] = ''
         res["unit"] = self.param_defaults.get('value', {}).get('unit', 'PSI')

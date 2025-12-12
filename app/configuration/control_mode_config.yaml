@@ -10,7 +10,7 @@ target_temp:
   address: 2001
   decimal_places: 1
   value: 32
-# valve:
-#   address: 2003
-#   decimal_places: 2
-#   value: 100
+valve:
+  address: 2003
+  decimal_places: 2
+  value: 100
