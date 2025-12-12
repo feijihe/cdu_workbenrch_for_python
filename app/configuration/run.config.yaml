@@ -9,11 +9,11 @@ MB_server_config:
     delay: 60
     value: false
     children:
-      - address: 30
-        value: 0
       - address: 31
-        value: 2
+        value: 0
       - address: 32
+        value: 2
+      - address: 33
         value: 0
   HotBackupMode:
     address: 10
@@ -24,11 +24,11 @@ MB_server_config:
     data_type: holding_registers
     value: 1
     children:
-      - address: 33
-        value: 0
       - address: 34
         value: 0
       - address: 35
+        value: 0
+      - address: 36
         value: 0
   control_mode:
     address: 10
