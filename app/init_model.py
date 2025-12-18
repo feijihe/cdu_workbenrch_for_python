@@ -302,6 +302,8 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
         
         if address in alarm_config_address_map:
             return True
+        if address in run_config_address_map:
+            return True
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
     
