@@ -109,7 +109,10 @@ def init_plugin_manager():
                 print('未找到地址为{}的插件的传感器'.format(write_address))
                 return False
                 
-            success, result = plugin.write_modbus({'DutyCycle': values[0]}, sensor.name, True)
+            write_value = values[0]
+            # decimal_places = plugin.config['defaults']['param_defaults']['DutyCycle'].get('write_decimal_places', 0)
+            # write_value = write_value * (10 ** decimal_places)
+            success, result = plugin.write_modbus({'DutyCycle': write_value}, sensor.name, True)
             if not success:
                 print(f'插件{plugin.name}单个写入失败: {result}')
                 
