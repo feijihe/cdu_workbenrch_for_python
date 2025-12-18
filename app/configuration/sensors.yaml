@@ -463,7 +463,7 @@ computed_devices:
     name: Cv
     address: 1606
     value:
-      expression: Flows.F2.value * 0.2642 * ((Pressures.P4.value - Pressures.P5''.value) ** 0.5)
+      expression: Flows.F2.value * 0.2642 * ((Pressures.P4.value - Pressures.DP1.value) ** 0.5)
   P1-P2:
     unit: PSI
     type: pressure
