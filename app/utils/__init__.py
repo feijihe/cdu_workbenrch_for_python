@@ -44,13 +44,15 @@ async def async_scheduler(task_function, interval=2.0):
     task = asyncio.create_task(schedule_task())
     return task
 
-def set_timeout(func, timeout=1.0):
+def set_timeout(func, timeout=1.0, *args, **kwargs):
     """
     设置函数超时时间
     
     参数:
     func: 要执行的函数（支持异步和同步函数）
     timeout: 超时时间（秒），默认为1秒
+    *args: 传递给函数的位置参数
+    **kwargs: 传递给函数的关键字参数
     
     返回:
     asyncio.Task: 任务对象，可用于取消任务
@@ -60,11 +62,10 @@ def set_timeout(func, timeout=1.0):
         # 检测func是否为异步函数
         if asyncio.iscoroutinefunction(func):
             # 异步函数需要使用await调用
-            await func()
-
+            await func(*args, **kwargs)
         else:
             # 同步函数直接调用
-            func()
+            func(*args, **kwargs)
     
     # 创建并启动任务
     task = asyncio.create_task(timeout_task())
@@ -450,3 +451,9 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     
     search_path(dict_data, default_path)
     return res
+
+def calc_times(hour: int, minute: int, second: int) -> int:
+    """
+    计算总秒数
+    """
+    return hour * 3600 + minute * 60 + second

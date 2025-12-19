@@ -2,7 +2,7 @@ from typing import Any, Dict, List
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
-from app.utils import get_next_item_in_list, format_times, set_timeout
+from app.utils import get_next_item_in_list, format_times, set_timeout, calc_times
 from .GroupManager import GroupManager
 
 
@@ -100,6 +100,7 @@ class Plugin():
 
         self._address_map: Dict = {}
         self.group_manager_list: List[GroupManager] = []
+        self.switch_sensor_task = None
 
         self.init_sensors()
         self.init_config()
@@ -377,18 +378,14 @@ class Plugin():
                 sensors = [self.sensors[device_id] for device_id in devices]
                 self.group_manager_list.append(GroupManager(sensors))
 
-    def _switch_run(self, stop_sensor_id: str, start_sensor_id: str=None):
-        """切换传感器的状态"""
+    def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor=None, delay_time: int=2):
         """
-        先把占空比调小，再用低占空比开启新水泵，
+        切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
         等新水泵运行到指定时间，再关闭旧水泵，
         最后把占空比调回原来的比例。
         """
-        stop_sensor = self.sensors[stop_sensor_id]
-        stop_sensor.close()
-        if start_sensor_id:
-            start_sensor = self.sensors[start_sensor_id]
-            start_sensor.open()
+        start_sensor.open()
+        set_timeout(stop_sensor.close, delay_time)
     
     def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: list=None):
         """获取下一个可用的传感器ID"""
@@ -404,19 +401,32 @@ class Plugin():
                 print(f'所有传感器 {self.name} 状态错误，无法切换')
                 return None
         return next_sensor_name
+    
+    def cancel_auto_switch(self):
+        """取消自动切换传感器状态"""
+        if self.switch_sensor_task is not None:
+            self.switch_sensor_task.cancel()
+            self.switch_sensor_task = None
 
-    def auto_switch(self, device_id_list: list, operating_cycle: int, current_device_id: str=None):
+    def auto_switch(self, current_sensor_name: str=None, sensor_name_list: list=None, time_interval: int=60):
         """切换传感器的状态"""
-        if current_device_id is None:
-            current_device_id = device_id_list[0]
-        def switch_sensor():
-            nonlocal current_device_id
-            next_device_id = self._get_next_valid_sensor_name(current_device_id, device_id_list)
-            if next_device_id is None:
-                return
-            self._switch_run(current_device_id, next_device_id)
-            current_device_id = next_device_id
+        self.cancel_auto_switch()
+        if sensor_name_list is None:
+            sensor_name_list = list(self.sensors.keys())
+        if current_sensor_name is None:
+            current_sensor_name = sensor_name_list[0]
+        cur_run_sensor = self.sensors[current_sensor_name]
 
-            return switch_sensor(device_id_list, operating_cycle, next_device_id)
-        # schedule_cron_job(switch_sensor, cron)
-        return set_timeout(switch_sensor, operating_cycle)
+        def switch_sensor_run():
+            nonlocal cur_run_sensor
+            next_sensor_name = self._get_next_valid_sensor_name(cur_run_sensor.name, sensor_name_list)
+            next_sensor = self.sensors[next_sensor_name]
+            if next_sensor_name is None:
+                return
+            self._switch_run(cur_run_sensor, next_sensor)
+            cur_run_sensor = next_sensor
+            emiter.emit('sensor_state_change', cur_run_sensor.name, cur_run_sensor.state)
+            self.switch_sensor_task = set_timeout(switch_sensor_run, time_interval)
+        
+        self.switch_sensor_task = set_timeout(switch_sensor_run, time_interval)
+        return self.switch_sensor_task
