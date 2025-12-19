@@ -265,8 +265,12 @@ class PluginManager:
 
     def system_stop(self):
         for plugin in self.plugin_dict.values():
-            if plugin.can_write:
-                plugin.write_modbus({'DutyCycle': 0})
+            # if plugin.can_write:
+            #     plugin.write_modbus({'DutyCycle': 0})
+            if plugin.name == 'Valves':
+                continue
+            for sensor in plugin.sensors.values():
+                sensor.close()
 
     def get_computed_sensors(self, calculate_decimal_places: bool = False) -> List[Dict]:
         """获取计算传感器值"""

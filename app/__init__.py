@@ -6,7 +6,7 @@ from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import schedule_cron_job
+from .utils import schedule_cron_job, get_next_item_in_list, run_async_scheduler, async_scheduler, set_timeout, calc_times
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -123,6 +123,32 @@ def on_plugin_warning_change(has_warning: bool):
     """
     light_manager.open('y') if has_warning else light_manager.close('r')
 
+def pump_start_auto_switch():
+    """启动自动切换泵"""
+    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+    cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
+    cur_run_pump_name = f'Pump{cur_run_pump}'
+    all_pump_name_list = list(pump_plugin.sensors.keys())
+    times_config = run_config.config['MB_server_config']['RunPump']['children']
+    timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+    pump_plugin.auto_switch(cur_run_pump_name, all_pump_name_list, timeout_interval)
+
+
+@emiter.on('on_backup_mode_time_change')
+def on_backup_mode_time_change():
+    is_hot_backup_mode = run_config.config['MB_server_config']['HotBackupMode']['value']
+    if not is_hot_backup_mode:
+        pump_start_auto_switch()
+
+@emiter.on('on_backup_mode_change')
+def on_backup_mode_change(value: bool):
+    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+
+    if not value:
+        pump_start_auto_switch()
+    else:
+        pump_plugin.cancel_auto_switch()
+
 def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
     
@@ -185,15 +211,15 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                         import traceback
                         traceback.print_exc() 
                         print(f'插件数据更新失败: {str(e)}')
-            schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
+            # schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
             # 启动插件数据更新线程
-            # update_thread = threading.Thread(
-            #     target=run_async_scheduler, 
-            #     daemon=True, 
-            #     name='Plugin-Update', 
-            #     args=(async_scheduler, run_update_plugin_data, 0.5)
-            # )
-            # update_thread.start()
+            update_thread = threading.Thread(
+                target=run_async_scheduler, 
+                daemon=True, 
+                name='Plugin-Update', 
+                args=(async_scheduler, run_update_plugin_data, 0.5)
+            )
+            update_thread.start()
             
             # 初始化SNMP服务器
             init_snmp_server(config)
