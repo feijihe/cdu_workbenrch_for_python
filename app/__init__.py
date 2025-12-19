@@ -1,4 +1,5 @@
 import logging
+import logging.handlers
 import threading
 import os
 from typing import Dict, List, Optional, Any
@@ -121,11 +122,13 @@ def on_plugin_error_change(has_error: bool):
         has_error: 是否有错误
     """
     if has_error:
-        buzzer and buzzer.open()
+        if buzzer:
+            buzzer.open()
         emiter.emit('change_light_state', 'r', 1)
         # emiter.emit('change_system_run_state', False)
     else:
-        buzzer and buzzer.close()
+        if buzzer:
+            buzzer.close()
         if system_info['run']:
             emiter.emit('change_light_state', 'r', 0)
 
@@ -141,6 +144,9 @@ def on_plugin_warning_change(has_warning: bool):
 def pump_start_auto_switch():
     """启动自动切换泵"""
     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+    if not pump_plugin:
+        return
+
     cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
     cur_run_pump_name = f'Pump{cur_run_pump}'
     all_pump_name_list = list(pump_plugin.sensors.keys())
@@ -157,6 +163,8 @@ def on_backup_mode_time_change():
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+    if not pump_plugin:
+        return
 
     if not value:
         pump_start_auto_switch()
@@ -255,11 +263,10 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                 control_mode_config=control_mode_config,
                 run_config=run_config,
                 option={
-                    "mode": run_config.config.get('MB_server_config')['control_mode']['value'], 
-                    "interval": 2
+                    "mode": run_config.config.get('MB_server_config', {})['control_mode']['value'],
                 }
             )
-            app.control_mode = control_mode
+            app.control_mode = control_mode # type: ignore
 
             # 注册控制模式变更处理函数
             @emiter.on('change_control_mode')
@@ -297,7 +304,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 停止SNMP应用
             if hasattr(app, 'snmp_app'):
                 try:
-                    app.snmp_app.stop()
+                    app.snmp_app.stop() # type: ignore
                     print('已停止SNMP应用')
                 except Exception as e:
                     print(f'停止SNMP应用失败: {str(e)}')
@@ -308,3 +315,4 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             print(f'应用停止清理失败: {str(e)}')
 
     return app
+

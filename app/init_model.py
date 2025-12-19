@@ -61,7 +61,7 @@ def init_plugin_manager():
             return error_msg
 
     @emiter.on('plugin_control_by_index')
-    def plugin_control_by_index(index: int, address: int, values: Optional[Dict] = None) -> bool:
+    def plugin_control_by_index(index: int, address: int, values: List[int]) -> bool:
         """通过索引控制插件
         
         Args:
@@ -498,7 +498,7 @@ def init_run_config():
     run_config = FileStore("app/configuration/run.config.yaml")
 
     @emiter.on('change_run_config_mbc')
-    def on_change_run_config(config: Dict):
+    def on_change_run_config_mbc(config: Dict):
         is_changed = False
         for key, value in config.items():
             cfg = run_config.config['MB_client_config']
@@ -513,7 +513,7 @@ def init_run_config():
         return is_changed
 
     @emiter.on('change_run_config_mbs')
-    def on_change_run_config(config: Dict):
+    def on_change_run_config_mbs(config: Dict):
         is_changed = False
         for key, value in config.items():
             cfg = run_config.config['MB_server_config']

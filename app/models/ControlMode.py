@@ -45,10 +45,10 @@ class ControlMode:
     from app.models import FileStore
     def __init__(self, 
                  app,
-                 plugin_manager: Optional[PluginManager] = None,
-                 pid_controllers: Optional[Dict[str, PID]] = None,
-                 control_mode_config: FileStore = None,
-                 run_config: FileStore = None,
+                 plugin_manager: PluginManager,
+                 pid_controllers: Dict[str, PID],
+                 control_mode_config: FileStore,
+                 run_config: FileStore,
                  option: Option = {"mode": 0}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
             raise ValueError(f"Invalid mode {option['mode']}, must be 0-4")
@@ -73,7 +73,6 @@ class ControlMode:
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
         self.control_mode_config = control_mode_config
-        self._interval = option["interval"]
         self._task_dict = {"valve": None, "pump": None}
         self._check_light_state_task = None
         # self._stop_event = threading.Event()  # 新增事件对象
@@ -90,6 +89,7 @@ class ControlMode:
 
         self.last_pump_duty_cycle = 0
         self.last_valve_duty_cycle = 100
+        self._tasks = []
 
         # 初始化日志记录器
 

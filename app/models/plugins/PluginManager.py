@@ -80,8 +80,6 @@ class PluginManager:
 
     # 更新插件数据
     def update_plugin_data(self):
-        from app.models.Sensor import sensor_state
-
         read_result = self._get_read_result()
         if read_result is None:
             print('Modbus client not connected, update data failed')
@@ -99,10 +97,9 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self, ):
-        from app import alarm_config, buzzer
+        from app import alarm_config
         from app.models.Sensor import sensor_state
         from app.models.utils import compare
-
 
         has_error = False
         has_warning = False
