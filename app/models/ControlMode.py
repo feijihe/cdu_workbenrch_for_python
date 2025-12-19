@@ -1,6 +1,6 @@
 import logging
 from typing import TypedDict, Literal, Optional, Dict, Any
-from app.utils import set_timeout
+from app.utils import set_timeout, calc_times
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
 from app.models import PID
@@ -56,9 +56,14 @@ class ControlMode:
         
         @run_config.change()
         def run_config_change(config, old_config):
-            old_value = old_config['MB_server_config']['AutoSwitchToAutoMode']['value']
-            new_value = config['MB_server_config']['AutoSwitchToAutoMode']['value']
+            _old_config = old_config['MB_server_config']['AutoSwitchToAutoMode']
+            _new_config = config['MB_server_config']['AutoSwitchToAutoMode']
+            (old_value, old_children) = _old_config.get('value'), _old_config.get('children')
+            (new_value, new_children) = _new_config.get('value'), _new_config.get('children')
+
             if new_value != old_value and new_value:
+                self._switch_auto_mode()
+            if any([new_children[i].get('value') != old_children[i].get('value') for i in range(3)]):
                 self._switch_auto_mode()
         
         self.app = app
@@ -141,11 +146,13 @@ class ControlMode:
             self._switch_auto_mode()
 
     def _switch_auto_mode(self, mode = 1):
-        delay = self._auto_switch_auto_mode.get('delay', 60)
+        # delay = self._auto_switch_auto_mode.get('delay', 60)
+        times_config = self._auto_switch_auto_mode.get('children', [])
+        timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
         def __switch_auto_mode():
             if self._auto_switch_auto_mode.get('value'):
                 emiter.emit('change_control_mode', mode)
-        set_timeout(__switch_auto_mode, delay)
+        set_timeout(__switch_auto_mode, timeout_interval)
 
     def flow_valve(self):
         valve_duty = self.control_mode_config.config['valve']['value']
