@@ -21,6 +21,7 @@ plugins:
               min: 0
               max: 100
               decimal_places: 2
+              write_decimal_places: 2
             Voltage:
               read_method: read_holding_registers
               unit: V
@@ -31,7 +32,7 @@ plugins:
               unit: '%'
               # formula: ($Voltage - 2226) / (9925 - 2226) * 100
               formula: ($Voltage - 2226) / 76.99
-              decimal_places: 2
+              # decimal_places: 2
         devices:
           Valve1:
             attrs:
