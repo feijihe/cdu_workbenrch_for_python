@@ -3,7 +3,9 @@ from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config,
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
 from app.utils import get_next_item_in_list, format_times, set_timeout, calc_times
+from app.utils.evaluate_expression import evaluate_expression
 from .GroupManager import GroupManager
+import re
 
 
 # 延迟导入容器，用于解决循环引用问题
@@ -270,12 +272,20 @@ class Plugin():
             for cfg in self.merged_config:
                 key = cfg['key']
                 write_value = body.get(key, None)
-                default_params = self.config['defaults']['param_defaults']
+                # default_params = self.config['defaults']['param_defaults']
                 decimal_places = default_params[key].get('decimal_places', 0)
+                write_formula = default_params[key].get('write_formula', None)
+
                 if write_value != None:
                     config.append(cfg)
                     if not is_origin_value:
                         write_value *= (10 ** decimal_places)
+                    if write_formula != None:
+                        try:
+                            expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
+                            write_value = evaluate_expression(expression)
+                        except Exception as e:
+                            raise ValueError(f"写入公式计算失败: {str(e)}") from e
                     write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
             device_config = self.config["devices"][id]['attrs']
@@ -284,6 +294,7 @@ class Plugin():
                     continue
                 default_params = self.config['defaults']['param_defaults']
                 decimal_places = default_params[key].get('decimal_places', 0)
+                write_formula = default_params[key].get('write_formula', None)
                 cfg = {}
                 cfg['key'] = key
                 cfg['address'] = value['address']
@@ -294,6 +305,12 @@ class Plugin():
                 write_value = body[key]
                 if not is_origin_value:
                     write_value *= (10 ** decimal_places)
+                if write_formula != None:
+                    try:
+                        expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
+                        write_value = evaluate_expression(expression)
+                    except Exception as e:
+                        raise ValueError(f"写入公式计算失败: {str(e)}") from e
                 write_values.append({key: write_value})
         
         write_config = {}

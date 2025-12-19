@@ -15,7 +15,8 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: $DutyCycle / 100
+              formula: ($DutyCycle - 2000) / 80
+              write_formula: $value * 80 + 2000
               unit: '%'
               min: 0
               max: 100
