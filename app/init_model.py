@@ -89,7 +89,7 @@ def init_plugin_manager():
                 
             # 处理批量写入
             if address == (plugin.index / 10):
-                success, result = plugin.write_modbus({'DutyCycle': values[0]}, None, True)
+                success, result = plugin.write_modbus({'DutyCycle': values[0]}, None)
                 if not success:
                     print(f'插件{plugin.name}批量写入失败: {result}')
                 return success
@@ -112,7 +112,7 @@ def init_plugin_manager():
             write_value = values[0]
             # decimal_places = plugin.config['defaults']['param_defaults']['DutyCycle'].get('write_decimal_places', 0)
             # write_value = write_value * (10 ** decimal_places)
-            success, result = plugin.write_modbus({'DutyCycle': write_value}, sensor.name, True)
+            success, result = plugin.write_modbus({'DutyCycle': write_value}, sensor.name)
             if not success:
                 print(f'插件{plugin.name}单个写入失败: {result}')
                 

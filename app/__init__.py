@@ -52,6 +52,19 @@ def connected_change(is_connected: bool):
     else:
         print('Modbus连接已断开, 取消插件数据更新任务')
 
+@emiter.on('switch_run_sensor')
+def switch_run_sensor(plugin_name, sensor_name):
+    if plugin_name == 'Pumps':
+        try:
+            value = int(sensor_name[4:])
+            if value != run_config.config['MB_server_config']['RunPump']['value']:
+                run_config.config['MB_server_config']['RunPump']['value'] = value
+                run_config.save_config()
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            # print(f'切换系统运行状态失败: {str(e)}')
+
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     """切换系统运行状态

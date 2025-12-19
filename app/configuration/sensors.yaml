@@ -20,8 +20,8 @@ plugins:
               unit: '%'
               min: 0
               max: 100
-              decimal_places: 2
-              write_decimal_places: 2
+              # decimal_places: 2
+              # write_decimal_places: 2
             Voltage:
               read_method: read_holding_registers
               unit: V
@@ -30,8 +30,8 @@ plugins:
             Opening: # 2226 0%  9925 100%
               read_method: read_holding_registers
               unit: '%'
-              # formula: ($Voltage - 2226) / (9925 - 2226) * 100
-              formula: ($Voltage - 2226) / 76.99
+              # formula: ($Voltage - 2000) / (10000 - 2000) * 100
+              formula: ($Voltage - 2000) / 80
               # decimal_places: 2
         devices:
           Valve1:
@@ -56,6 +56,8 @@ plugins:
               read_method: read_holding_registers
               write_method: write_registers
               unit: '%'
+              formula: $DutyCycle / 60
+              write_formula: $value * 60
               min: 0
               max: 100
             Speed:

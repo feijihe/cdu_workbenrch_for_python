@@ -264,7 +264,7 @@ class Plugin():
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body: Dict, id=None, is_origin_value = False) -> tuple[bool, str]:
+    def write_modbus(self, body: Dict, id=None) -> tuple[bool, str]:
         config = []
         write_values = []
 
@@ -272,18 +272,16 @@ class Plugin():
             for cfg in self.merged_config:
                 key = cfg['key']
                 write_value = body.get(key, None)
-                # default_params = self.config['defaults']['param_defaults']
-                decimal_places = default_params[key].get('decimal_places', 0)
+                default_params = self.config['defaults']['param_defaults']
+                # decimal_places = default_params[key].get('decimal_places', 0)
                 write_formula = default_params[key].get('write_formula', None)
 
                 if write_value != None:
                     config.append(cfg)
-                    if not is_origin_value:
-                        write_value *= (10 ** decimal_places)
                     if write_formula != None:
                         try:
                             expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
-                            write_value = evaluate_expression(expression)
+                            write_value = int(evaluate_expression(expression))
                         except Exception as e:
                             raise ValueError(f"写入公式计算失败: {str(e)}") from e
                     write_values.append({key: write_value})
@@ -293,7 +291,7 @@ class Plugin():
                 if key not in body:
                     continue
                 default_params = self.config['defaults']['param_defaults']
-                decimal_places = default_params[key].get('decimal_places', 0)
+                # decimal_places = default_params[key].get('decimal_places', 0)
                 write_formula = default_params[key].get('write_formula', None)
                 cfg = {}
                 cfg['key'] = key
@@ -303,12 +301,10 @@ class Plugin():
                 cfg['slave'] = 1
                 config.append(cfg)
                 write_value = body[key]
-                if not is_origin_value:
-                    write_value *= (10 ** decimal_places)
                 if write_formula != None:
                     try:
                         expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
-                        write_value = evaluate_expression(expression)
+                        write_value = int(evaluate_expression(expression))
                     except Exception as e:
                         raise ValueError(f"写入公式计算失败: {str(e)}") from e
                 write_values.append({key: write_value})
@@ -326,7 +322,6 @@ class Plugin():
                     continue
                 write_config[f'{self.name}.{id}.{key}'] = value
         emiter.emit('change_run_config_mbc', write_config)
-
         return self.write_modbus_by_config(config, write_values)
 
     def write_modbus_by_config(
@@ -401,8 +396,9 @@ class Plugin():
         等新水泵运行到指定时间，再关闭旧水泵，
         最后把占空比调回原来的比例。
         """
-        start_sensor.open()
-        set_timeout(stop_sensor.close, delay_time)
+        # start_sensor.open()
+        # set_timeout(stop_sensor.close, delay_time)
+        emiter.emit('switch_run_sensor', self.name, start_sensor.name)
     
     def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: list=None):
         """获取下一个可用的传感器ID"""
