@@ -6,7 +6,7 @@ from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import schedule_cron_job, get_next_item_in_list, run_async_scheduler, async_scheduler, set_timeout
+from .utils import schedule_cron_job, get_next_item_in_list, run_async_scheduler, async_scheduler, set_timeout, calc_times
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -123,54 +123,31 @@ def on_plugin_warning_change(has_warning: bool):
     """
     light_manager.open('y') if has_warning else light_manager.close('r')
 
+def pump_start_auto_switch():
+    """启动自动切换泵"""
+    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+    cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
+    cur_run_pump_name = f'Pump{cur_run_pump}'
+    all_pump_name_list = list(pump_plugin.sensors.keys())
+    times_config = run_config.config['MB_server_config']['RunPump']['children']
+    timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+    pump_plugin.auto_switch(cur_run_pump_name, all_pump_name_list, timeout_interval)
+
+
+@emiter.on('on_backup_mode_time_change')
+def on_backup_mode_time_change():
+    is_hot_backup_mode = run_config.config['MB_server_config']['HotBackupMode']['value']
+    if not is_hot_backup_mode:
+        pump_start_auto_switch()
+
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
-    """处理备份模式变化事件"""
-    from app.utils.cronScheduler import cron_scheduler
-    job_id = 'backup_mode_job'
-    task = None
+    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+
     if not value:
-        print('开启冷备模式')
-        from app.models.Sensor import sensor_state
-
-        pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
-        if not pump_plugin:
-            return
-        cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
-        cur_run_pump_name = f'Pump{cur_run_pump}'
-        all_pump_name_list = list(pump_plugin.sensors.keys())
-        timeout_interval = 0
-        times_config = run_config.config['MB_server_config']['RunPump']['children']
-        for i, time in enumerate(times_config):
-            timeout_interval += time.get('value', 0) * (60 ** (2-i))
-        if timeout_interval == 0:
-            timeout_interval = 60
-
-        def switch_pump():
-            """切换指定水杯的状态"""
-            nonlocal cur_run_pump_name
-            nonlocal task
-            next_pump_name = get_next_item_in_list(all_pump_name_list, cur_run_pump_name)
-            next_pump_sensor = pump_plugin.sensors[next_pump_name]
-            while next_pump_sensor.state == sensor_state['error']:
-                next_pump_name = get_next_item_in_list(all_pump_name_list, next_pump_name)
-                next_pump_sensor = pump_plugin.sensors[next_pump_name]
-                if next_pump_name == cur_run_pump_name:
-                    # 所有水杯都错误，无法切换
-                    print('所有水杯都错误，无法切换')
-                    return
-            # pump_plugin._switch_run(cur_run_pump_name, next_pump_name)
-            run_config.config['MB_server_config']['RunPump']['value'] = int(next_pump_name[4:])
-            cur_run_pump_name = next_pump_name
-            task = set_timeout(switch_pump, timeout_interval)
-        # cron_scheduler.add_cron_job(
-        #     func=switch_pump,
-        #     cron_expression="*/20 * * * * *",  # 每天午夜执行
-        # )
-        task = set_timeout(switch_pump, timeout_interval)
+        pump_start_auto_switch()
     else:
-        if task is not None:
-            task.cancel()
+        pump_plugin.cancel_auto_switch()
 
 def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件

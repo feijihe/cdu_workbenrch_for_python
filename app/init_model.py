@@ -507,6 +507,8 @@ def init_run_config():
             return False
         set_dict_value_by_path(run_config.config['MB_server_config'], f"{path}.{key}", value)
         run_config.save_config()
+        if 'RunPump.children' in path:
+            emiter.emit('on_backup_mode_time_change')
         return True
 
     return run_config
