@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
@@ -8,71 +8,9 @@ from .GroupManager import GroupManager
 import re
 
 
-# 延迟导入容器，用于解决循环引用问题
-class LazyPluginImporter:
-    """延迟导入插件类的容器，避免循环引用"""
-    def __init__(self):
-        self._plugins = {}
-        self._imported = False
-    
-    def _do_import(self):
-        if not self._imported:
-            try:
-                from .Fan import Fan
-                from .Flow import Flow
-                from .Pressure import Pressure
-                from .Pump import Pump
-                from .Temperature import Temperature
-                
-                self._plugins = {
-                    'Fan': Fan,
-                    'Flow': Flow,
-                    'Pressure': Pressure,
-                    'Pump': Pump,
-                    'Temperature': Temperature
-                }
-                self._imported = True
-            except ImportError as e:
-                print(f"警告: 延迟导入插件类时出错: {e}")
-    
-    def __getattr__(self, name):
-        self._do_import()
-        if name in self._plugins:
-            return self._plugins[name]
-        raise AttributeError(f"模块 'app.models.plugins' 没有属性 '{name}'")
-
-# 创建延迟导入实例
-export = LazyPluginImporter()
-
-# 定义公开导出列表
-__all__ = ['Plugin', 'export', 'Fan', 'Flow', 'Pressure', 'Pump', 'Temperature']
-
-# 动态导入处理函数
-def _lazy_import_plugins():
-    """在模块级别动态导入插件类"""
-    global Fan, Flow, Pressure, Pump, Temperature
-    
-    try:
-        from .Fan import Fan
-        from .Flow import Flow
-        from .Pressure import Pressure
-        from .Pump import Pump
-        from .Temperature import Temperature
-    except ImportError as e:
-        print(f"警告: 动态导入插件类时出错: {e}")
-
-# 创建一个模块级别的getattr函数，在首次访问时执行导入
-def __getattr__(name):
-    if name in ['Fan', 'Flow', 'Pressure', 'Pump', 'Temperature']:
-        _lazy_import_plugins()
-        # 导入后，从全局命名空间获取
-        return globals()[name]
-    raise AttributeError(f"模块 'app.models.plugins' 没有属性 '{name}'")
-
-
 class Plugin():
     config: Dict[str, Any] = {}
-    merged_config: Dict[str, Any] = {}
+    merged_config: list
     is_sensor: bool = False
     name: str = ''
     can_write: bool = False
@@ -119,7 +57,7 @@ class Plugin():
     def get_redfish_data_by_id(self, id: str) -> Dict:
         return self.sensors[id].get_redfish_data()
 
-    def get_cdu_data(self) -> Dict:
+    def get_cdu_data(self) -> list[dict]:
         result = []
         for group in self.group_manager_list:
             result.append(group.sensor.get_cdu_data())
@@ -213,6 +151,8 @@ class Plugin():
             for group_manager in self.group_manager_list:
                 sensor = group_manager.sensor
                 index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
+                if index is None:
+                    continue
                 item = data[index]
                 _update_register_address(sensor, item, index)
         
@@ -335,7 +275,7 @@ class Plugin():
 
     def write_modbus_by_config(
         self, config: dict[str, Any] | list[dict[str, Any]], values, verify_write: bool = False
-    ) -> list[bool]:
+    ) -> tuple[bool, str]:
         try:
             # 确保config是列表格式
             config_list = config if isinstance(config, list) else [config]
@@ -354,7 +294,7 @@ class Plugin():
 
         except Exception as e:
             print(f"批量写入Modbus发生错误: {str(e)}")
-            return []
+            return False, f"wirte error !"
 
     def validate_query(self, name):
         """校验查询参数是否合法"""
@@ -400,7 +340,7 @@ class Plugin():
                 sensors = [self.sensors[device_id] for device_id in devices]
                 self.group_manager_list.append(GroupManager(sensors, name))
 
-    def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor=None, delay_time: int=2):
+    def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor, delay_time: int=2):
         """
         切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
         等新水泵运行到指定时间，再关闭旧水泵，
@@ -410,7 +350,7 @@ class Plugin():
         # set_timeout(stop_sensor.close, delay_time)
         emiter.emit('switch_run_sensor', self.name, start_sensor.name)
     
-    def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: list=None):
+    def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: Optional[list[str]]):
         """获取下一个可用的传感器ID"""
         if sensor_name_list is None:
             sensor_name_list = list(self.sensors.keys())
@@ -431,7 +371,7 @@ class Plugin():
             self.switch_sensor_task.cancel()
             self.switch_sensor_task = None
 
-    def auto_switch(self, current_sensor_name: str=None, sensor_name_list: list=None, time_interval: int=60):
+    def auto_switch(self, current_sensor_name: Optional[str]=None, sensor_name_list: Optional[list[str]]=None, time_interval: int=60):
         """切换传感器的状态"""
         self.cancel_auto_switch()
         if sensor_name_list is None:
@@ -443,8 +383,10 @@ class Plugin():
         def switch_sensor_run():
             nonlocal cur_run_sensor
             next_sensor_name = self._get_next_valid_sensor_name(cur_run_sensor.name, sensor_name_list)
-            next_sensor = self.sensors[next_sensor_name]
             if next_sensor_name is None:
+                return
+            next_sensor = self.sensors.get(next_sensor_name)
+            if next_sensor is None:
                 return
             self._switch_run(cur_run_sensor, next_sensor)
             cur_run_sensor = next_sensor
