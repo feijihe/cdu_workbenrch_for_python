@@ -3,7 +3,7 @@ from typing import Dict, List, Optional, Any
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import set_dict_value_by_path, get_dict_value_by_path
+from app.utils import set_dict_value_by_path, get_dict_value_by_path, set_timeout, get_key_map_path
 from app.models.MBServerApp.address import *
 
 
@@ -17,14 +17,15 @@ def init_plugin_manager():
     """
     plugin_manager = PluginManager()
 
-    @emiter.on('plugin_control')
-    def plugin_control(name: str, values: Dict, id: Optional[str] = None) -> Any:
+    @emiter.on('plugin_control_by_name')
+    def plugin_control_by_name(name: str, values: Dict, id: Optional[str] = None, is_close_other: bool = False) -> Any:
         """处理插件控制事件
         
         Args:
             name: 插件名称
             values: 控制参数值
             id: 可选的插件ID
+            is_close_other: 是否关闭其他插件，默认False
             
         Returns:
             成功时返回True，失败时返回错误信息
@@ -44,6 +45,9 @@ def init_plugin_manager():
             if not valid:
                 print(f"插件{name}参数校验失败: {result}")
                 return result
+            
+            if id is not None and is_close_other:
+                set_timeout(lambda: close_other_pumps(name, id), 2)
             
             success, res = plugin.write_modbus(values, id)
             if not success:
@@ -105,7 +109,10 @@ def init_plugin_manager():
                 print('未找到地址为{}的插件的传感器'.format(write_address))
                 return False
                 
-            success, result = plugin.write_modbus({'DutyCycle': values[0]}, sensor.name, True)
+            write_value = values[0]
+            # decimal_places = plugin.config['defaults']['param_defaults']['DutyCycle'].get('write_decimal_places', 0)
+            # write_value = write_value * (10 ** decimal_places)
+            success, result = plugin.write_modbus({'DutyCycle': write_value}, sensor.name, True)
             if not success:
                 print(f'插件{plugin.name}单个写入失败: {result}')
                 
@@ -171,8 +178,9 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
         },
     )
 
-    control_mode_config_address = { cfg['address']: name for name, cfg in control_mode_config.config.items()}
-    alarm_config_address_map = { config['address']: f'{name}.{key}.{i}.{"min" if "min" in config else "max"}' for name, cfg in alarm_config.config.items() for key, val in cfg.items() for i, config in enumerate(val) }
+    control_mode_config_address = get_key_map_path(control_mode_config.config, 'address')
+    alarm_config_address_map = get_key_map_path(alarm_config.config['single'], 'address')
+    run_config_address_map = get_key_map_path(run_config.config['MB_server_config'], 'address')
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -198,7 +206,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
                 pass
 
         address_handlers = {
-            SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0])),
+            SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0]), False),
             RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
             CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False)
         }
@@ -217,7 +225,11 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
             path = alarm_config_address_map[address]
             emiter.emit('change_alarm_config', path, values[0])
             return
-            
+        if address in run_config_address_map:
+            path = run_config_address_map[address]
+            emiter.emit('change_run_config_mbs_by_path', path, values[0])
+            return
+
         # 处理插件控制
         index = address if address < 100 else address // 100 * 100
         emiter.emit('plugin_control_by_index', index, address, values)
@@ -238,6 +250,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
                 cur_pump = run_config.config['MB_server_config']['RunPump'].get('value', '0')
                 # 冷备模式关闭另一个水杯
                 emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(cur_pump))
+            emiter.emit('on_backup_mode_change', value)
 
         # 使用映射表替代多个if-return语句
         coil_handlers = {
@@ -286,6 +299,11 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
 
         if address == 200: # 比例阀不做限制
             return True
+        
+        if address in alarm_config_address_map:
+            return True
+        if address in run_config_address_map:
+            return True
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
     
@@ -296,32 +314,35 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
 
     from .utils import to_u16
 
-    for key, config in control_mode_config.config.items():
+    def set_registers_values(config):
         address = config.get('address')
-        _value = config.get('value', 0)
+        if address is None:
+            return
         decimal_places = config.get('decimal_places', 0)
-        value = _value * (10 ** decimal_places)
-        value = to_u16(int(value))
-        mb_server_app.set_values('holding_registers', address, [value])
+        value = config.get('value', 0)
+        if decimal_places > 0:
+            value = value * (10 ** decimal_places)
+        write_value = to_u16(int(value))
+        data_type = config.get('data_type', 'holding_registers')
+        mb_server_app.set_values(data_type, address, [write_value])
+        if 'children' in config and isinstance(config['children'], list):
+            for child in config['children']:
+                set_registers_values(child)
+
+    for config in control_mode_config.config.values():
+        set_registers_values(config)
 
     mbs_cfg = run_config.config['MB_server_config']
     for cfg in mbs_cfg.values():
-        decimal_places = cfg.get('decimal_places', 0)
-        value = cfg['value'] * (10 ** decimal_places)
-        write_value = to_u16(int(value))
-        mb_server_app.set_values(cfg['data_type'], cfg['address'], [write_value])
+        set_registers_values(cfg)
 
-    for cfg in alarm_config.config.values():
-       for items in cfg.values():
-           for item in items:
-                address = item.get('address')
-                if address is None:
-                    continue
-                key = 'min' if 'min' in item else 'max'
-                decimal_places = item.get('decimal_places', 0)
-                value = item[key] * (10 ** decimal_places)
-                write_value = to_u16(int(value))
-                mb_server_app.set_values('holding_registers', address, [write_value])
+    for items in alarm_config.config['single'].values():
+        for item in items:
+            set_registers_values(item)
+    
+    is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
+    from app import on_backup_mode_change
+    on_backup_mode_change(is_hot_backup_mode)
 
     return mb_server_app
 
@@ -379,7 +400,7 @@ def init_pid_and_settings():
                 control_mode_config.config[key]['value'] = value
                 is_change = True
             if key == 'valve':
-                emiter.emit('plugin_control', 'Valves', {
+                emiter.emit('plugin_control_by_name', 'Valves', {
                     "DutyCycle": int(value)
                 })
         if is_change:
@@ -392,11 +413,7 @@ def init_pid_and_settings():
 
     @emiter.on('change_run_pump')
     def change_run_pump(value):
-        pump_name_map = {
-            1: 'pump1',
-            2: 'pump2',
-        }
-        setting_object.config["BackupMode"]['RunPump'] = pump_name_map.get(value, 'pump1')
+        setting_object.config["BackupMode"]['RunPump'] = f'pump{value}'
         setting_object.save_config()
 
     @emiter.on('change_auto_switch_to_auto_mode')
@@ -406,9 +423,9 @@ def init_pid_and_settings():
     
     @control_mode_config.change()
     def on_change_control_mode_config(config: Dict, oldConfig):
-        temp_pid.change_option({ "taget_value": config["target_temp"]['value'] })
-        flow_pid.change_option({ "taget_value": config["target_flow"]['value'] })
-        pressure_pid.change_option({ "taget_value": config["diff_pressure"]['value'] })
+        temp_pid.change_option({ "target_value": config["target_temp"]['value'] })
+        flow_pid.change_option({ "target_value": config["target_flow"]['value'] })
+        pressure_pid.change_option({ "target_value": config["diff_pressure"]['value'] })
 
     temp_pid = get_pid_object(setting_config["PIDControl"]["Temp"], "Temp", control_mode_config.config["target_temp"]['value'])
     flow_pid = get_pid_object(setting_config["PIDControl"]["Flow"], "Flow", control_mode_config.config["target_flow"]['value'])
@@ -474,10 +491,30 @@ def init_run_config():
             run_config.save_config()
         return is_changed
 
+    @emiter.on('change_run_config_mbs_by_path')
+    def change_run_config_mbs_by_path(path, value):
+        config = get_dict_value_by_path(run_config.config['MB_server_config'], path)
+        if config is None:
+            return f'{path} not exit.'
+        key = config.get('key', 'value')
+        decimal_places = config.get('decimal_places', 0)
+        if decimal_places > 0:
+            value = int(value / (10 ** decimal_places))
+        old_value = config.get(key)
+        if old_value is None:
+            return f'{path} not exit.'
+        if old_value == value:
+            return False
+        set_dict_value_by_path(run_config.config['MB_server_config'], f"{path}.{key}", value)
+        run_config.save_config()
+        if 'RunPump.children' in path:
+            emiter.emit('on_backup_mode_time_change')
+        return True
+
     return run_config
 
 def init_light_manager():
-    from .models.LightManager import LightManager, Light
+    from .models.LightAndBuzzer.LightManager import LightManager
 
     light_manager = LightManager()
 
@@ -494,12 +531,17 @@ def init_alarm_config():
 
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
-        old_value = get_dict_value_by_path(alarm_config.config, path)
+        config = get_dict_value_by_path(alarm_config.config['single'], path)
+        key = config.get('key', 'value')
+        decimal_places = config.get('decimal_places', 0)
+        if decimal_places > 0:
+            value = int(value / (10 ** decimal_places))
+        old_value = config.get(key)
         if old_value is None:
             return f'{path} not exit.'
         if old_value == value:
             return False
-        set_dict_value_by_path(alarm_config.config, path, value)
+        set_dict_value_by_path(alarm_config.config['single'], f"{path}.{key}", value)
         alarm_config.save_config()
         return True
 

@@ -15,22 +15,6 @@ class ReadOnlySensor(Sensor):
     def open(self):
         pass
 
-    @property
-    def state(self) -> int:
-        from app import alarm_config
-        
-        config = alarm_config.config[self.name]
-        for key, cfg in config.items():
-            if key not in self.data:
-                return sensor_state['no_work']
-            value = self.data[key]
-            for item in cfg:
-                if 'min' in item and value < item['min']:
-                    return sensor_state['warning']
-                if 'max' in item and value > item['max']:
-                    return sensor_state['warning']
-        return sensor_state['work']
-
     def get_cdu_data(self):
         res = {}
         for key in self.keys:

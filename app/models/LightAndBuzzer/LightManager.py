@@ -1,6 +1,5 @@
 from app.models.Emiter import emiter
 from app.utils import set_timeout
-from typing import Dict
 import yaml
 
 class Light():
@@ -8,14 +7,13 @@ class Light():
         self._address = address
         self._falsh_task = None
         result = emiter.emit('modbus_client_read', 'read_coils', self._address, 1)
-        self.state = False if len(result) == 0 else int(result[0][0])
+        self.state = 0 if len(result) == 0 else int(result[0][0])
 
-    def _change_state(self, state, flag=False):
+    def change_state(self, state, flag=False):
         if self.state == int(state):
             return
         if not flag:
             self.state = int(state)
-        if not flag:
             if self._falsh_task != None:
                 self._falsh_task.cancel()
                 self._falsh_task = None
@@ -23,10 +21,10 @@ class Light():
         emiter.emit('modbus_client_write', 'write_coils', self._address, [write_value])
 
     def open(self, flag = False):
-        self._change_state(True, flag)
+        self.change_state(True, flag)
     
     def close(self, flag = False):
-        self._change_state(False, flag)
+        self.change_state(False, flag)
 
     def flash(self, duration=0.33):
         if self.state == -1:
@@ -45,12 +43,12 @@ class Light():
         _falsh()
 
 class LightManager():
-    def __init__(self, lights: Dict[str, Light] = {}) -> None:
-        self.lights: Dict[str, Light] = lights
+    def __init__(self, lights: dict[str, Light] = {}) -> None:
+        self.lights: dict[str, Light] = lights
 
     def init_lights(self):
-        with open('app/configuration/light.yaml', 'r', encoding='utf-8') as file:
-            lights_config = yaml.safe_load(file)
+        with open('app/configuration/light_buzzer.yaml', 'r', encoding='utf-8') as file:
+            lights_config = yaml.safe_load(file).get('lights', [])
         
         for light_config in lights_config:
             name = light_config['name']

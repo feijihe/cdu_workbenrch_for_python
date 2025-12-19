@@ -6,7 +6,7 @@ from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import schedule_cron_job
+from .utils import schedule_cron_job, get_next_item_in_list, run_async_scheduler, async_scheduler, set_timeout, calc_times
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -22,6 +22,7 @@ from .init_model import (
 )
 
 # alarm_log = AlarmLog()
+global buzzer
 
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
@@ -52,7 +53,7 @@ def connected_change(is_connected: bool):
         print('Modbus连接已断开, 取消插件数据更新任务')
 
 @emiter.on('change_system_run_state')
-def change_system_run_state(run_state: bool) -> bool:
+def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     """切换系统运行状态
     
     Args:
@@ -65,10 +66,12 @@ def change_system_run_state(run_state: bool) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
-            light_manager.only_open('g')
+            light_manager.close('r')
+            light_manager.open('g')
         else:
             plugin_manager.system_stop()
-            light_manager.only_open('r')
+            light_manager.close('g')
+            light_manager.open('r')
             
         # 检查是否需要更新状态
         if system_info['run'] == run_state:
@@ -77,6 +80,10 @@ def change_system_run_state(run_state: bool) -> bool:
         # 更新并保存配置
         run_config.config['MB_server_config']['system_run']['value'] = run_state
         run_config.save_config()
+        if write2mbs:
+            address = run_config.config['MB_server_config']['system_run']['address']
+            
+            emiter.emit('mb_server_set_values', 'holding_registers', address, run_state)
         
         print(f'切换系统运行状态为: {run_state}')
         
@@ -91,7 +98,58 @@ def change_system_run_state(run_state: bool) -> bool:
         print(f'切换系统运行状态失败: {str(e)}')
         return False
 
-def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -> Quart:
+@emiter.on('on_plugin_error_change')
+def on_plugin_error_change(has_error: bool):
+    """处理插件错误状态变化
+    
+    Args:
+        has_error: 是否有错误
+    """
+    if has_error:
+        buzzer and buzzer.open()
+        emiter.emit('change_light_state', 'r', 1)
+        # emiter.emit('change_system_run_state', False)
+    else:
+        buzzer and buzzer.close()
+        if system_info['run']:
+            emiter.emit('change_light_state', 'r', 0)
+
+@emiter.on('on_plugin_warning_change')
+def on_plugin_warning_change(has_warning: bool):
+    """处理插件警告状态变化
+    
+    Args:
+        has_warning: 是否有警告
+    """
+    light_manager.open('y') if has_warning else light_manager.close('r')
+
+def pump_start_auto_switch():
+    """启动自动切换泵"""
+    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+    cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
+    cur_run_pump_name = f'Pump{cur_run_pump}'
+    all_pump_name_list = list(pump_plugin.sensors.keys())
+    times_config = run_config.config['MB_server_config']['RunPump']['children']
+    timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+    pump_plugin.auto_switch(cur_run_pump_name, all_pump_name_list, timeout_interval)
+
+
+@emiter.on('on_backup_mode_time_change')
+def on_backup_mode_time_change():
+    is_hot_backup_mode = run_config.config['MB_server_config']['HotBackupMode']['value']
+    if not is_hot_backup_mode:
+        pump_start_auto_switch()
+
+@emiter.on('on_backup_mode_change')
+def on_backup_mode_change(value: bool):
+    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+
+    if not value:
+        pump_start_auto_switch()
+    else:
+        pump_plugin.cancel_auto_switch()
+
+def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
     
     Args:
@@ -129,8 +187,11 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
             # 初始化Modbus客户端
             init_modbus_clients(config, modbus_client_manager)
 
-            # 初始化插件
             plugin_manager.init_plugins(run_config)
+            from .models.LightAndBuzzer.Buzzer import Buzzer
+            global buzzer 
+            buzzer = Buzzer()
+            # 初始化插件
             light_manager.init_lights()
             
             # 如果系统运行, 则启动插件
@@ -147,16 +208,18 @@ def create_quart_app(config: Dict[str, Any], controller: Optional[Any] = None) -
                     try:
                         plugin_manager.update_plugin_data()
                     except Exception as e:
+                        import traceback
+                        traceback.print_exc() 
                         print(f'插件数据更新失败: {str(e)}')
-            schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
+            # schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
             # 启动插件数据更新线程
-            # update_thread = threading.Thread(
-            #     target=run_async_scheduler, 
-            #     daemon=True, 
-            #     name='Plugin-Update', 
-            #     args=(async_scheduler, run_update_plugin_data, 0.5)
-            # )
-            # update_thread.start()
+            update_thread = threading.Thread(
+                target=run_async_scheduler, 
+                daemon=True, 
+                name='Plugin-Update', 
+                args=(async_scheduler, run_update_plugin_data, 0.5)
+            )
+            update_thread.start()
             
             # 初始化SNMP服务器
             init_snmp_server(config)

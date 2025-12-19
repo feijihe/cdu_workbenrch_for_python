@@ -72,9 +72,17 @@ def create_components_routes(app: Quart, path: str):
 
         plugin = plugin_manager.get_plugin_by_name(name)
         try:
-            response = plugin.write_modbus(values, None)
+            is_success, msg = plugin.write_modbus(values, None)
+            if not is_success:
+                return jsonify({
+                    "message": msg,
+                    "code": 1,
+                }), 200
 
-            return jsonify(response), 200
+            return jsonify({
+                "message": msg,
+                "code": 0,
+            }), 200
         except Exception as e:
             return jsonify({
                 "message": "Modbus操作失败: " + str(e),
@@ -195,9 +203,9 @@ def create_components_routes(app: Quart, path: str):
                         "name": f,
                         "size": stat_info.st_size,  # 文件大小（字节）
                         "size_human": human_readable_size(stat_info.st_size),  # 人类可读的文件大小
-                        "mtime": stat_info.st_mtime,  # 修改时间（时间戳）
+                        "mtime": int(stat_info.st_mtime * 1000),  # 修改时间（13位毫秒级时间戳）
                         "mtime_str": time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(stat_info.st_mtime)),  # 格式化的修改时间
-                        "ctime": stat_info.st_ctime,  # 创建/状态更改时间（时间戳）
+                        "ctime": int(stat_info.st_ctime * 1000),  # 创建/状态更改时间（13位毫秒级时间戳）
                         "ctime_str": time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(stat_info.st_ctime))  # 格式化的创建时间
                     })
             
