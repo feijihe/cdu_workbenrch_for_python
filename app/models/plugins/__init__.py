@@ -365,8 +365,8 @@ class Plugin():
 
         if values.get("DutyCycle"):
             duty_cycle = values["DutyCycle"]
-            if not isinstance(duty_cycle, int):
-                return False, "DutyCycle must be an integer",
+            # if not isinstance(duty_cycle, int):
+            #     return False, "DutyCycle must be an integer",
             if duty_cycle < 0 or duty_cycle > 100:
                 return False, "DutyCycle must be between 0 and 100",
         if 'Power' not in values and 'DutyCycle' not in values:

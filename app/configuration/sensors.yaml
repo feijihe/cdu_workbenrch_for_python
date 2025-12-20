@@ -424,7 +424,7 @@ computed_devices:
     unit: ℃
     type: temperature
     decimal_places: 1
-    name: T4 - T1
+    name: T4-T1
     address: 1601
     value:
       expression: Temperatures.T4.value - Temperatures.T1.value
@@ -440,7 +440,7 @@ computed_devices:
     unit: PSi
     type: pressure
     decimal_places: 1
-    name: P4 - P3
+    name: P4-P3
     address: 1603
     value:
       expression: Pressures.P4.value - Pressures.P3.value
@@ -456,7 +456,7 @@ computed_devices:
     unit: PSi
     type: pressure
     decimal_places: 1
-    name: P4 - P5'
+    name: P4-P5'
     address: 1605
     value:
       expression: Pressures.P4.value - Pressures.P5''.value
@@ -472,14 +472,14 @@ computed_devices:
     unit: PSI
     type: pressure
     decimal_places: 1
-    name: P1 - P2
+    name: P1-P2
     address: 1607
     value:
       expression: Pressures.P1.value - Pressures.P2.value
   T4-DewPoint:
     unit: ''
     type: other
-    name: 'T4 - Dew Point'
+    name: 'T4-DewPoint'
     address: 1608
     value:
       expression: Temperatures.T4.value - PHTs.PHT1.DewPoint
