@@ -3,7 +3,7 @@ from typing import Dict, List, Optional, Any
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import set_dict_value_by_path, get_dict_value_by_path, set_timeout, get_key_map_path
+from app.utils import set_dict_value_by_path, get_dict_value_by_path, set_timeout, get_key_map_path, get_time_zone_offset
 from app.models.MBServerApp.address import *
 
 
@@ -165,7 +165,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, setting_object, control_mode_config, alarm_config):
+def init_modbus_server(config, run_config, control_mode_config, alarm_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp, SerialPortMonitor
     mb_server_app = MBServerApp(
@@ -262,6 +262,10 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
         if address in coil_handlers:
             coil_handlers[address]()
 
+    @emiter.on('on_time_update')
+    def on_time_update(address, value):
+        mb_server_app.set_values('holding_registers', address, value)
+
     # 获取配置
     mb_server_config = config.get('modbus_server', {})
 
@@ -290,7 +294,7 @@ def init_modbus_server(config, run_config, setting_object, control_mode_config, 
     def write_interceptor(name, address, values):
         if name == 'coils':
             return True
-        if address in [SYSTEM_RUN_STATE_ADDRESS, RUN_PUMP_ADDRESS, CONTROL_MODE_ADDRESS] or address in control_mode_config_address:
+        if address in [SYSTEM_RUN_STATE_ADDRESS, RUN_PUMP_ADDRESS, CONTROL_MODE_ADDRESS, TIME_ZONE_ADDRESS] or address in control_mode_config_address:
             return True
         
         if not system_info['run']:
@@ -509,6 +513,9 @@ def init_run_config():
         run_config.save_config()
         if 'RunPump.children' in path:
             emiter.emit('on_backup_mode_time_change')
+        if 'TimeZone' in path:
+            time_zone = get_time_zone_offset(value)
+            emiter.emit('change_time_zone', time_zone)
         return True
 
     return run_config
@@ -546,3 +553,15 @@ def init_alarm_config():
         return True
 
     return alarm_config
+
+def init_time_zone_clock(run_config):
+    from .models import TimeZoneClock
+
+    clock = TimeZoneClock()
+    time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
+    clock.set_timezone(time_zone)
+
+    @emiter.on('change_time_zone')
+    def change_time_zone(time_zone):
+        clock.set_timezone(time_zone)
+        return clock.timezone

@@ -18,7 +18,8 @@ from .init_model import (
     init_modbus_clients, 
     init_run_config, 
     init_light_manager,
-    init_alarm_config
+    init_alarm_config,
+    init_time_zone_clock
 )
 
 # alarm_log = AlarmLog()
@@ -31,6 +32,7 @@ setting_object, control_mode_config, temp_pid, flow_pid, pressure_pid = init_pid
 run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
+clock = init_time_zone_clock(run_config)
 
 _is_update_data = False  # 是否更新插件数据
 
@@ -146,7 +148,6 @@ def pump_start_auto_switch():
     timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
     pump_plugin.auto_switch(cur_run_pump_name, all_pump_name_list, timeout_interval)
 
-
 @emiter.on('on_backup_mode_time_change')
 def on_backup_mode_time_change():
     is_hot_backup_mode = run_config.config['MB_server_config']['HotBackupMode']['value']
@@ -222,7 +223,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                         plugin_manager.update_plugin_data()
                     except Exception as e:
                         import traceback
-                        traceback.print_exc() 
+                        traceback.print_exc()
                         print(f'插件数据更新失败: {str(e)}')
             # schedule_cron_job(run_update_plugin_data, '*/1 * * * * *')
             # 启动插件数据更新线程
@@ -237,7 +238,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化SNMP服务器
             init_snmp_server(config)
             # 初始化Modbus服务器
-            init_modbus_server(config, run_config, setting_object, control_mode_config, alarm_config)
+            init_modbus_server(config, run_config, control_mode_config, alarm_config)
 
             # 配置PID控制器
             pid_controllers = {

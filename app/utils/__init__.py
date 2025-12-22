@@ -457,3 +457,43 @@ def calc_times(hour: int, minute: int, second: int) -> int:
     计算总秒数
     """
     return hour * 3600 + minute * 60 + second
+
+def get_time_zone_offset(index):
+    """
+    获取时区偏移量（秒）
+    """
+    from app.models.TimeZoneClock import TimerZone
+
+    time_zone_list: list[TimerZone] = [
+        TimerZone.UTC_MINUS_12, 
+        TimerZone.UTC_MINUS_11, 
+        TimerZone.UTC_MINUS_10, 
+        TimerZone.UTC_MINUS_9, 
+        TimerZone.UTC_MINUS_8, 
+        TimerZone.UTC_MINUS_7, 
+        TimerZone.UTC_MINUS_6, 
+        TimerZone.UTC_MINUS_5, 
+        TimerZone.UTC_MINUS_4, 
+        TimerZone.UTC_MINUS_3, 
+        TimerZone.UTC_MINUS_2, 
+        TimerZone.UTC_MINUS_1, 
+        TimerZone.UTC, 
+        TimerZone.UTC_PLUS_1, 
+        TimerZone.UTC_PLUS_2, 
+        TimerZone.UTC_PLUS_3, 
+        TimerZone.UTC_PLUS_4, 
+        TimerZone.UTC_PLUS_5, 
+        TimerZone.UTC_PLUS_6, 
+        TimerZone.UTC_PLUS_7, 
+        TimerZone.UTC_PLUS_8, 
+        TimerZone.UTC_PLUS_9, 
+        TimerZone.UTC_PLUS_10, 
+        TimerZone.UTC_PLUS_11, 
+        TimerZone.UTC_PLUS_12
+    ]
+    try:
+        time_zone = time_zone_list[index]
+        return time_zone
+    except ValueError:
+        print(f"无效的时区索引: {index}")
+        return TimerZone.UTC

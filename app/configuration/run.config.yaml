@@ -38,3 +38,7 @@ MB_server_config:
     address: 1
     data_type: holding_registers
     value: true
+  TimeZone:
+    address: 41
+    data_type: holding_registers
+    value: 0
