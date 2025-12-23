@@ -10,13 +10,13 @@ from .utils import schedule_cron_job, get_next_item_in_list, run_async_scheduler
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
-    init_pid_and_settings, 
+    init_config, 
     init_plugin_manager, 
     init_modbus_client_manager, 
     init_snmp_server, 
     init_modbus_server, 
     init_modbus_clients, 
-    init_run_config, 
+    # init_run_config, 
     init_light_manager,
     init_alarm_config,
     init_time_zone_clock
@@ -28,8 +28,8 @@ global buzzer
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
-setting_object, control_mode_config, temp_pid, flow_pid, pressure_pid = init_pid_and_settings()
-run_config = init_run_config()
+setting_object, run_config, control_mode_config, temp_pid, flow_pid, pressure_pid = init_config()
+# run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
 clock = init_time_zone_clock(run_config)

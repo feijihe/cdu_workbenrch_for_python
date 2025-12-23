@@ -100,15 +100,17 @@ def unit_convert(value, unit):
 
 pid_dict: dict[str, PID] = {}
 
-def get_pid_object(config, name: str, target_value):
+def get_pid_object(config, name: str, target_value, min_value=0, max_value=100):
     pid = pid_dict.get(name, None)
+    [Kp, Ki, Kd, Dt] = config
     option = {
-        "Kp": config["Kp"],
-        "Ki": config["Ki"],
-        "Kd": config["Kd"],
+        "Kp": Kp.get("value", 0),
+        "Ki": Ki.get("value", 0),
+        "Kd": Kd.get("value", 0),
         # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
-        "Dt": config['Dt']['value'],
-        "min_value": config.get('min', 0),
+        "Dt": Dt.get("value", 0),
+        "min_value": min_value,
+        "max_value": max_value,
         "target_value": target_value,
     }
 

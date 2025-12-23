@@ -320,15 +320,14 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config):
 
     def set_registers_values(config):
         address = config.get('address')
-        if address is None:
-            return
         decimal_places = config.get('decimal_places', 0)
         value = config.get('value', 0)
         if decimal_places > 0:
             value = value * (10 ** decimal_places)
         write_value = to_u16(int(value))
         data_type = config.get('data_type', 'holding_registers')
-        mb_server_app.set_values(data_type, address, [write_value])
+        if address is not None:
+            mb_server_app.set_values(data_type, address, [write_value])
         if 'children' in config and isinstance(config['children'], list):
             for child in config['children']:
                 set_registers_values(child)
@@ -383,14 +382,15 @@ def init_snmp_server(config):
 
     return snmp_app
 
-def init_pid_and_settings():
+def init_config():
     """初始化PID控制器"""
     from .models import FileStore
-    from .utils import get_pid_object, to_u16
+    from .utils import get_pid_object
 
     setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
-    setting_config = setting_object.config
+    # setting_config = setting_object.config
     control_mode_config = FileStore("app/configuration/control_mode_config.yaml")
+    run_config = FileStore("app/configuration/run.config.yaml")
     
     @emiter.on('change_control_mode_config')
     def change_control_mode_config(config: Dict):
@@ -427,15 +427,18 @@ def init_pid_and_settings():
     
     @control_mode_config.change()
     def on_change_control_mode_config(config: Dict, oldConfig):
-        temp_pid.change_option({ "target_value": config["target_temp"]['value'] })
-        flow_pid.change_option({ "target_value": config["target_flow"]['value'] })
-        pressure_pid.change_option({ "target_value": config["diff_pressure"]['value'] })
+        if config["target_temp"]['value'] != oldConfig["target_temp"]['value']:
+            temp_pid.change_option({ "target_value": config["target_temp"]['value'] })
+        if config["target_flow"]['value'] != oldConfig["target_flow"]['value']:
+            flow_pid.change_option({ "target_value": config["target_flow"]['value'] })
+        if config["diff_pressure"]['value'] != oldConfig["diff_pressure"]['value']:
+            pressure_pid.change_option({ "target_value": config["diff_pressure"]['value'] })
 
-    temp_pid = get_pid_object(setting_config["PIDControl"]["Temp"], "Temp", control_mode_config.config["target_temp"]['value'])
-    flow_pid = get_pid_object(setting_config["PIDControl"]["Flow"], "Flow", control_mode_config.config["target_flow"]['value'])
-    pressure_pid = get_pid_object(setting_config["PIDControl"]["Pressure"], "Pressure", control_mode_config.config["diff_pressure"]['value'])
+    temp_pid = get_pid_object(run_config.config["MB_server_config"]["temp_pid"]["children"], "Temp", control_mode_config.config["target_temp"]['value'])
+    flow_pid = get_pid_object(run_config.config["MB_server_config"]["flow_pid"]["children"], "Flow", control_mode_config.config["target_flow"]['value'])
+    pressure_pid = get_pid_object(run_config.config["MB_server_config"]["pressure_pid"]["children"], "Pressure", control_mode_config.config["diff_pressure"]['value'])
 
-    return setting_object, control_mode_config, temp_pid, flow_pid, pressure_pid
+    return setting_object, run_config, control_mode_config, temp_pid, flow_pid, pressure_pid
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""
