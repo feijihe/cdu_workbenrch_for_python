@@ -348,7 +348,14 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config):
     on_backup_mode_change(is_hot_backup_mode)
 
     clock = init_time_zone_clock(run_config)
-
+    ip_ctl = init_ip_ctl()
+    try:
+        eth1_ip_addr = ip_ctl.get_interface_ip("eth1")
+        eth1_ip_addr_list = eth1_ip_addr.split('.')
+        mb_server_app.set_values('holding_registers', 81, [int(num) for num in eth1_ip_addr_list])
+    except ValueError as e:
+        print('ip 获取错误', e)
+        pass
     return mb_server_app
 
 def init_snmp_server(config):
@@ -592,3 +599,13 @@ def init_time_zone_clock(run_config):
     def change_time_zone(time_zone):
         clock.set_timezone(time_zone)
         return clock.timezone
+
+def init_ip_ctl():
+    from .models import IpControl
+
+    ip_ctl = IpControl()
+    return ip_ctl
+    # try:
+    #     ip_addr = ip_ctl.get_interface_ip("eth1")
+    # except ValueError as e:
+    #     pass
