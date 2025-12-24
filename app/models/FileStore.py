@@ -50,6 +50,13 @@ class FileStore:
             config = self._read_file(self.default_path)
             return config
         return {}
+        
+    def reset_config(self):
+        default_config = self.get_default_config()
+        if default_config is None:
+            return
+        self.config = default_config
+        self.save_config()
 
     def _read_file(self, path: str):
         with open(path, "r", encoding='utf-8') as f:

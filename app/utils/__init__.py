@@ -1,5 +1,6 @@
 import asyncio
 from app.models.PID import PID
+from app.models.Emiter import emiter
 from typing import Any
 from .cronScheduler import cron_scheduler
 import yaml
@@ -499,3 +500,18 @@ def get_time_zone_offset(index):
     except ValueError:
         print(f"无效的时区索引: {index}")
         return TimerZone.UTC
+
+def set_registers_values(config):
+    address = config.get('address')
+    decimal_places = config.get('decimal_places', 0)
+    value = config.get('value', 0)
+    if decimal_places > 0:
+        value = value * (10 ** decimal_places)
+    write_value = to_u16(int(value))
+    data_type = config.get('data_type', 'holding_registers')
+    if address is not None:
+        # mb_server_app.set_values(data_type, address, [write_value])
+        emiter.emit('mb_server_set_values', data_type, address, [write_value])
+    if 'children' in config and isinstance(config['children'], list):
+        for child in config['children']:
+            set_registers_values(child)

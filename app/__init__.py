@@ -19,7 +19,8 @@ from .init_model import (
     # init_run_config, 
     init_light_manager,
     init_alarm_config,
-    init_time_zone_clock
+    init_time_zone_clock,
+    init_pid_params_config
 )
 
 # alarm_log = AlarmLog()
@@ -28,7 +29,7 @@ global buzzer
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
-setting_object, run_config, control_mode_config, temp_pid, flow_pid, pressure_pid = init_config()
+setting_object, run_config, control_mode_config, pid_params_config, temp_pid, flow_pid, pressure_pid = init_config()
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
@@ -237,7 +238,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化SNMP服务器
             init_snmp_server(config)
             # 初始化Modbus服务器
-            init_modbus_server(config, run_config, control_mode_config, alarm_config)
+            init_modbus_server(config, run_config, control_mode_config, alarm_config, pid_params_config)
 
             # 配置PID控制器
             pid_controllers = {

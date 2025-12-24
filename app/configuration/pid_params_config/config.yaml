@@ -1,0 +1,51 @@
+flow_pid:
+  children:
+    # P
+    - address: 51
+      value: 0.1
+      decimal_places: 2
+    # I
+    - address: 52
+      value: 0.0
+      decimal_places: 2
+    # D
+    - address: 53
+      value: 0.0
+      decimal_places: 2
+    # Dt
+    - address: 54
+      value: 2
+temp_pid:
+  children:
+    # P
+    - address: 61
+      value: 1.5
+      decimal_places: 2
+    # I
+    - address: 62
+      value: 0.0
+      decimal_places: 2
+    # D
+    - address: 63
+      value: 0
+      decimal_places: 2
+    # Dt
+    - address: 64
+      value: 5
+pressure_pid:
+  children:
+    # P
+    - address: 71
+      value: 0.65
+      decimal_places: 2
+    # I
+    - address: 72
+      value: 0.0
+      decimal_places: 2
+    # D
+    - address: 73
+      value: 0.05
+      decimal_places: 2
+    # Dt
+    - address: 74
+      value: 2
