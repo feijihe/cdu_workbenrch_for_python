@@ -148,7 +148,7 @@ class Plugin():
         """初始化传感器"""
         default_config = self.config['defaults']
         for id, config in self.config['devices'].items():
-            self.sensors[id] = self.SensorClass(id, config, default_config)
+            self.sensors[id] = self.SensorClass(id, self.name, config, default_config)
 
     def validate(self, name) -> bool:
         return name in self.config["devices"].keys()

@@ -165,7 +165,8 @@ __all__ = [
     'PhSensor',
     'PhtSensor',
     'LeakageSensor',
-    'LiquidSensor'
+    'LiquidSensor',
+    'ReadOnlySensor'
 ]
 
 
@@ -179,3 +180,4 @@ from .PhSensor import PhSensor
 from .PhtSensor import PhtSensor
 from .LeakageSensor import LeakageSensor
 from .LiquidSensor import LiquidSensor
+from .ReadOnlySensor import ReadOnlySensor
