@@ -32,7 +32,6 @@ setting_object, run_config, control_mode_config, temp_pid, flow_pid, pressure_pi
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
-clock = init_time_zone_clock(run_config)
 
 _is_update_data = False  # 是否更新插件数据
 

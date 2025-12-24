@@ -264,7 +264,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config):
 
     @emiter.on('on_time_update')
     def on_time_update(address, value):
-        mb_server_app.set_values('holding_registers', address, value)
+        mb_server_app.set_values('holding_registers', address, [value])
 
     # 获取配置
     mb_server_config = config.get('modbus_server', {})
@@ -347,6 +347,8 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config):
     from app import on_backup_mode_change
     on_backup_mode_change(is_hot_backup_mode)
 
+    clock = init_time_zone_clock(run_config)
+
     return mb_server_app
 
 def init_snmp_server(config):
@@ -390,7 +392,7 @@ def init_config():
     setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
     # setting_config = setting_object.config
     control_mode_config = FileStore("app/configuration/control_mode_config.yaml")
-    run_config = FileStore("app/configuration/run.config.yaml")
+    run_config = init_run_config()
     
     @emiter.on('change_control_mode_config')
     def change_control_mode_config(config: Dict):
@@ -563,6 +565,7 @@ def init_time_zone_clock(run_config):
     clock = TimeZoneClock()
     time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
     clock.set_timezone(time_zone)
+    clock.start()
 
     @emiter.on('change_time_zone')
     def change_time_zone(time_zone):

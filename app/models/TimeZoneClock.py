@@ -68,27 +68,27 @@ def get_time_fields(target_time: datetime.datetime=datetime.datetime.now()) -> l
         target_time.second
     ]
 
+time_address_list = [
+    TIME_YEAR_ADDRESS,
+    TIME_MONTH_ADDRESS,
+    TIME_DAY_ADDRESS,
+    TIME_HOUR_ADDRESS,
+    TIME_MINUTE_ADDRESS,
+    TIME_SECOND_ADDRESS
+]
+
 # dataclass for register bank(6 registers for Y,M,D,H,M,S)
 @dataclass
 class RegisterBank:
-    registers: dict[int, int] = field(default_factory=lambda: {i: 0 for i in [
-        TIME_YEAR_ADDRESS,
-        TIME_MONTH_ADDRESS,
-        TIME_DAY_ADDRESS,
-        TIME_HOUR_ADDRESS,
-        TIME_MINUTE_ADDRESS,
-        TIME_SECOND_ADDRESS
-    ]})
+    registers: dict[int, int] = field(default_factory=lambda: {i: 0 for i in time_address_list})
 
     def read(self, address: int) -> int:
         return self.registers.get(address, 0)
 
     def write(self, address: int, value: int):
-        if 1 <= address <= 6:
-            self.registers[address] = value
-            logger.debug(f"Register {address} set to {value}")
-            # 只有当emiter存在时才调用emit方法
-            if 'emiter' in globals() and emiter is not None:
+        if address in time_address_list:
+            if value != self.registers[address]:
+                self.registers[address] = value
                 emiter.emit("on_time_update", address, value)
         else:
             logger.warning(f"Attempted to write to invalid register address: {address}")
@@ -148,19 +148,18 @@ class TimeZoneClock:
             if dt is None:
                 dt = self.get_datetime()
             time_fields = get_time_fields(dt)
-            for i, field in enumerate(time_fields, start=1):
-                if self.registers.read(i) != field:
-                    self.registers.write(i, field)
+            for i, field in enumerate(time_fields, start=time_address_list[0]):
+                self.registers.write(i, field)
     
     def _get_registers_dt(self) -> datetime.datetime:
         with self._lock:
             return datetime.datetime(
-                    self.registers.read(1),
-                    self.registers.read(2),
-                    self.registers.read(3),
-                    self.registers.read(4),
-                    self.registers.read(5),
-                    self.registers.read(6)
+                    self.registers.read(time_address_list[0]),
+                    self.registers.read(time_address_list[1]),
+                    self.registers.read(time_address_list[2]),
+                    self.registers.read(time_address_list[3]),
+                    self.registers.read(time_address_list[4]),
+                    self.registers.read(time_address_list[5])
                 )
         
 
@@ -169,8 +168,8 @@ class TimeZoneClock:
             self.update_time()
 
             current_second = self.registers.read(6)
-            if current_second % 1 == 0:
-                logger.info(f"Current time: {self.get_formatted_time()}")
+            # if current_second % 1 == 0:
+            #     logger.info(f"Current time: {self.get_formatted_time()}")
 
             time.sleep(1)
 
