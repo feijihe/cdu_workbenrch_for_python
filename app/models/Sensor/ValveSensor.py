@@ -7,8 +7,8 @@ class ValveSensor(Sensor):
     data: Dict = {}
     type: str = 'valve'
 
-    def __init__(self, name: str, config: Dict, default_config: Dict):
-        super().__init__(name, config, default_config)
+    def __init__(self, name: str, parent_path: str, config: Dict, default_config: Dict):
+        super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):

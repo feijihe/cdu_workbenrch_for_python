@@ -17,9 +17,11 @@ class Sensor(ABC):
     formula_value = {}
     keys = []
 
-    def __init__(self, name: str, config: Dict, default_config: Dict):
+    def __init__(self, name: str, parent_path: str, config: Dict, default_config: Dict):
         self.name = name
         self.config = config
+        self.parent_path = parent_path
+        self.type = default_config.get('type', '')
         self.default_config = default_config
         self.keys = list(self.default_config.get('param_defaults', {}).keys())
         self.formula_value = {

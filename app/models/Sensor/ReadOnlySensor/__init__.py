@@ -1,13 +1,12 @@
-from .. import Sensor, sensor_state
-from typing import Dict
+from .. import Sensor
 
 
 class ReadOnlySensor(Sensor):
-    def __init__(self, name: str, config: Dict, default_config: Dict):
-        super().__init__(name, config, default_config)
-        self.data = {}
-        self.param_defaults = self.default_config.get('param_defaults', {})
+    data: dict = {}
 
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+        super().__init__(name, parent_path, config, default_config)
+        self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
         pass
@@ -15,30 +14,28 @@ class ReadOnlySensor(Sensor):
     def open(self):
         pass
 
-    def get_cdu_data(self):
+    def get_cdu_data(self) -> dict:
         res = {}
         for key in self.keys:
             res[key] = self._format_data(key)
-        res['value'] = self._format_data('value')
+        res['state'] = self.state
         res["name"] = self.name
-        res["label"] = self.name
-        res["unit"] = self.param_defaults.get('value', {}).get('unit', ' ')
-        res["type"] = self.param_defaults.get('type')
+        res["label"] = ''
+        res["unit"] = self.param_defaults.get('value', {}).get('unit', '')
+        res["type"] = self.type
         res["is_sensor"] = 1
 
         return res
 
-    # 格式化数据
-    def get_redfish_data(self) -> Dict:
+    def get_redfish_data(self) -> dict:
         res = {}
-
-        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Temperatures/{self.name}'
+        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/{self.parent_path}/{self.name}'
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res["Id"] = self.name
         res["Name"] = self.name
         res['Reading'] = self._format_data('value')
-        res['ReadingUnits'] = self.param_defaults.get('value', {}).get('unit', ' ')
+        res['ReadingUnits'] = self.param_defaults.get('value', {}).get('unit', '')
         res['Status'] = {
             "Health": "Ok",
             "State": "Enabled",
