@@ -427,6 +427,25 @@ def init_config():
         setting_object.config['AutoSwitchToAutoMode'] = value
         setting_object.save_config()
     
+    @emiter.on('on_pid_change')
+    def on_pid_change(path):
+        key = path.split('.')[0]
+        config = run_config.config["MB_server_config"][key]["children"]
+        [Kp, Ki, Kd, Dt] = config
+        option = {
+            "Kp": Kp.get("value", 0),
+            "Ki": Ki.get("value", 0),
+            "Kd": Kd.get("value", 0),
+            # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
+            "Dt": Dt.get("value", 0),
+        }
+        pid_obj = temp_pid
+        if key == 'pressure_pid':
+            pid_obj = pressure_pid
+        if key == 'flow_pid':
+            pid_obj = flow_pid
+        pid_obj.change_option(option)
+
     @control_mode_config.change()
     def on_change_control_mode_config(config: Dict, oldConfig):
         if config["target_temp"]['value'] != oldConfig["target_temp"]['value']:
@@ -508,7 +527,7 @@ def init_run_config():
         key = config.get('key', 'value')
         decimal_places = config.get('decimal_places', 0)
         if decimal_places > 0:
-            value = int(value / (10 ** decimal_places))
+            value = value / (10 ** decimal_places)
         old_value = config.get(key)
         if old_value is None:
             return f'{path} not exit.'
@@ -521,6 +540,8 @@ def init_run_config():
         if 'TimeZone' in path:
             time_zone = get_time_zone_offset(value)
             emiter.emit('change_time_zone', time_zone)
+        if 'pid' in path:
+            emiter.emit('on_pid_change', path)
         return True
 
     return run_config
