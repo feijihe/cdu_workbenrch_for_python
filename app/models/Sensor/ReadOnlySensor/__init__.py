@@ -42,3 +42,8 @@ class ReadOnlySensor(Sensor):
         }
 
         return res
+
+    @property
+    def is_error(self):
+        
+        return abs(self.data.get('value') - 0) < 5

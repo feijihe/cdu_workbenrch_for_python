@@ -52,6 +52,10 @@ class Sensor(ABC):
         """格式化传感器数据"""
         pass
 
+    @property
+    def is_error(self):
+        return self.state == sensor_state['error']
+
     # def state(self) -> int:
     #     """
     #     Returns:
