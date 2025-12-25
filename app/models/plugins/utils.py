@@ -1,4 +1,4 @@
-from ..Sensor import Sensor, FanSensor, PumpSensor, FlowSensor, TemperatureSensor, PressureSensor, ValveSensor, PhSensor, PhtSensor, LeakageSensor, LiquidSensor, ReadOnlySensor
+from ..Sensor import Sensor, FanSensor, PumpSensor, ValveSensor, ReadOnlySensor
 
 # 合并配置, 将多个连续地址的配置合并为一个配置项
 # 例如:
