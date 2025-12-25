@@ -2,7 +2,7 @@ import logging
 import logging.handlers
 import threading
 import os
-from typing import Dict, List, Optional, Any
+from typing import Any
 from quart import Quart
 
 # 项目内导入
@@ -20,8 +20,6 @@ from .init_model import (
     # init_run_config, 
     init_light_manager,
     init_alarm_config,
-    init_time_zone_clock,
-    init_pid_params_config
 )
 
 # alarm_log = AlarmLog()
@@ -315,4 +313,3 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             print(f'应用停止清理失败: {str(e)}')
 
     return app
-

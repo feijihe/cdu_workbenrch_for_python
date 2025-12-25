@@ -4,8 +4,8 @@ from app.models.Emiter import emiter
 
 
 class ReadWriteSensor(Sensor):
-    def __init__(self, name: str, config: Dict, default_config: Dict):
-        super().__init__(name, config, default_config)
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+        super().__init__(name, parent_path, config, default_config)
     
     def close(self):
         duty_address = self.config['DutyCycle']['address']

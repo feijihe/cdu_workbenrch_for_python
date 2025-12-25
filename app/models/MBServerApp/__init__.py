@@ -1,7 +1,5 @@
 from pymodbus.server import StartTcpServer, StartSerialServer
 import serial
-import asyncio
-import sys
 from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext
 from pymodbus.pdu.device import ModbusDeviceIdentification
 # from pymodbus.datastore.store import BaseModbusDataBlock

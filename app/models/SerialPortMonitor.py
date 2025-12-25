@@ -1,12 +1,12 @@
 import serial
 import serial.tools.list_ports
 import time
-from typing import List, Dict, Callable
+from typing import List, Dict, Callable, Optional
 
 class SerialPortMonitor:
     """串口监控器，用于检测串口的插入和拔出"""
     
-    def __init__(self, callback: Callable[[str, List[Dict]], None] = None):
+    def __init__(self, callback: Optional[Callable[[str, List[Dict]], None]] = None):
         """
         初始化串口监控器
         

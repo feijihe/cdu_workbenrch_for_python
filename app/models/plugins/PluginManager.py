@@ -1,6 +1,6 @@
 from app.models.plugins import Plugin
 from app.models.Emiter import emiter
-from typing import Dict, List
+from typing import Any, Dict, List
 from app.models.utils import merge_contiguous_addresses
 from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
@@ -10,7 +10,7 @@ import re
 
 
 class PluginManager:
-    computed_sensors: List[Dict[str, Dict]] = []
+    computed_sensors: List[Dict[str, Any]] = []
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -132,7 +132,11 @@ class PluginManager:
                 flag = False
                 for sensor_cfg in sensors:
                     plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
+                    if plugin is None:
+                        continue
                     sensor = plugin.sensors[sensor_cfg['sensor']]
+                    if sensor is None:
+                        continue
                     key = sensor_cfg.get('key', 'value')
                     value = sensor.formula_value.get(key) or sensor._format_data(key)
                     if not compare(value, sensor_cfg['value'], sensor_cfg['comparator']):
@@ -162,7 +166,7 @@ class PluginManager:
         return data
     
     # 获取所有传感器数据
-    def get_all_sensor_data(self) -> Dict[str, Dict]:
+    def get_all_sensor_data(self) -> List[Dict]:
         data = []
         for plugin in self.plugin_dict.values():
             if plugin.is_sensor:
@@ -246,6 +250,9 @@ class PluginManager:
                 return None
         
         modbus_client = modbus_client_manager.current_client
+        if modbus_client is None:
+            print('Modbus client not connected, update data failed')
+            return None
 
         for config in self._merge_config['read']:
             res = modbus_client.read(config['method'], config['start'], config['count'], 1)
@@ -258,6 +265,8 @@ class PluginManager:
 
     def system_run(self):
         valve_plugin = self.get_plugin_by_name('Valves')
+        if valve_plugin is None:
+            return
         valve_plugin.write_modbus({'DutyCycle': 100})
 
     def system_stop(self):
