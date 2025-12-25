@@ -1,5 +1,4 @@
 from .. import Sensor
-from typing import Dict
 from app.models.Emiter import emiter
 
 

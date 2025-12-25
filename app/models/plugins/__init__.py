@@ -2,7 +2,7 @@ from typing import Any, Dict, List, Optional
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
-from app.utils import get_next_item_in_list, format_times, set_timeout, calc_times
+from app.utils import get_next_item_in_list, set_timeout
 from app.utils.evaluate_expression import evaluate_expression
 from .GroupManager import GroupManager
 import re
@@ -283,7 +283,7 @@ class Plugin():
                 value = values[i][cfg["key"]]
                 write_method = cfg["write_method"]
                 if cfg["count"] > 1:
-                    value = [value for i in range(cfg["count"])]
+                    value = [value for _ in range(cfg["count"])]
                     if write_method == 'write_coil':
                         write_method = 'write_coils'
                 

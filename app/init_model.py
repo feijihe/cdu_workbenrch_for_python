@@ -167,7 +167,7 @@ def init_modbus_client_manager():
 
 def init_modbus_server(config, run_config, control_mode_config, alarm_config, pid_params_config):
     """初始化Modbus服务器"""
-    from .models import MBServerApp, SerialPortMonitor
+    from .models import MBServerApp
     mb_server_app = MBServerApp(
         address_length=65535,
         identity_info_name={
