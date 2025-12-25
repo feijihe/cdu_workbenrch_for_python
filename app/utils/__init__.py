@@ -286,6 +286,14 @@ def to_u16(value: int) -> int:
     """
     return (value + 0x10000) & 0xFFFF
 
+def to_i16(value: int) -> int:
+    """
+    将无符号16位整数转换为有符号16位整数
+    """
+    if value > 0x7FFF:
+        return value - 0x10000
+    return value
+
 def _parse_path(path: str) -> list:
     """
     解析路径字符串，支持点分隔键和[]格式的数组索引

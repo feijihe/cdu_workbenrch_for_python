@@ -292,7 +292,7 @@ class PluginManager:
                 if plugin is None:
                     is_valid = False
                     continue
-                sensor = plugin.sensors.get(sensor_id, None)
+                sensor = plugin.get_sensor_by_name(sensor_id)
                 if sensor is None:
                     is_valid = False
                     continue

@@ -1,5 +1,5 @@
 from .. import Sensor
-
+from app.utils import to_i16
 
 class ReadOnlySensor(Sensor):
     data: dict = {}
@@ -45,5 +45,12 @@ class ReadOnlySensor(Sensor):
 
     @property
     def is_error(self):
-        
-        return abs(self.data.get('value') - 0) < 5
+        value = self.data.get('value')
+        if value is None:
+            return False
+        value = to_i16(value)
+        # if self.name == 'T4' or self.name == "T4'":
+        #     print(self.name, value, to_i16(value))
+        return abs(value - 0) < 5 or abs(value + 2000) < 5
+
+        # return abs(value - 65535) < 10

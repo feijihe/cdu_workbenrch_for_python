@@ -107,6 +107,12 @@ class Plugin():
         self.init_sensors()
         self.init_config()
 
+    def get_sensor_by_name(self, name):
+        for group in self.group_manager_list:
+            if group.name == name:
+                return group.sensor
+        return self.sensors.get(name)
+
     def get_redfish_data(self) -> Dict:
         return [sensor.get_redfish_data() for sensor in self.sensors.values()]
 
@@ -387,8 +393,9 @@ class Plugin():
         if len(group_list) > 0:
             for group in group_list:
                 devices = group.get('devices', [])
+                name = group.get('name', '')
                 sensors = [self.sensors[device_id] for device_id in devices]
-                self.group_manager_list.append(GroupManager(sensors))
+                self.group_manager_list.append(GroupManager(sensors, name))
 
     def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor=None, delay_time: int=2):
         """

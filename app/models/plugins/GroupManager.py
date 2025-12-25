@@ -3,8 +3,9 @@ from typing import List
 
 
 class GroupManager:
-    def __init__(self, sensors: List[Sensor]):
+    def __init__(self, sensors: List[Sensor], name):
         self.sensors = sensors
+        self.name = name
 
     @property
     def value(self):

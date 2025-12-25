@@ -232,8 +232,8 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
             return
         if address in pid_params_config_address_map:
             path = pid_params_config_address_map[address]
-            emiter.emit('change_run_config_mbs_by_path', path, values[0])
-
+            emiter.emit('change_pid_params_config_by_path', path, values[0])
+            return
         # 处理插件控制
         index = address if address < 100 else address // 100 * 100
         emiter.emit('plugin_control_by_index', index, address, values)
@@ -249,10 +249,11 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
             values: 写入的布尔值列表
         """
         if address == RESET_THRESHOLD_SETTINGS_ADDRESS:
-            emiter.emit('reset_alarm_config')
-            emiter.emit('reset_pid_params_config')
-        # if address == RESET_PID_PARAMS_SETTINGS_ADDRESS:
-        #     emiter.emit('reset_pid_params_config')
+            if values[0]:
+                emiter.emit('reset_alarm_config')
+        if address == RESET_PID_PARAMS_SETTINGS_ADDRESS:
+            if values[0]:
+                emiter.emit('reset_pid_params_config')
 
         def change_BACKUP_MODE(value):
             emiter.emit('change_run_config_mbs', {'HotBackupMode': value})
@@ -342,7 +343,6 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         for item in items:
             set_registers_values(item)
     
-    pid_params_config = init_pid_params_config()
     for cfg in pid_params_config.config.values():
         set_registers_values(cfg)
     
@@ -627,27 +627,28 @@ def init_pid_params_config():
     from .models import FileStore
     from .utils import set_registers_values
 
-    pid_config = FileStore("app/configuration/pid_params_config/config.yaml", "app/configuration/pid_params_config/default.yaml")
+    pid_params_config = FileStore("app/configuration/pid_params_config/config.yaml", "app/configuration/pid_params_config/default.yaml")
     @emiter.on('reset_pid_params_config')
     def reset_pid_params_config():
-        pid_config.reset_config()
-        for item in pid_config.config.values():
+        pid_params_config.reset_config()
+        for item in pid_params_config.config.values():
             set_registers_values(item)
 
-    @emiter.on('change_run_config_mbs_by_path')
-    def change_run_config_mbs_by_path(path, value):
-        config = get_dict_value_by_path(pid_config.config, path)
+    @emiter.on('change_pid_params_config_by_path')
+    def change_pid_params_config_by_path(path, value):
+        config = get_dict_value_by_path(pid_params_config.config, path)
         key = config.get('key', 'value')
         decimal_places = config.get('decimal_places', 0)
         if decimal_places > 0:
             value = value / (10 ** decimal_places)
         old_value = config.get(key)
         if old_value is None:
-            return f'{path} not exit.'
+            print(f'{path} not exit.')
+            return False
         if old_value == value:
             return False
-        set_dict_value_by_path(pid_config.config, f"{path}.{key}", value)
-        pid_config.save_config()
+        set_dict_value_by_path(pid_params_config.config, f"{path}.{key}", value)
+        pid_params_config.save_config()
         return True
 
-    return pid_config
+    return pid_params_config
