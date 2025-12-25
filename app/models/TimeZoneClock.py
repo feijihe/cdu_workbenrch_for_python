@@ -162,7 +162,7 @@ class TimeZoneClock:
         while self._running:
             self.update_time()
 
-            current_second = self.registers.read(6)
+            # current_second = self.registers.read(6) 
             # if current_second % 1 == 0:
             #     logger.info(f"Current time: {self.get_formatted_time()}")
 

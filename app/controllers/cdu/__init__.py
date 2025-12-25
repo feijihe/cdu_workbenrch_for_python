@@ -1,5 +1,4 @@
 from quart import Quart, jsonify, request
-import time
 from app.controllers.utils import get_response_data, validate_system_run, human_readable_size
 from app.models.Emiter import emiter
 
@@ -175,7 +174,6 @@ def create_components_routes(app: Quart, path: str):
         from app import setting_object
 
         config = setting_object.config
-        res = {}
         return jsonify({"code": 0, "message": "", "data": config}), 200
     
     @app.route(f"{path}/settings", methods=["POST"])

@@ -1,4 +1,4 @@
-import threading
+# import threading
 # from pymodbus.client import ModbusTcpClient
 from .ModbusTcpClient import ModbusTcpClient
 from .ModbusSerialClient import ModbusSerialClient
@@ -161,7 +161,7 @@ class ModbusClientsManager:
                     if not self.last_connected:
                         self._change_last_connected(True)
                     return  # 连接成功后直接返回
-            except Exception as e:
+            except Exception:
                 # 捕获异常但不打印详细信息，避免日志过多
                 pass
         
@@ -210,7 +210,7 @@ class ModbusClientsManager:
                             if connected != self.last_connected:
                                 self._change_last_connected(connected)
                             return  # 连接成功后直接返回
-                    except Exception as e:
+                    except Exception:
                         # 捕获异常但不打印详细信息
                         pass
                 else:

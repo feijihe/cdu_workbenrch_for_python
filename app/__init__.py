@@ -7,7 +7,7 @@ from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import schedule_cron_job, get_next_item_in_list, run_async_scheduler, async_scheduler, set_timeout, calc_times
+from .utils import run_async_scheduler, async_scheduler, calc_times
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -61,7 +61,7 @@ def switch_run_sensor(plugin_name, sensor_name):
             if value != run_config.config['MB_server_config']['RunPump']['value']:
                 run_config.config['MB_server_config']['RunPump']['value'] = value
                 run_config.save_config()
-        except Exception as e:
+        except Exception:
             import traceback
             traceback.print_exc()
             # print(f'切换系统运行状态失败: {str(e)}')
@@ -198,7 +198,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
 
     # 使用before_serving钩子在应用启动后启动异步任务
     @app.before_serving
-    async def start_async_tasks():
+    async def start_async_tasks_() -> None:
         """在应用启动后初始化所有组件和任务"""
         try:
             # 配置前端路由

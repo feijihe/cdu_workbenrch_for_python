@@ -4,8 +4,6 @@ from typing import List, Union
 # from .OperationLogger import OperationLogger
 from pymodbus.constants import ExcCodes
 
-from app.models.Emiter import emiter
-
 class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     """高级监听数据块"""
     def __init__(self, values: List[int], name: str = "Unknown", app =None):
