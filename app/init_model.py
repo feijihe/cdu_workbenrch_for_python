@@ -351,11 +351,13 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
     on_backup_mode_change(is_hot_backup_mode)
 
     clock = init_time_zone_clock(run_config)
+    clock.start()
     ip_ctl = init_ip_ctl()
     try:
         eth1_ip_addr = ip_ctl.get_interface_ip("eth1")
-        eth1_ip_addr_list = eth1_ip_addr.split('.')
-        mb_server_app.set_values('holding_registers', 81, [int(num) for num in eth1_ip_addr_list])
+        if eth1_ip_addr:
+            eth1_ip_addr_list = eth1_ip_addr.split('.')
+            mb_server_app.set_values('holding_registers', 81, [int(num) for num in eth1_ip_addr_list])
     except ValueError as e:
         print('ip 获取错误', e)
         pass
@@ -606,12 +608,14 @@ def init_time_zone_clock(run_config):
     clock = TimeZoneClock()
     time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
     clock.set_timezone(time_zone)
-    clock.start()
+    # clock.start()
 
     @emiter.on('change_time_zone')
     def change_time_zone(time_zone):
         clock.set_timezone(time_zone)
         return clock.timezone
+
+    return clock
 
 def init_ip_ctl():
     from .models import IpControl

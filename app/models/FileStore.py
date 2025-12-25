@@ -60,6 +60,7 @@ class FileStore:
         self.save_config()
 
     def _read_file(self, path: str):
+        config = {}
         with open(path, "r", encoding='utf-8') as f:
             if path.endswith('.json'):
                 config = json.load(f)

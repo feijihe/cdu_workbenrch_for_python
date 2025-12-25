@@ -71,6 +71,11 @@ def create_components_routes(app: Quart, path: str):
             return jsonify({"error": 'values is None'}), 400
 
         plugin = plugin_manager.get_plugin_by_name(name)
+        if plugin is None:
+            return jsonify({
+                "message": f"Thermal device {name} not found",
+                "code": 1
+            }), 404
         try:
             is_success, msg = plugin.write_modbus(values, None)
             if not is_success:
@@ -100,10 +105,16 @@ def create_components_routes(app: Quart, path: str):
                 "code": 1
             }), 404
         values = await request.json
-        if(values is None):
+        if values is None:
             return jsonify({"error": 'values is None'}), 400
 
         plugin = plugin_manager.get_plugin_by_name(name)
+        if plugin is None:
+            return jsonify({
+                "message": f"Thermal device {name} with ID {id} not found",
+                "code": 1
+            }), 404
+
         try:
             valid, result = plugin.validate_query(id) # 校验查询参数是否合法
 

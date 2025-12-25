@@ -14,7 +14,7 @@ class Plugin():
     is_sensor: bool = False
     name: str = ''
     can_write: bool = False
-    SensorClass = Sensor
+    SensorClass: type[Sensor] = Sensor
     index: int = 0
 
     def __init_subclass__(cls):
@@ -51,7 +51,7 @@ class Plugin():
                 return group.sensor
         return self.sensors.get(name)
 
-    def get_redfish_data(self) -> Dict:
+    def get_redfish_data(self) -> list[Dict]:
         return [sensor.get_redfish_data() for sensor in self.sensors.values()]
 
     def get_redfish_data_by_id(self, id: str) -> Dict:

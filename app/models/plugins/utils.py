@@ -125,23 +125,23 @@ def get_is_consecutive(addresses):
             return False
     return True
 
-# 辅助函数：处理Modbus响应并提取数据
-def process_modbus_response(response, address=None, total_count=None, is_single=False):
-    # 检查错误
-    if response.isError():
-        error_msg = f"地址 {address} 读取错误: {response}" if address else f"读取错误: {response}"
-        print(error_msg)
-        return None
+# # 辅助函数：处理Modbus响应并提取数据
+# def process_modbus_response(response, address=None, total_count=None, is_single=False):
+#     # 检查错误
+#     if response.isError():
+#         error_msg = f"地址 {address} 读取错误: {response}" if address else f"读取错误: {response}"
+#         print(error_msg)
+#         return None
     
-    # 根据读取方法提取数据
-    if read_method == "read_coils" or read_method == "read_discrete_inputs":
-        if is_single:
-            return response.bits[0]
-        return response.bits[:total_count] if total_count else response.bits
-    else:
-        if is_single:
-            return response.registers[0]
-        return response.registers[:total_count] if total_count else response.registers
+#     # 根据读取方法提取数据
+#     if read_method == "read_coils" or read_method == "read_discrete_inputs":
+#         if is_single:
+#             return response.bits[0]
+#         return response.bits[:total_count] if total_count else response.bits
+#     else:
+#         if is_single:
+#             return response.registers[0]
+#         return response.registers[:total_count] if total_count else response.registers
 
 def find(lst, fn):
     for i in range(len(lst)):
@@ -196,7 +196,7 @@ def merge_modbus_data(config_list, result_list):
     
     return result
 
-def get_sensor_class_by_name(name:str) -> Sensor:
+def get_sensor_class_by_name(name:str) -> type[Sensor]:
     sensor_class_dict = {
         'Pumps': PumpSensor,
         'Fans': FanSensor,

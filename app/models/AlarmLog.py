@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, Optional, TypedDict
 from app.utils import get_formatted_datetime, schedule_cron_job
 from datetime import datetime
 
@@ -48,7 +48,7 @@ class AlarmLog:
         self.clear_alarm_by_type('history')
         self.clear_alarm_by_type('real_time')
 
-    def save_log_2_file(self, file_path: str = None):
+    def save_log_2_file(self, file_path: Optional[str] = None):
         """将报警日志保存到文件"""
         if file_path is None:
             file_path = datetime.now().strftime("%Y-%m-%d") + "_alarm_log.txt"

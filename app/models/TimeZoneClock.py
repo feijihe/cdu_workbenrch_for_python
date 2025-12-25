@@ -4,6 +4,7 @@ import threading
 import logging
 from dataclasses import dataclass, field
 from enum import IntEnum
+from typing import Optional
 from app.models.MBServerApp.address import (
     TIME_YEAR_ADDRESS,
     TIME_MONTH_ADDRESS,
@@ -12,13 +13,7 @@ from app.models.MBServerApp.address import (
     TIME_MINUTE_ADDRESS,
     TIME_SECOND_ADDRESS
 )
-
-# 条件导入，避免直接运行时的相对导入错误
-if __name__ != '__main__':
-    try:
-        from .Emiter import emiter
-    except ImportError:
-        emiter = None  # 提供一个默认值，防止导入失败
+from .Emiter import emiter
 
 # logging setup(use INFO level,have warning and error)
 logging.basicConfig(
@@ -143,7 +138,7 @@ class TimeZoneClock:
 
         self._update_registers(dt)
         
-    def _update_registers(self, dt: datetime.datetime = None):
+    def _update_registers(self, dt: Optional[datetime.datetime] = None):
         with self._lock:
             if dt is None:
                 dt = self.get_datetime()

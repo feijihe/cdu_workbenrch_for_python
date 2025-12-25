@@ -16,7 +16,7 @@ class PumpSensor(Sensor):
         return self.open(0)
     
     def open(self, duty_cycle: int = 20):
-        return emiter.emit('plugin_control_by_name', 'Pumps', {
+        emiter.emit('plugin_control_by_name', 'Pumps', {
             'DutyCycle': duty_cycle
         }, self.name)
     
