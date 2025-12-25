@@ -242,19 +242,19 @@ class ControlMode:
 
     def _get_current_flow(self):
         flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
-        current_flow = flow_plugin.sensors['F2'].get_cdu_data()["value"]
+        current_flow = flow_plugin.get_sensor_by_name('F2').get_cdu_data()["value"]
         return current_flow
     
     def _get_current_diff_pressure(self):
         pressure_plugin = self.plugin_manager.get_plugin_by_name("Pressures")
-        P3_value = pressure_plugin.sensors['P3'].get_cdu_data()["value"]
-        P4_value = pressure_plugin.sensors['P4'].get_cdu_data()["value"]
+        P3_value = pressure_plugin.get_sensor_by_name('P3').get_cdu_data()["value"]
+        P4_value = pressure_plugin.get_sensor_by_name('P4').get_cdu_data()["value"]
         current_diff_pressure = P4_value - P3_value
         return current_diff_pressure
 
     def _get_current_temperature(self):
         temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
-        current_temperature = temperature_plugin.sensors['T4'].get_cdu_data()["value"]
+        current_temperature = temperature_plugin.get_sensor_by_name('T4').get_cdu_data()["value"]
         return current_temperature
 
     def check_light_state(self):
@@ -313,7 +313,7 @@ class ControlMode:
         from app import alarm_config
 
         dew_point_temp = alarm_config.config['single']['T4-DewPoint'][0]['value']
-        dew_point = self.plugin_manager.get_plugin_by_name('PHTs').sensors['PHT1'].get_cdu_data()["DewPoint"]
+        dew_point = self.plugin_manager.get_plugin_by_name('PHTs').get_sensor_by_name('PHT1').get_cdu_data()["DewPoint"]
         
         return dew_point_temp + dew_point
 

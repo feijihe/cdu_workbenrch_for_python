@@ -137,7 +137,10 @@ class Plugin():
             for group in self.group_manager_list:
                 if id == group.sensor.name:
                     return group.sensor.get_cdu_data()
-        return self.sensors[id].get_cdu_data()
+        sensor = self.get_sensor_by_name(id)
+        if sensor:
+            return sensor.get_cdu_data()
+        return {}
 
     # 获取所有传感器状态
     def get_sensor_state(self) -> Dict:
