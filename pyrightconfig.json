@@ -1,0 +1,5 @@
+{
+    "reportUnusedImport": "warning",
+    "reportUnusedVariable": "warning",
+    "reportUnusedFunction": "warning"
+}
