@@ -61,7 +61,7 @@ def init_plugin_manager():
             return error_msg
 
     @emiter.on('plugin_control_by_index')
-    def plugin_control_by_index(index: int, address: int, values: Optional[Dict] = None) -> bool:
+    def plugin_control_by_index(index: int, address: int, values: List[int]) -> bool:
         """通过索引控制插件
         
         Args:
@@ -167,7 +167,7 @@ def init_modbus_client_manager():
 
 def init_modbus_server(config, run_config, control_mode_config, alarm_config, pid_params_config):
     """初始化Modbus服务器"""
-    from .models import MBServerApp, SerialPortMonitor
+    from .models import MBServerApp
     mb_server_app = MBServerApp(
         address_length=65535,
         identity_info_name={
@@ -351,11 +351,13 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
     on_backup_mode_change(is_hot_backup_mode)
 
     clock = init_time_zone_clock(run_config)
+    clock.start()
     ip_ctl = init_ip_ctl()
     try:
         eth1_ip_addr = ip_ctl.get_interface_ip("eth1")
-        eth1_ip_addr_list = eth1_ip_addr.split('.')
-        mb_server_app.set_values('holding_registers', 81, [int(num) for num in eth1_ip_addr_list])
+        if eth1_ip_addr:
+            eth1_ip_addr_list = eth1_ip_addr.split('.')
+            mb_server_app.set_values('holding_registers', 81, [int(num) for num in eth1_ip_addr_list])
     except ValueError as e:
         print('ip 获取错误', e)
         pass
@@ -498,7 +500,7 @@ def init_run_config():
     run_config = FileStore("app/configuration/run.config.yaml")
 
     @emiter.on('change_run_config_mbc')
-    def on_change_run_config(config: Dict):
+    def on_change_run_config_mbc(config: Dict):
         is_changed = False
         for key, value in config.items():
             cfg = run_config.config['MB_client_config']
@@ -513,7 +515,7 @@ def init_run_config():
         return is_changed
 
     @emiter.on('change_run_config_mbs')
-    def on_change_run_config(config: Dict):
+    def on_change_run_config_mbs(config: Dict):
         is_changed = False
         for key, value in config.items():
             cfg = run_config.config['MB_server_config']
@@ -606,12 +608,14 @@ def init_time_zone_clock(run_config):
     clock = TimeZoneClock()
     time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
     clock.set_timezone(time_zone)
-    clock.start()
+    # clock.start()
 
     @emiter.on('change_time_zone')
     def change_time_zone(time_zone):
         clock.set_timezone(time_zone)
         return clock.timezone
+
+    return clock
 
 def init_ip_ctl():
     from .models import IpControl

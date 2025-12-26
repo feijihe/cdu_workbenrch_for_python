@@ -2,6 +2,7 @@ import socket
 import subprocess
 import platform
 import re
+from typing import Optional
 
 
 class IpControl:
@@ -181,8 +182,8 @@ class IpControl:
         self,
         interface_name: str,
         ip_address: str,
-        netmask: str = "24",
-        gateway: str = None,
+        netmask: Optional[str] = "24",
+        gateway: Optional[str] = None,
     ) -> bool:
         """
         设置指定网络接口的IP地址（使用纯Python实现，不依赖netifaces）
@@ -196,6 +197,9 @@ class IpControl:
         Raises:
             ValueError: 如果接口不存在或IP地址格式无效
             Exception: 如果设置IP地址失败
+
+        Returns:
+            bool: 如果IP地址设置成功返回True，否则抛出异常
         """
         try:
             # 先获取所有接口信息
@@ -355,6 +359,9 @@ class IpControl:
             #     raise Exception(
             #         f"IP地址设置命令执行成功，但接口IP实际为 {new_ip}，与目标IP {ip_address} 不符"
             #     )
+
+            # 如果所有操作都成功完成，返回True
+            return True
         except ValueError:
             raise
         except Exception as e:

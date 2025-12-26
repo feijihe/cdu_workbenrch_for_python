@@ -1,3 +1,4 @@
+from typing import Optional
 from pymodbus.client import ModbusTcpClient as BaseModbusTcpClient
 from .utils import read_handler, write_handler
 
@@ -29,10 +30,10 @@ class ModbusTcpClient(BaseModbusTcpClient):
             print(f"连接Modbus服务器失败: {e}")
             return False
     
-    def read(self, read_method: str, address: int, count: int, device_id: int = None):
+    def read(self, read_method: str, address: int, count: int, device_id: Optional[int] = None):
         return read_handler(self, read_method, address, count, device_id)
     
-    def write(self, write_method: str, address: int, values, device_id: int = None, verify_write=False):
+    def write(self, write_method: str, address: int, values, device_id: Optional[int] = None, verify_write=False):
         return write_handler(self, write_method, address, values, device_id, verify_write)
 
     def close(self):

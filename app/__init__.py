@@ -1,12 +1,13 @@
 import logging
+import logging.handlers
 import threading
 import os
-from typing import Dict, List, Optional, Any
+from typing import Any
 from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import schedule_cron_job, get_next_item_in_list, run_async_scheduler, async_scheduler, set_timeout, calc_times
+from .utils import run_async_scheduler, async_scheduler, calc_times
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -19,8 +20,6 @@ from .init_model import (
     # init_run_config, 
     init_light_manager,
     init_alarm_config,
-    init_time_zone_clock,
-    init_pid_params_config
 )
 
 # alarm_log = AlarmLog()
@@ -62,7 +61,7 @@ def switch_run_sensor(plugin_name, sensor_name):
             if value != run_config.config['MB_server_config']['RunPump']['value']:
                 run_config.config['MB_server_config']['RunPump']['value'] = value
                 run_config.save_config()
-        except Exception as e:
+        except Exception:
             import traceback
             traceback.print_exc()
             # print(f'切换系统运行状态失败: {str(e)}')
@@ -121,11 +120,13 @@ def on_plugin_error_change(has_error: bool):
         has_error: 是否有错误
     """
     if has_error:
-        buzzer and buzzer.open()
+        if buzzer:
+            buzzer.open()
         emiter.emit('change_light_state', 'r', 1)
         # emiter.emit('change_system_run_state', False)
     else:
-        buzzer and buzzer.close()
+        if buzzer:
+            buzzer.close()
         if system_info['run']:
             emiter.emit('change_light_state', 'r', 0)
 
@@ -141,6 +142,9 @@ def on_plugin_warning_change(has_warning: bool):
 def pump_start_auto_switch():
     """启动自动切换泵"""
     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+    if not pump_plugin:
+        return
+
     cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
     cur_run_pump_name = f'Pump{cur_run_pump}'
     all_pump_name_list = list(pump_plugin.sensors.keys())
@@ -157,6 +161,8 @@ def on_backup_mode_time_change():
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+    if not pump_plugin:
+        return
 
     if not value:
         pump_start_auto_switch()
@@ -192,7 +198,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
 
     # 使用before_serving钩子在应用启动后启动异步任务
     @app.before_serving
-    async def start_async_tasks():
+    async def start_async_tasks_() -> None:
         """在应用启动后初始化所有组件和任务"""
         try:
             # 配置前端路由
@@ -255,11 +261,10 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                 control_mode_config=control_mode_config,
                 run_config=run_config,
                 option={
-                    "mode": run_config.config.get('MB_server_config')['control_mode']['value'], 
-                    "interval": 2
+                    "mode": run_config.config.get('MB_server_config', {})['control_mode']['value'],
                 }
             )
-            app.control_mode = control_mode
+            app.control_mode = control_mode # type: ignore
 
             # 注册控制模式变更处理函数
             @emiter.on('change_control_mode')
@@ -297,7 +302,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 停止SNMP应用
             if hasattr(app, 'snmp_app'):
                 try:
-                    app.snmp_app.stop()
+                    app.snmp_app.stop() # type: ignore
                     print('已停止SNMP应用')
                 except Exception as e:
                     print(f'停止SNMP应用失败: {str(e)}')

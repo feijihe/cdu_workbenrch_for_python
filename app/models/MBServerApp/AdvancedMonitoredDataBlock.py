@@ -1,10 +1,8 @@
 from pymodbus.datastore.store import BaseModbusDataBlock
-from datetime import datetime
+# from datetime import datetime
 from typing import List, Union
 # from .OperationLogger import OperationLogger
 from pymodbus.constants import ExcCodes
-
-from app.models.Emiter import emiter
 
 class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     """高级监听数据块"""
@@ -42,10 +40,10 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     def setValues(self, address: int, values: List[int], is_listen: bool = True) -> Union[None, ExcCodes]:
         """写入值时触发监听"""
         if is_listen:
-            for interceptor in self.app._interceptors['write']:
+            for interceptor in self.app._interceptors.get('write', []): # type: ignore
                 is_allowed = interceptor(self.name, address, values)
-            if not is_allowed:
-                return ExcCodes.ILLEGAL_VALUE
+                if not is_allowed:
+                    return ExcCodes.ILLEGAL_VALUE
 
         # 检查是否有规则应用
         for rule, rule_values in self.rules.items():

@@ -1,7 +1,5 @@
 from pymodbus.server import StartTcpServer, StartSerialServer
 import serial
-import asyncio
-import sys
 from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext
 from pymodbus.pdu.device import ModbusDeviceIdentification
 # from pymodbus.datastore.store import BaseModbusDataBlock
@@ -126,7 +124,7 @@ class MBServerApp:
             print(f"✗ 更新数据块时出错: {e}")
             return False
     
-    def clear_data(self, data_type: str = None) -> bool:
+    def clear_data(self, data_type: str | None = None) -> bool:
         """清空数据为默认值（全0）
         
         Args:
@@ -243,7 +241,7 @@ class MBServerApp:
                 except Exception as e:
                     print(f"事件监听器执行错误 [{event_name}]: {e}")
     
-    def interceptors(self, operation: str, func: Callable = None):
+    def interceptors(self, operation: str, func: Callable | None = None):
         """拦截器装饰器，用于注册请求和响应拦截器
         
         支持两种使用方式：
@@ -284,7 +282,7 @@ class MBServerApp:
         
         return decorator
 
-    def set_intercept_rules(self, rules: List[Callable]):
+    def set_intercept_rules(self, rules: dict):
         """设置拦截器规则
         
         Args:
