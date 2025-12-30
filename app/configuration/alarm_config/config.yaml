@@ -38,7 +38,7 @@ Linkages:
 single:
   Cv:
   - address: 2633
-    comparator: <
+    comparator: >
     decimal_places: 1
     value: 15
   F1:
@@ -196,6 +196,6 @@ single:
     value: 45
   T4-DewPoint:
   - address: 2636
-    comparator: <
+    comparator: >
     decimal_places: 1
     value: 5
