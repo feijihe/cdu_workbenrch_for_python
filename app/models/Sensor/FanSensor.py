@@ -19,7 +19,7 @@ class FanSensor(Sensor):
             'DutyCycle': duty_cycle
         }, self.name)
 
-    def calcul_state(self, value=None) -> int:
+    def calcul_state(self) -> int:
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
             return sensor_state['no_work']
         return super().calcul_state()
