@@ -20,19 +20,16 @@ plugins:
               unit: '%'
               min: 0
               max: 100
-              # decimal_places: 2
-              # write_decimal_places: 2
             Voltage:
               read_method: read_holding_registers
               unit: V
               formula: $Voltage / 1000
               decimal_places: 3
-            Opening: # 2226 0%  9925 100%
+            Opening:
               read_method: read_holding_registers
               unit: '%'
               # formula: ($Voltage - 2000) / (10000 - 2000) * 100
               formula: ($Voltage - 2000) / 80
-              # decimal_places: 2
         devices:
           Valve1:
             attrs:
@@ -126,7 +123,6 @@ plugins:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
               formula: ($value - 4000) * 18 / 960
-              # formula: ($value - 4000) / 1000 * 500 / 16
               unit: L/min
               min: 0
               max: 1000
@@ -136,15 +132,6 @@ plugins:
             attrs:
               value:
                 address: 3408
-          F2:
-            attrs:
-              value:
-                address: 3409
-          F2':
-            formula: ($value - 4000) / 1000 * 500 / 16
-            attrs:
-              value:
-                address: 3410
   - pressure:
       properties:
         name: Pressures
@@ -161,7 +148,6 @@ plugins:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 * 150 / 16
               formula: ($value - 4000) * 0.15 / 16
-              # formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
               unit: PSI
               min: 0
               max: 1000
@@ -183,38 +169,6 @@ plugins:
             attrs:
               value:
                 address: 3395
-          P3:
-            attrs:
-              value:
-                address: 3396
-          P3':
-            attrs:
-              value:
-                address: 3397
-          P4:
-            attrs:
-              value:
-                address: 3398
-          P4':
-            attrs:
-              value:
-                address: 3399
-          P5:
-            attrs:
-              value:
-                address: 3400
-          P5':
-            attrs:
-              value:
-                address: 3401
-          DP1:
-            attrs:
-              value:
-                address: 3405
-          DP1':
-            attrs:
-              value:
-                address: 3406
         group_list:
           - devices:
               - P1
@@ -224,22 +178,6 @@ plugins:
               - P2
               - P2'
             name: P2
-          - devices:
-              - P3
-              - P3'
-            name: P3
-          - devices:
-              - P4
-              - P4'
-            name: P4
-          - devices:
-              - P5
-              - P5'
-            name: P5
-          - devices:
-              - DP1
-              - DP1'
-            name: DP1
   - temperature:
       properties:
         name: Temperatures
@@ -276,26 +214,6 @@ plugins:
             attrs:
               value:
                 address: 3331 
-          T3:
-            attrs:
-              value:
-                address: 3332
-          T3':
-            attrs:
-              value:
-                address: 3333
-          T4:
-            attrs:
-              value:
-                address: 3334
-          T4':
-            attrs:
-              value:
-                address: 3335
-          env:
-            attrs:
-              value:
-                address: 3376 
         group_list:
           - devices:
               - T1
@@ -305,14 +223,6 @@ plugins:
               - T2
               - T2'
             name: T2
-          - devices:
-              - T3
-              - T3'
-            name: T3
-          - devices:
-              - T4
-              - T4'
-            name: T4
   - ph:
       properties:
         name: PHs
