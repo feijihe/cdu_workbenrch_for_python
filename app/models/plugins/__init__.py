@@ -59,11 +59,7 @@ class Plugin():
 
     def get_cdu_data(self) -> list[dict]:
         result = []
-        for group in self.group_manager_list:
-            result.append(group.sensor.get_cdu_data())
-        for sensor in self.sensors.values():
-            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
-                continue
+        for sensor in self.get_sensors:
             result.append(sensor.get_cdu_data())
         return result
         # if len(self.group_manager_list) > 0:
@@ -79,15 +75,33 @@ class Plugin():
         if sensor:
             return sensor.get_cdu_data()
         return {}
+    
+    @property
+    def get_sensors(self) -> list[Sensor]:
+        """获取所有传感器"""
+        sensors = []
+        for group in self.group_manager_list:
+            sensors.append(group.sensor)
+        for sensor in self.sensors.values():
+            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
+                continue
+            sensors.append(sensor)
+        return sensors
 
     # 获取所有传感器状态
     def get_sensor_state(self) -> Dict:
         sensor_state = {}
-        for sensor in self.sensors.values():
-            state_value = {}
-            state_value['value'] = sensor.data['value']
-            state_value['state'] = sensor.state
-            sensor_state[sensor.name] = state_value
+        sensors = self.get_sensors
+        for sensor in sensors:
+            if not self.can_write:
+                state_value = {}
+                if 'value' not in sensor.data:
+                    continue
+                state_value['value'] = sensor.data['value']
+                state_value['State'] = sensor.state
+                sensor_state[sensor.name] = state_value
+            else:
+                sensor_state[sensor.name] = sensor.state
 
         return sensor_state
 

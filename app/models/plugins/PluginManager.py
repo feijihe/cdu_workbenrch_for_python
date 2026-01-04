@@ -115,7 +115,7 @@ class PluginManager:
             if items is None:
                 continue
             for item in items:
-                key = item.get('key', 'value')
+                key = item.get('key', 'original_value')
                 if key not in computed_sensor:
                     continue
                 value = computed_sensor[key]
@@ -308,11 +308,16 @@ class PluginManager:
                     continue
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
-                value = evaluate_expression(_expression)
+                try:
+                    value = evaluate_expression(_expression)
+                except Exception as e:
+                    print(f"Error evaluating expression: {e}")
+                    value = 0
                 if isinstance(value, complex):
                     value = 0
+                formula_value = value
                 if calculate_decimal_places:
-                    value = value * (10 ** decimal_places)
+                    formula_value = value * (10 ** decimal_places)
                 result.append({
                     'Id': id, 
                     'name': cfg.get('name', ''), 
@@ -320,7 +325,8 @@ class PluginManager:
                     'address': cfg.get('address', 0),
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 
-                    'value': value,
+                    'original_value': value,
+                    'value': formula_value,
                     'is_sensor': 0
                 })
         return result

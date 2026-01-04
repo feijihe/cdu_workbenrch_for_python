@@ -580,7 +580,8 @@ def init_alarm_config():
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
         config = get_dict_value_by_path(alarm_config.config['single'], path)
-        key = config.get('key', 'value')
+        # key = config.get('key', 'value')
+        key = 'value'
         decimal_places = config.get('decimal_places', 0)
         if decimal_places > 0:
             value = int(value / (10 ** decimal_places))
