@@ -1,4 +1,4 @@
-from typing import List, Dict, Any
+from typing import Any
 import threading
 from collections import deque
 
@@ -9,23 +9,23 @@ class OperationLogger:
         self.operations = deque(maxlen=max_size)
         self.lock = threading.Lock()
     
-    def log_operation(self, operation: Dict[str, Any]):
+    def log_operation(self, operation: dict[str, Any]):
         """记录操作"""
         with self.lock:
             operation['id'] = len(self.operations) + 1
             self.operations.append(operation)
     
-    def get_recent_operations(self, count: int = 50) -> List[Dict[str, Any]]:
+    def get_recent_operations(self, count: int = 50) -> list[dict[str, Any]]:
         """获取最近的操作"""
         with self.lock:
             return list(self.operations)[-count:]
     
-    def get_operations_by_type(self, operation_type: str) -> List[Dict[str, Any]]:
+    def get_operations_by_type(self, operation_type: str) -> list[dict[str, Any]]:
         """按类型获取操作"""
         with self.lock:
             return [op for op in self.operations if op.get('operation') == operation_type]
     
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self) -> dict[str, Any]:
         """获取统计信息"""
         with self.lock:
             if not self.operations:

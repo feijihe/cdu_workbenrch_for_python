@@ -1,6 +1,6 @@
 from app.models.plugins import Plugin
 from app.models.Emiter import emiter
-from typing import Any, Dict, List
+from typing import Any
 from app.models.utils import merge_contiguous_addresses
 from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
@@ -10,7 +10,7 @@ import re
 
 
 class PluginManager:
-    computed_sensors: List[Dict[str, Any]] = []
+    computed_sensors: list[dict[str, Any]] = []
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -159,14 +159,14 @@ class PluginManager:
             emiter.emit('on_plugin_warning_change', has_warning)
 
     # 获取所有插件数据
-    def get_all_plugin_data(self) -> Dict[str, Dict]:
+    def get_all_plugin_data(self) -> dict[str, dict]:
         data = {}
         for name, plugin in self.plugin_dict.items():
             data[name] = plugin.get_cdu_data()
         return data
     
     # 获取所有传感器数据
-    def get_all_sensor_data(self) -> List[Dict]:
+    def get_all_sensor_data(self) -> list[dict]:
         data = []
         for plugin in self.plugin_dict.values():
             if plugin.is_sensor:
@@ -278,7 +278,7 @@ class PluginManager:
             for sensor in plugin.sensors.values():
                 sensor.close()
 
-    def get_computed_sensors(self, calculate_decimal_places: bool = False) -> List[Dict]:
+    def get_computed_sensors(self, calculate_decimal_places: bool = False) -> list[dict]:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})

@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
@@ -9,7 +9,7 @@ import re
 
 
 class Plugin():
-    config: Dict[str, Any] = {}
+    config: dict[str, Any] = {}
     merged_config: list
     is_sensor: bool = False
     name: str = ''
@@ -26,7 +26,7 @@ class Plugin():
             raise TypeError(f"子类 {cls.__name__} 的 'name' 属性必须是字符串类型")
         super().__init_subclass__()
 
-    def __init__(self, properties: Dict[str, Any], config: Dict[str, Any]) -> None:
+    def __init__(self, properties: dict[str, Any], config: dict[str, Any]) -> None:
         self.name = properties.get('name', '')
         self.is_sensor = properties.get('is_sensor', False)
         self.can_write = properties.get('can_write', False)
@@ -35,11 +35,11 @@ class Plugin():
 
         self.config = config
         self.merged_config = generate_merged_config(self.config)
-        self.sensors: Dict[str, Sensor] = {}
+        self.sensors: dict[str, Sensor] = {}
         self.data = []
 
-        self._address_map: Dict = {}
-        self.group_manager_list: List[GroupManager] = []
+        self._address_map: dict = {}
+        self.group_manager_list: list[GroupManager] = []
         self.switch_sensor_task = None
 
         self.init_sensors()
@@ -51,10 +51,10 @@ class Plugin():
                 return group.sensor
         return self.sensors.get(name)
 
-    def get_redfish_data(self) -> list[Dict]:
+    def get_redfish_data(self) -> list[dict]:
         return [sensor.get_redfish_data() for sensor in self.sensors.values()]
 
-    def get_redfish_data_by_id(self, id: str) -> Dict:
+    def get_redfish_data_by_id(self, id: str) -> dict:
         return self.sensors[id].get_redfish_data()
 
     def get_cdu_data(self) -> list[dict]:
@@ -66,7 +66,7 @@ class Plugin():
         #     return [group.sensor.get_cdu_data() for group in self.group_manager_list]
         # return [sensor.get_cdu_data() for sensor in self.sensors.values()]
     
-    def get_cdu_data_by_id(self, id: str) -> Dict:
+    def get_cdu_data_by_id(self, id: str) -> dict:
         if len(self.group_manager_list) > 0:
             for group in self.group_manager_list:
                 if id == group.sensor.name:
@@ -89,7 +89,7 @@ class Plugin():
         return sensors
 
     # 获取所有传感器状态
-    def get_sensor_state(self) -> Dict:
+    def get_sensor_state(self) -> dict:
         sensor_state = {}
         sensors = self.get_sensors
         for sensor in sensors:
@@ -114,7 +114,7 @@ class Plugin():
     def validate(self, name) -> bool:
         return name in self.config["devices"].keys()
 
-    def update_date_by_result(self, read_result: Dict[int, Any]):
+    def update_date_by_result(self, read_result: dict[int, Any]):
         """根据读取结果更新插件数据"""
         data = []
         address_map_data = []
@@ -135,7 +135,7 @@ class Plugin():
             address_map_data.append(address_map_data_item)
         self.update_data(data, address_map_data)
 
-    def update_data(self, data: List[Any], address_map_data):
+    def update_data(self, data: list[Any], address_map_data):
         i = 0
         def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
@@ -227,7 +227,7 @@ class Plugin():
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body: Dict, id=None) -> tuple[bool, str]:
+    def write_modbus(self, body: dict, id=None) -> tuple[bool, str]:
         config = []
         write_values = []
 
