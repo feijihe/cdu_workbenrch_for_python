@@ -1,5 +1,5 @@
 import threading
-from typing import Dict, List, Optional, Any
+from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
@@ -18,7 +18,7 @@ def init_plugin_manager():
     plugin_manager = PluginManager()
 
     @emiter.on('plugin_control_by_name')
-    def plugin_control_by_name(name: str, values: Dict, id: Optional[str] = None, is_close_other: bool = False) -> Any:
+    def plugin_control_by_name(name: str, values: dict, id: Optional[str] = None, is_close_other: bool = False):
         """处理插件控制事件
         
         Args:
@@ -61,7 +61,7 @@ def init_plugin_manager():
             return error_msg
 
     @emiter.on('plugin_control_by_index')
-    def plugin_control_by_index(index: int, address: int, values: List[int]) -> bool:
+    def plugin_control_by_index(index: int, address: int, values: list[int]) -> bool:
         """通过索引控制插件
         
         Args:
@@ -148,7 +148,7 @@ def init_modbus_client_manager():
     modbus_client_manager = ModbusClientsManager()
     
     @emiter.on('modbus_client_write')
-    def modbus_client_write(write_method: str, address: int, values: List[int], device_id: int = 1):
+    def modbus_client_write(write_method: str, address: int, values: list[int], device_id: int = 1):
         mb_client = modbus_client_manager.get_connected_client()
         if not mb_client:
             print("未连接Modbus客户端")
@@ -408,7 +408,7 @@ def init_config():
     pid_params_config = init_pid_params_config()
     
     @emiter.on('change_control_mode_config')
-    def change_control_mode_config(config: Dict):
+    def change_control_mode_config(config: dict):
         is_change = False
         for key, value in config.items():
             if key not in control_mode_config.config:
@@ -461,7 +461,7 @@ def init_config():
             pid_obj.change_option(option)
 
     @control_mode_config.change()
-    def on_change_control_mode_config(config: Dict, oldConfig):
+    def on_change_control_mode_config(config: dict, oldConfig: dict):
         if config["target_temp"]['value'] != oldConfig["target_temp"]['value']:
             temp_pid.change_option({ "target_value": config["target_temp"]['value'] })
         if config["target_flow"]['value'] != oldConfig["target_flow"]['value']:
@@ -500,7 +500,7 @@ def init_run_config():
     run_config = FileStore("app/configuration/run.config.yaml")
 
     @emiter.on('change_run_config_mbc')
-    def on_change_run_config_mbc(config: Dict):
+    def on_change_run_config_mbc(config: dict):
         is_changed = False
         for key, value in config.items():
             cfg = run_config.config['MB_client_config']
@@ -515,7 +515,7 @@ def init_run_config():
         return is_changed
 
     @emiter.on('change_run_config_mbs')
-    def on_change_run_config_mbs(config: Dict):
+    def on_change_run_config_mbs(config: dict):
         is_changed = False
         for key, value in config.items():
             cfg = run_config.config['MB_server_config']
