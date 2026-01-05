@@ -1,10 +1,10 @@
-from typing import Dict, List, Callable
+from typing import Callable
 
 
 class Emiter:
     def __init__(self, name: str):
         self.name = name
-        self._events: Dict[str, List[Callable]] = {}
+        self._events: dict[str, list[Callable]] = {}
     
     def emit(self, event: str, *args, **kwargs):
         """发送事件"""

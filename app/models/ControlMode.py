@@ -1,6 +1,6 @@
 from asyncio import Task
 import logging
-from typing import TypedDict, Literal, Optional, Dict, Any
+from typing import TypedDict, Literal, Optional, Any
 from app.utils import set_timeout, calc_times
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
@@ -47,7 +47,7 @@ class ControlMode:
     def __init__(self, 
                  app,
                  plugin_manager: PluginManager,
-                 pid_controllers: Dict[str, PID],
+                 pid_controllers: dict[str, PID],
                  control_mode_config: FileStore,
                  run_config: FileStore,
                  option: Option = {"mode": 0}):
@@ -74,7 +74,7 @@ class ControlMode:
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
         self.control_mode_config = control_mode_config
-        self._task_dict: Dict[str, Optional[Task]] = {"valve": None, "pump": None}
+        self._task_dict: dict[str, Optional[Task]] = {"valve": None, "pump": None}
         self._check_light_state_task = None
         # self._stop_event = threading.Event()  # 新增事件对象
         self.logger = logging.getLogger("ControlMode")
@@ -107,7 +107,7 @@ class ControlMode:
         """设置插件管理器"""
         self.plugin_manager = plugin_manager
         
-    def set_pid_controllers(self, pid_controllers: Dict[str, Any]):
+    def set_pid_controllers(self, pid_controllers: dict[str, Any]):
         """设置PID控制器"""
         self.pid_controllers = pid_controllers
         
