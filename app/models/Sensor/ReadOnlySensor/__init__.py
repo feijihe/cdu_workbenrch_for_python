@@ -1,13 +1,12 @@
-from .. import Sensor, sensor_state
-from typing import Dict
-
+from .. import Sensor
+from app.utils import to_i16
 
 class ReadOnlySensor(Sensor):
-    def __init__(self, name: str, config: Dict, default_config: Dict):
-        super().__init__(name, config, default_config)
-        self.data = {}
-        self.param_defaults = self.default_config.get('param_defaults', {})
+    data: dict = {}
 
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+        super().__init__(name, parent_path, config, default_config)
+        self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
         pass
@@ -15,47 +14,43 @@ class ReadOnlySensor(Sensor):
     def open(self):
         pass
 
-    @property
-    def state(self) -> int:
-        value = self.data.get('value', None)
-        max_value = self.param_defaults.get('value', {}).get('max', None)
-        min_value = self.param_defaults.get('value', {}).get('min', None)
-        
-        if value is None:
-            return sensor_state['no_work']
-        
-        if max_value is not None and value > max_value:
-            return sensor_state['error']
-        if min_value is not None and value < min_value:
-            return sensor_state['error']
-        return sensor_state['work']
-
-    def get_cdu_data(self):
+    def get_cdu_data(self) -> dict:
         res = {}
-        res.update(self.data)
-        res['value'] = self._format_data('value')
+        for key in self.keys:
+            res[key] = self._format_data(key)
+        res['state'] = self.state
         res["name"] = self.name
-        res["label"] = self.name
-        res["unit"] = self.param_defaults.get('value', {}).get('unit', ' ')
-        res["type"] = self.param_defaults.get('type')
+        res["label"] = ''
+        res["unit"] = self.param_defaults.get('value', {}).get('unit', '')
+        res["type"] = self.type
         res["is_sensor"] = 1
 
         return res
 
-    # 格式化数据
-    def get_redfish_data(self) -> Dict:
+    def get_redfish_data(self) -> dict:
         res = {}
-
-        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Temperatures/{self.name}'
+        res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/{self.parent_path}/{self.name}'
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.type'] = f'#Thermal.{self.redfish_version}.Thermal'
         res["Id"] = self.name
         res["Name"] = self.name
         res['Reading'] = self._format_data('value')
-        res['ReadingUnits'] = self.param_defaults.get('value', {}).get('unit', ' ')
+        res['ReadingUnits'] = self.param_defaults.get('value', {}).get('unit', '')
         res['Status'] = {
             "Health": "Ok",
             "State": "Enabled",
         }
 
         return res
+
+    @property
+    def is_error(self):
+        value = self.data.get('value')
+        if value is None:
+            return False
+        value = to_i16(value)
+        # if self.name == 'T4' or self.name == "T4'":
+        #     print(self.name, value, to_i16(value))
+        return abs(value - 0) < 5 or abs(value + 2000) < 5
+
+        # return abs(value - 65535) < 10

@@ -1,36 +1,27 @@
 from . import Sensor, sensor_state
-from typing import Dict
 from app.models.Emiter import emiter
 
 
 class FanSensor(Sensor):
-    state = 'working'
-    data: Dict = {}
+    data: dict = {}
     type: str = 'fan'
 
-    def __init__(self, name: str, config: Dict, default_config: Dict):
-        super().__init__(name, config, default_config)
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+        super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
         return self.open(0)
     
     def open(self, duty_cycle: int = 20):
-        return emiter.emit('plugin_control', 'Fans', {
+        emiter.emit('plugin_control_by_name', 'Fans', {
             'DutyCycle': duty_cycle
         }, self.name)
-    
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
 
-    def calcul_state(self, value=None) -> int:
-        from app import setting_object
-        
-        if self.data['Speed'] <= setting_object.config['AlarmConfig']["FanNoSpeedAlarm"] or self.data['Current'] <= setting_object.config['AlarmConfig']["FanNoCurrentAlarm"]:
-            return sensor_state['error']
-        else:
-            return sensor_state['work']
+    def calcul_state(self) -> int:
+        if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
+            return sensor_state['no_work']
+        return super().calcul_state()
     
     def get_cdu_data(self):
         res = {}
@@ -43,7 +34,7 @@ class FanSensor(Sensor):
 
         return res
 
-    def get_redfish_data(self) -> Dict:
+    def get_redfish_data(self) -> dict:
         res = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}'
@@ -52,7 +43,7 @@ class FanSensor(Sensor):
             # "Health": "Ok" if self.data['Status'] else "Warning",
             # "State": "Enabled" if self.data['Status'] else "Disabled",
             "Health": "Ok" if self.state == sensor_state['work'] else "Warning",
-            "State": "Enabled" if self.data['Status'] else "Disabled",
+            "State": "Enabled" if self.state == sensor_state['work'] else "Disabled",
         }
         duty_cycle_reading = self._format_data("DutyCycle")
         res['DutyCycle'] = {

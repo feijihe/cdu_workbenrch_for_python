@@ -1,5 +1,4 @@
 from quart import Quart, jsonify, request
-import time
 from app.controllers.utils import get_response_data, validate_system_run, human_readable_size
 from app.models.Emiter import emiter
 
@@ -13,7 +12,7 @@ def create_components_routes(app: Quart, path: str):
             
             return jsonify(get_response_data(data)), 200
         if name =='Components':
-            data = plugin_manager.get_all_component_data()
+            data = plugin_manager.get_all_component_state()
             return jsonify(get_response_data(data)), 200
 
         plugin = plugin_manager.get_plugin_by_name(name)
@@ -71,10 +70,23 @@ def create_components_routes(app: Quart, path: str):
             return jsonify({"error": 'values is None'}), 400
 
         plugin = plugin_manager.get_plugin_by_name(name)
+        if plugin is None:
+            return jsonify({
+                "message": f"Thermal device {name} not found",
+                "code": 1
+            }), 404
         try:
-            response = plugin.write_modbus(values, None)
+            is_success, msg = plugin.write_modbus(values, None)
+            if not is_success:
+                return jsonify({
+                    "message": msg,
+                    "code": 1,
+                }), 200
 
-            return jsonify(response), 200
+            return jsonify({
+                "message": msg,
+                "code": 0,
+            }), 200
         except Exception as e:
             return jsonify({
                 "message": "Modbus操作失败: " + str(e),
@@ -92,10 +104,16 @@ def create_components_routes(app: Quart, path: str):
                 "code": 1
             }), 404
         values = await request.json
-        if(values is None):
+        if values is None:
             return jsonify({"error": 'values is None'}), 400
 
         plugin = plugin_manager.get_plugin_by_name(name)
+        if plugin is None:
+            return jsonify({
+                "message": f"Thermal device {name} with ID {id} not found",
+                "code": 1
+            }), 404
+
         try:
             valid, result = plugin.validate_query(id) # 校验查询参数是否合法
 
@@ -124,6 +142,19 @@ def create_components_routes(app: Quart, path: str):
     async def get_all_sensors():
         data = plugin_manager.get_all_sensor_data()
             
+        return jsonify(get_response_data(data)), 200
+
+    @app.route(f"{path}/components", methods=["GET"])
+    async def get_all_components():
+        data = plugin_manager.get_all_component_state()
+        data['Tank'] = 1
+        data['PHE'] = 1
+        data['C1'] = 1
+        data['C2'] = 1
+        data['LL1'] = 1
+        data['R1'] = 1
+        data['E_Tank'] = 1
+
         return jsonify(get_response_data(data)), 200
 
     @app.route(f"{path}/system-state", methods=["GET"])
@@ -156,7 +187,6 @@ def create_components_routes(app: Quart, path: str):
         from app import setting_object
 
         config = setting_object.config
-        res = {}
         return jsonify({"code": 0, "message": "", "data": config}), 200
     
     @app.route(f"{path}/settings", methods=["POST"])
@@ -195,9 +225,9 @@ def create_components_routes(app: Quart, path: str):
                         "name": f,
                         "size": stat_info.st_size,  # 文件大小（字节）
                         "size_human": human_readable_size(stat_info.st_size),  # 人类可读的文件大小
-                        "mtime": stat_info.st_mtime,  # 修改时间（时间戳）
+                        "mtime": int(stat_info.st_mtime * 1000),  # 修改时间（13位毫秒级时间戳）
                         "mtime_str": time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(stat_info.st_mtime)),  # 格式化的修改时间
-                        "ctime": stat_info.st_ctime,  # 创建/状态更改时间（时间戳）
+                        "ctime": int(stat_info.st_ctime * 1000),  # 创建/状态更改时间（13位毫秒级时间戳）
                         "ctime_str": time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(stat_info.st_ctime))  # 格式化的创建时间
                     })
             
@@ -317,5 +347,3 @@ def create_components_routes(app: Quart, path: str):
                 os.unlink(file_path)
             except Exception as e:
                 print(f"清理临时文件失败: {str(e)}")
-
-

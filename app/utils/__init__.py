@@ -1,7 +1,8 @@
 import asyncio
 from app.models.PID import PID
-from typing import Any
-from .cronScheduler import CronScheduler
+from app.models.Emiter import emiter
+from typing import Any, Tuple
+from .cronScheduler import cron_scheduler
 import yaml
 
 async def async_scheduler(task_function, interval=2.0):
@@ -44,13 +45,15 @@ async def async_scheduler(task_function, interval=2.0):
     task = asyncio.create_task(schedule_task())
     return task
 
-def set_timeout(func, timeout=1.0):
+def set_timeout(func, timeout=1.0, *args, **kwargs):
     """
     设置函数超时时间
     
     参数:
     func: 要执行的函数（支持异步和同步函数）
     timeout: 超时时间（秒），默认为1秒
+    *args: 传递给函数的位置参数
+    **kwargs: 传递给函数的关键字参数
     
     返回:
     asyncio.Task: 任务对象，可用于取消任务
@@ -60,11 +63,10 @@ def set_timeout(func, timeout=1.0):
         # 检测func是否为异步函数
         if asyncio.iscoroutinefunction(func):
             # 异步函数需要使用await调用
-            await func()
-
+            await func(*args, **kwargs)
         else:
             # 同步函数直接调用
-            func()
+            func(*args, **kwargs)
     
     # 创建并启动任务
     task = asyncio.create_task(timeout_task())
@@ -79,6 +81,7 @@ def run_async_scheduler(func, *args, **kwargs):
     func: 要执行的异步函数
     *args: 传递给异步函数的参数
     """
+    loop = None  # 初始化loop为None，避免可能的未定义错误
     try:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
@@ -89,7 +92,8 @@ def run_async_scheduler(func, *args, **kwargs):
     except Exception as e:
         print(f"异步调度器运行错误: {e}")
     finally:
-        loop.close()
+        if loop is not None:  # 只有当loop被成功定义时才关闭
+            loop.close()
 
 def unit_convert(value, unit):
     if unit == "S":
@@ -99,15 +103,18 @@ def unit_convert(value, unit):
 
 pid_dict: dict[str, PID] = {}
 
-def get_pid_object(config, name: str, target_value):
+def get_pid_object(config, name: str, target_value, min_value=0, max_value=100):
     pid = pid_dict.get(name, None)
+    [Kp, Ki, Kd, Dt] = config
     option = {
-        "Kp": config["Kp"],
-        "Ki": config["Ki"],
-        "Kd": config["Kd"],
+        "Kp": Kp.get("value", 0),
+        "Ki": Ki.get("value", 0),
+        "Kd": Kd.get("value", 0),
         # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
-        "Dt": config['Dt']['value'],
-        "taget_value": target_value,
+        "Dt": Dt.get("value", 0),
+        "min_value": min_value,
+        "max_value": max_value,
+        "target_value": target_value,
     }
 
     if pid is not None:
@@ -118,7 +125,7 @@ def get_pid_object(config, name: str, target_value):
 
     return pid_dict[name]
 
-def format_times(s: int) -> (list[int], list[str]):
+def format_times(s: int) -> Tuple[list[int], list[str]]:
     """
     格式化时间，将秒转换为更大的时间单位
     """
@@ -198,11 +205,8 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
     Returns:
         job_id: 任务ID
     """
-    # 创建全局调度器实例
-    if not hasattr(schedule_cron_job, 'scheduler'):
-        schedule_cron_job.scheduler = CronScheduler()
     
-    return schedule_cron_job.scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
+    return cron_scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
 
 def get_global_config():
     # 默认配置模板
@@ -280,3 +284,241 @@ def to_u16(value: int) -> int:
     将整数转换为无符号16位整数
     """
     return (value + 0x10000) & 0xFFFF
+
+def to_i16(value: int) -> int:
+    """
+    将无符号16位整数转换为有符号16位整数
+    """
+    if value > 0x7FFF:
+        return value - 0x10000
+    return value
+
+def _parse_path(path: str) -> list:
+    """
+    解析路径字符串，支持点分隔键和[]格式的数组索引
+    
+    Args:
+        path: 路径字符串，如 "a.b[0].c[1].d"
+        
+    Returns:
+        解析后的键和索引列表，如 ["a", "b", 0, "c", 1, "d"]
+    """
+    keys = []
+    i = 0
+    length = len(path)
+    
+    while i < length:
+        # 跳过点号
+        if path[i] == '.':
+            i += 1
+            continue
+            
+        # 处理[]格式的数组索引
+        elif path[i] == '[':
+            # 找到对应的]位置
+            j = path.find(']', i)
+            if j == -1:
+                raise ValueError(f"路径格式错误：缺少闭合的]，路径: {path}")
+                
+            # 提取索引数字并转换为整数
+            index_str = path[i+1:j]
+            if not index_str.isdigit():
+                raise ValueError(f"路径格式错误：数组索引必须是数字，路径: {path}")
+                
+            keys.append(int(index_str))
+            i = j + 1
+            continue
+            
+        # 处理普通键
+        else:
+            # 找到下一个点号或[的位置
+            j = i
+            while j < length and path[j] not in ['.', '[']:
+                j += 1
+                
+            # 提取键
+            key = path[i:j]
+            if key:
+                keys.append(key)
+                
+            i = j
+    
+    return keys
+
+def get_dict_value_by_path(dict_data: dict, path: str) -> Any:
+    """
+    根据路径获取字典中的值，支持[]格式的数组索引
+    
+    Args:
+        dict_data: 要搜索的字典数据
+        path: 路径字符串，支持点分隔键和[]格式的数组索引，如 "a.b[0].c"
+        
+    Returns:
+        找到的值，如果路径不存在则返回None
+    """
+    keys = _parse_path(path)
+    value = dict_data
+    
+    for key in keys:
+        # 检查key是否在value中，区分字典和列表
+        is_in = False
+        if isinstance(value, dict):
+            is_in = key in value
+        elif isinstance(value, list):
+            # 对于列表，检查key是否是有效的整数索引
+            is_in = isinstance(key, int) and 0 <= key < len(value)
+        
+        if is_in:
+            value = value[key]
+        else:
+            return None
+    
+    return value
+
+def set_dict_value_by_path(dict_data: dict, path: str, value: Any):
+    """
+    根据路径设置字典中的值，支持[]格式的数组索引，如果路径不存在则报错
+    
+    Args:
+        dict_data: 要修改的字典数据
+        path: 路径字符串，支持点分隔键和[]格式的数组索引，如 "a.b[0].c"
+        value: 要设置的值
+        
+    Raises:
+        KeyError: 路径中的键不存在
+        TypeError: 路径节点类型不正确
+        IndexError: 列表索引超出范围
+    """
+    keys = _parse_path(path)
+    current = dict_data
+    
+    # 遍历路径中的每个键（除了最后一个）
+    for i, key in enumerate(keys[:-1]):
+        # 检查当前对象类型
+        if isinstance(current, dict):
+            if key not in current:
+                raise KeyError(f"路径不存在: {'.'.join(str(k) if isinstance(k, int) else k for k in keys[:i+1])}")
+            current = current[key]
+        elif isinstance(current, list):
+            if not isinstance(key, int):
+                raise TypeError(f"列表索引必须是整数，路径: {'.'.join(str(k) if isinstance(k, int) else k for k in keys[:i+1])}")
+            if key < 0 or key >= len(current):
+                raise IndexError(f"列表索引超出范围: {'.'.join(str(k) if isinstance(k, int) else k for k in keys[:i+1])}, 有效范围: 0-{len(current)-1}")
+            current = current[key]
+        else:
+            raise TypeError(f"路径中间节点必须是字典或列表，路径: {'.'.join(str(k) if isinstance(k, int) else k for k in keys[:i+1])}, 当前类型: {type(current).__name__}")
+    
+    # 处理最后一个键
+    last_key = keys[-1]
+    
+    if isinstance(current, dict):
+        if last_key not in current:
+            raise KeyError(f"路径不存在: {'.'.join(str(k) if isinstance(k, int) else k for k in keys)}")
+        current[last_key] = value
+    elif isinstance(current, list):
+        if not isinstance(last_key, int):
+            raise TypeError(f"列表索引必须是整数，路径: {'.'.join(str(k) if isinstance(k, int) else k for k in keys)}")
+        if last_key < 0 or last_key >= len(current):
+            raise IndexError(f"列表索引超出范围: {'.'.join(str(k) if isinstance(k, int) else k for k in keys)}, 有效范围: 0-{len(current)-1}")
+        current[last_key] = value
+    else:
+        raise TypeError(f"路径最后节点必须是字典或列表，路径: {'.'.join(str(k) if isinstance(k, int) else k for k in keys)}, 当前类型: {type(current).__name__}")
+
+def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
+    """
+    获取字典中所有指定键的路径
+    
+    Args:
+        dict_data: 要搜索的字典数据
+        key: 要查找的键名
+        default_path: 默认路径前缀
+        
+    Returns:
+        字典，键为找到的值，值为对应的路径
+    """
+    res = {}
+    
+    def search_path(current_data, current_path=''):
+        # 如果是字典
+        if isinstance(current_data, dict):
+            # 检查当前字典是否包含目标键
+            if key in current_data:
+                res[current_data[key]] = current_path
+            
+            # 递归搜索字典的所有值
+            for k, v in current_data.items():
+                # 构建新路径
+                new_path = k if current_path == '' else f'{current_path}.{k}'
+                search_path(v, new_path)
+        
+        # 如果是列表
+        elif isinstance(current_data, list):
+            # 遍历列表中的每个元素
+            for i, item in enumerate(current_data):
+                # 构建新路径，使用[i]格式表示数组索引
+                new_path = f'{current_path}[{i}]' if current_path != '' else str(i)
+                search_path(item, new_path)
+    
+    search_path(dict_data, default_path)
+    return res
+
+def calc_times(hour: int, minute: int, second: int) -> int:
+    """
+    计算总秒数
+    """
+    return hour * 3600 + minute * 60 + second
+
+def get_time_zone_offset(index):
+    """
+    获取时区偏移量（秒）
+    """
+    from app.models.TimeZoneClock import TimerZone
+
+    time_zone_list: list[TimerZone] = [
+        TimerZone.UTC_MINUS_12, 
+        TimerZone.UTC_MINUS_11, 
+        TimerZone.UTC_MINUS_10, 
+        TimerZone.UTC_MINUS_9, 
+        TimerZone.UTC_MINUS_8, 
+        TimerZone.UTC_MINUS_7, 
+        TimerZone.UTC_MINUS_6, 
+        TimerZone.UTC_MINUS_5, 
+        TimerZone.UTC_MINUS_4, 
+        TimerZone.UTC_MINUS_3, 
+        TimerZone.UTC_MINUS_2, 
+        TimerZone.UTC_MINUS_1, 
+        TimerZone.UTC, 
+        TimerZone.UTC_PLUS_1, 
+        TimerZone.UTC_PLUS_2, 
+        TimerZone.UTC_PLUS_3, 
+        TimerZone.UTC_PLUS_4, 
+        TimerZone.UTC_PLUS_5, 
+        TimerZone.UTC_PLUS_6, 
+        TimerZone.UTC_PLUS_7, 
+        TimerZone.UTC_PLUS_8, 
+        TimerZone.UTC_PLUS_9, 
+        TimerZone.UTC_PLUS_10, 
+        TimerZone.UTC_PLUS_11, 
+        TimerZone.UTC_PLUS_12
+    ]
+    try:
+        time_zone = time_zone_list[index]
+        return time_zone
+    except ValueError:
+        print(f"无效的时区索引: {index}")
+        return TimerZone.UTC
+
+def set_registers_values(config):
+    address = config.get('address')
+    decimal_places = config.get('decimal_places', 0)
+    value = config.get('value', 0)
+    if decimal_places > 0:
+        value = value * (10 ** decimal_places)
+    write_value = to_u16(int(value))
+    data_type = config.get('data_type', 'holding_registers')
+    if address is not None:
+        # mb_server_app.set_values(data_type, address, [write_value])
+        emiter.emit('mb_server_set_values', data_type, address, [write_value])
+    if 'children' in config and isinstance(config['children'], list):
+        for child in config['children']:
+            set_registers_values(child)

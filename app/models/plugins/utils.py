@@ -1,4 +1,4 @@
-from ..Sensor import Sensor, FanSensor, PumpSensor, FlowSensor, TemperatureSensor, PressureSensor, ValveSensor, PhSensor, PhtSensor
+from ..Sensor import Sensor, FanSensor, PumpSensor, ValveSensor, ReadOnlySensor
 
 # 合并配置, 将多个连续地址的配置合并为一个配置项
 # 例如:
@@ -36,7 +36,7 @@ def generate_merged_config(config):
     devices = config.get('devices')
     # 按key、slave和method分组所有配置项
     key_slave_method_groups = {}
-    for device_id, device_configs in devices.items():
+    for _, device_configs in devices.items():
         for key in device_configs['attrs']:
             item = device_configs['attrs'][key]
             # key = config_item["key"]
@@ -125,23 +125,23 @@ def get_is_consecutive(addresses):
             return False
     return True
 
-# 辅助函数：处理Modbus响应并提取数据
-def process_modbus_response(response, address=None, total_count=None, is_single=False):
-    # 检查错误
-    if response.isError():
-        error_msg = f"地址 {address} 读取错误: {response}" if address else f"读取错误: {response}"
-        print(error_msg)
-        return None
+# # 辅助函数：处理Modbus响应并提取数据
+# def process_modbus_response(response, address=None, total_count=None, is_single=False):
+#     # 检查错误
+#     if response.isError():
+#         error_msg = f"地址 {address} 读取错误: {response}" if address else f"读取错误: {response}"
+#         print(error_msg)
+#         return None
     
-    # 根据读取方法提取数据
-    if read_method == "read_coils" or read_method == "read_discrete_inputs":
-        if is_single:
-            return response.bits[0]
-        return response.bits[:total_count] if total_count else response.bits
-    else:
-        if is_single:
-            return response.registers[0]
-        return response.registers[:total_count] if total_count else response.registers
+#     # 根据读取方法提取数据
+#     if read_method == "read_coils" or read_method == "read_discrete_inputs":
+#         if is_single:
+#             return response.bits[0]
+#         return response.bits[:total_count] if total_count else response.bits
+#     else:
+#         if is_single:
+#             return response.registers[0]
+#         return response.registers[:total_count] if total_count else response.registers
 
 def find(lst, fn):
     for i in range(len(lst)):
@@ -196,21 +196,16 @@ def merge_modbus_data(config_list, result_list):
     
     return result
 
-def get_sensor_class_by_name(name:str) -> Sensor:
+def get_sensor_class_by_name(name:str) -> type[Sensor]:
     sensor_class_dict = {
-        'Pressures': PressureSensor,
-        'Temperatures': TemperatureSensor,
-        'Flows': FlowSensor,
         'Pumps': PumpSensor,
         'Fans': FanSensor,
         'Valves': ValveSensor,
-        'PHs': PhSensor,
-        'PHTs': PhtSensor,
     }
 
     sensor_class = sensor_class_dict.get(name, None)
     if sensor_class is None:
         # raise ValueError(f"Sensor {name} not found")
-        return Sensor
+        return ReadOnlySensor
     return sensor_class
 

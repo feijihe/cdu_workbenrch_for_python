@@ -1,6 +1,7 @@
 import asyncio
+from typing import Optional
 
-def read_handler(client, read_method: str, address: int, count: int, device_id: int = None):
+def read_handler(client, read_method: str, address: int, count: int, device_id: Optional[int] = None):
     try:
         if not client.connected:
             if client.connected != client.last_connected:
@@ -56,7 +57,7 @@ def read_handler(client, read_method: str, address: int, count: int, device_id: 
         # traceback.print_exc()
         return None
 
-def write_handler(client, write_method: str, address: int, values, device_id: int = None, verify_write=False):
+def write_handler(client, write_method: str, address: int, values, device_id: Optional[int] = None, verify_write=False):
     """写入 Modbus 寄存器或线圈，支持单个/多个地址写入和写入验证
 
     参数:
@@ -134,7 +135,7 @@ def write_handler(client, write_method: str, address: int, values, device_id: in
                 # 验证多个地址
                 for addr, val in zip(address, values):
                     # 根据写入方法选择对应的读取方法
-                    read_val = read_handler(read_method, addr, 1, device_id)
+                    read_val = read_handler(client, read_method, addr, 1, device_id)
                     if read_val is None or read_val != val:
                         print(
                             f"地址 {addr} 写入验证失败，期望值: {val}，实际值: {read_val}"
@@ -144,7 +145,7 @@ def write_handler(client, write_method: str, address: int, values, device_id: in
                 # 验证单个地址
                 read_count = len(values) if isinstance(values, list) else 1
 
-                read_val = read_handler(read_method, address, read_count, device_id)
+                read_val = read_handler(client, read_method, address, read_count, device_id)
                 if read_val is None:
                     print(f"地址 {address} 读取验证失败")
                     return False
@@ -184,7 +185,7 @@ def write_handler(client, write_method: str, address: int, values, device_id: in
         traceback.print_exc()
         return False
 
-def validate_write_parameters(address, values, device_id=1, write_method="write_registers"):
+def validate_write_parameters(address, values, device_id: Optional[int] = 1, write_method="write_registers"):
     """验证Modbus写入操作的参数
 
     参数:
@@ -196,6 +197,8 @@ def validate_write_parameters(address, values, device_id=1, write_method="write_
     返回:
         tuple: (是否有效, 错误信息或None, 规范化的写入方法)
     """
+    if device_id is None:
+        device_id = 1
     # 验证地址
     if isinstance(address, list):
         if not address or not all(

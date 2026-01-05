@@ -1,5 +1,3 @@
-from typing import Any
-from unittest import result
 from quart import Quart, jsonify, request
 import time
 # from app.utils import get_response_data
@@ -69,6 +67,11 @@ def create_thermal_routes(app: Quart, path: str):
             return jsonify(get_redfish_error_result("values is None", 1)), 400
         
         plugin = plugin_manager.get_plugin_by_name(name)
+        if plugin is None:
+            return jsonify({
+                "message": f"Thermal device {name} not found",
+                "code": 1
+            }), 404
         try:
             valid, result = plugin.validate_body(body)
             if not valid:
@@ -97,6 +100,11 @@ def create_thermal_routes(app: Quart, path: str):
             return jsonify({"error": 'values is None'}), 400
 
         plugin = plugin_manager.get_plugin_by_name(name)
+        if plugin is None:
+            return jsonify({
+                "message": f"Thermal device {name} with ID {id} not found",
+                "code": 1
+            }), 404
         try:
             valid, result = plugin.validate_query(id) # 校验查询参数是否合法
             if not valid:

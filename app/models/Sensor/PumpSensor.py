@@ -1,14 +1,13 @@
 from . import Sensor, sensor_state
-from typing import Dict
 from app.models.Emiter import emiter
 
 class PumpSensor(Sensor):
     name: str = ''
-    data: Dict = {}
+    data: dict = {}
     type: str = 'pump'
 
-    def __init__(self, name: str, config: Dict, default_config: Dict):
-        super().__init__(name, config, default_config)
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+        super().__init__(name, parent_path, config, default_config)
         self.count = 0
         self.param_defaults = self.default_config.get('param_defaults', {})
 
@@ -16,37 +15,31 @@ class PumpSensor(Sensor):
         return self.open(0)
     
     def open(self, duty_cycle: int = 20):
-        return emiter.emit('plugin_control', 'Pumps', {
+        emiter.emit('plugin_control_by_name', 'Pumps', {
             'DutyCycle': duty_cycle
         }, self.name)
-
-    @property
-    def state(self) -> int:
-        return self.calcul_state()
     
     def calcul_state(self) -> int:
-        from app import setting_object
-        
-        config = setting_object.config['AlarmConfig']
-        if not self.data.get('Speed') or not self.data.get('Current'):
+        # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
+        if 'Voltage' in self.data and self.data['Voltage'] == 0:
             return sensor_state['error']
-        if self.data['Speed'] <= config["PumpNoSpeedAlarm"] or self.data['Current'] <= config["PumpNoCurrentAlarm"]:
-            return sensor_state['warning']
-        else:
-            return sensor_state['work']
+        # 占空比为0时，状态为无工作
+        if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
+            return sensor_state['no_work']
+            
+        return super().calcul_state()
     
     def get_cdu_data(self) -> dict:
         res = {}
         for key in self.keys:
             res[key] = self._format_data(key)
         res['state'] = self.state
-        res['Status'] = 1 if self.state == sensor_state['work'] else 0
+        # res['Status'] = 1 if self.state == sensor_state['work'] else 0
         res["Id"] = self.name
         res["Name"] = self.name
         return res
 
-
-    def get_redfish_data(self) -> Dict:
+    def get_redfish_data(self) -> dict:
         res = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}'
@@ -101,20 +94,20 @@ class PumpSensor(Sensor):
 
         return res
 
-    def update_data(self, data: Dict):
-        self.data = data
-        # from app import alarm_log
-        # if 'Speed' in self.data and self.state == sensor_state['error']:
-        #     self.count += 1
-        #     print(f'Pump {self.name} 产生告警')
-        #     alarm_log.add_real_time_alarm(options={
-        #         'type': 'LeakageLiquid',
-        #         'severity': 'Low',
-        #         'description': f'Pump {self.name} is working abnormal',
-        #         'value': self.data['Speed'],
-        #         'status': 'Active'
-        #     })
-        #     if self.count == 10:
-        #         print('save log to file')
-        #         alarm_log.save_log_2_file()
-        # return super().update_data(data)
+    # def update_data(self, data: dict):
+    #     self.data = data
+    #     from app import alarm_log
+    #     if 'Speed' in self.data and self.state == sensor_state['error']:
+    #         self.count += 1
+    #         print(f'Pump {self.name} 产生告警')
+    #         alarm_log.add_real_time_alarm(options={
+    #             'type': 'LeakageLiquid',
+    #             'severity': 'Low',
+    #             'description': f'Pump {self.name} is working abnormal',
+    #             'value': self.data['Speed'],
+    #             'status': 'Active'
+    #         })
+    #         if self.count == 10:
+    #             print('save log to file')
+    #             alarm_log.save_log_2_file()
+    #     return super().update_data(data)

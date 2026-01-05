@@ -15,18 +15,26 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: $DutyCycle / 100
+              formula: ($DutyCycle - 2000) / 80
+              write_formula: $value * 80 + 2000
               unit: '%'
               min: 0
               max: 100
-              decimal_places: 2
+              # decimal_places: 2
+              # write_decimal_places: 2
             Voltage:
               read_method: read_holding_registers
               unit: V
               formula: $Voltage / 1000
               decimal_places: 3
+            Opening: # 2226 0%  9925 100%
+              read_method: read_holding_registers
+              unit: '%'
+              # formula: ($Voltage - 2000) / (10000 - 2000) * 100
+              formula: ($Voltage - 2000) / 80
+              # decimal_places: 2
         devices:
-          '1':
+          Valve1:
             attrs:
               DutyCycle:
                 address: 3427
@@ -48,6 +56,8 @@ plugins:
               read_method: read_holding_registers
               write_method: write_registers
               unit: '%'
+              formula: $DutyCycle / 60
+              write_formula: $value * 60
               min: 0
               max: 100
             Speed:
@@ -68,7 +78,7 @@ plugins:
               formula: $Voltage / 10
               decimal_places: 3
         devices:
-          '1':
+          Pump1:
             attrs:
               DutyCycle:
                 address: 2192
@@ -80,7 +90,7 @@ plugins:
                 address: 2113
               Voltage:
                 address: 2112
-          '2':
+          Pump2:
             attrs:
               DutyCycle:
                 address: 2193
@@ -196,7 +206,15 @@ plugins:
           P5':
             attrs:
               value:
-                address: 3401 
+                address: 3401
+          DP1:
+            attrs:
+              value:
+                address: 3405
+          DP1':
+            attrs:
+              value:
+                address: 3406
         group_list:
           - devices:
               - P1
@@ -217,7 +235,11 @@ plugins:
           - devices:
               - P5
               - P5'
-            name: P5  
+            name: P5
+          - devices:
+              - DP1
+              - DP1'
+            name: DP1
   - temperature:
       properties:
         name: Temperatures
@@ -340,10 +362,10 @@ plugins:
               unit: '%'
               min: 0
               max: 100
-              decimal_places: 2
+              decimal_places: 1
             DewPoint:
               read_method: read_holding_registers
-              formula: $DewPoint / 100
+              formula: $Temperature / 100 - (10000 - $Humidity) / 500
               unit: '℃'
               min: -40
               max: 80
@@ -355,15 +377,55 @@ plugins:
                 address: 3344
               Humidity:
                 address: 3345
-              DewPoint:
-                address: 3346
+              # DewPoint:
+              #   address: 3346
+  - leakage: #漏液
+      properties:
+        name: Leakages
+        is_sensor: True
+        can_write: False
+        index: 810
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          type: leakage
+          param_defaults:
+            value:
+              read_method: read_coils
+              unit: ''
+        devices:
+          LE1:
+            attrs:
+              value:
+                address: 10
+  - liquid: # 液位
+      properties:
+        name: Liquids
+        is_sensor: True
+        can_write: False
+        index: 820
+      config:
+        defaults:
+          count: 1
+          slave: 1
+          type: liquid_level
+          param_defaults:
+            value:
+              read_method: read_coils
+        devices:
+          LI1:
+            attrs:
+              value:
+                address: 6
 
 computed_devices:
   Apporach_Temperature:
     unit: ℃
     type: temperature
     decimal_places: 1
-    name: T4 - T1
+    name: T4-T1
+    address: 1601
     value:
       expression: Temperatures.T4.value - Temperatures.T1.value
   Cooling_Capacity:
@@ -371,13 +433,15 @@ computed_devices:
     type: other
     decimal_places: 1
     name: CAP
+    address: 1602
     value:
       expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
   Differential_Pressure:
     unit: PSi
     type: pressure
     decimal_places: 1
-    name: P4 - P3
+    name: P4-P3
+    address: 1603
     value:
       expression: Pressures.P4.value - Pressures.P3.value
   Total_Flow:
@@ -385,5 +449,37 @@ computed_devices:
     type: flow
     decimal_places: 1
     name: F2
+    address: 1604
     value:
       expression: Flows.F2.value
+  DP1:
+    unit: PSi
+    type: pressure
+    decimal_places: 1
+    name: P4-P5'
+    address: 1605
+    value:
+      expression: Pressures.P4.value - Pressures.P5''.value
+  Cv:
+    unit: m³/h
+    type: other
+    decimal_places: 1
+    name: Cv
+    address: 1606
+    value:
+      expression: Flows.F2.value * 0.2642 / ((Pressures.P4.value - Pressures.DP1.value) ** 0.5)
+  P1-P2:
+    unit: PSI
+    type: pressure
+    decimal_places: 1
+    name: P1-P2
+    address: 1607
+    value:
+      expression: Pressures.P1.value - Pressures.P2.value
+  T4-DewPoint:
+    unit: ''
+    type: other
+    name: 'T4-DewPoint'
+    address: 1608
+    value:
+      expression: Temperatures.T4.value - PHTs.PHT1.DewPoint

@@ -1,28 +1,32 @@
 from abc import ABC, abstractmethod
-from typing import Dict
+import re
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
+from app.models.Emiter import emiter
 
 class Sensor(ABC):
     name: str
-    config: Dict
-    default_config: Dict
-    state: str
-    data: Dict
+    config: dict
+    default_config: dict
+    state: int
+    data: dict
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
     formula_value = {}
     keys = []
 
-    def __init__(self, name: str, config: Dict, default_config: Dict):
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
         self.name = name
         self.config = config
+        self.parent_path = parent_path
+        self.type = default_config.get('type', '')
         self.default_config = default_config
         self.keys = list(self.default_config.get('param_defaults', {}).keys())
         self.formula_value = {
             key: None for key in self.keys
         }
+        self.state = sensor_state['no_work']
 
     @abstractmethod
     def close(self):
@@ -33,8 +37,9 @@ class Sensor(ABC):
         pass
 
     # @abstractmethod
-    def update_data(self, data: Dict):
+    def update_data(self, data: dict):
         self.data = data
+        self.state = self.calcul_state()
 
     @abstractmethod
     def get_redfish_data(self) -> dict:
@@ -47,21 +52,43 @@ class Sensor(ABC):
         pass
 
     @property
-    def state(self) -> int:
-        """
-        Returns:
-            int: 0 1 3 4
-        """
-        pass
-    
-    @abstractmethod
-    def calcul_state(self, value=None) -> int:
-        """计算传感器状态"""
-        pass
+    def is_error(self):
+        return self.state == sensor_state['error']
 
-    def _format_data(self, key: str, value = None):
+    # def state(self) -> int:
+    #     """
+    #     Returns:
+    #         int: 0 1 3 4
+    #     """
+    #     return self.calcul_state()
+    
+    # @abstractmethod
+    def calcul_state(self) -> int:
+        """计算传感器状态"""
+        from app import alarm_config
+        from app.models.utils import compare
+        
+        configs = alarm_config.config['single'].get(self.name, None)
+        if configs is None:
+            return sensor_state['work']
+        for item in configs:
+            key = item.get('key', 'value')
+            if key not in self.data:
+                return sensor_state['no_work']
+            value = self.formula_value.get(key) or self._format_data(key)
+            if not compare(value, item['value'], item['comparator']):
+                emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                level = item.get('level', 'warning')
+                return sensor_state[level]
+            else:
+                emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+        return sensor_state['work']
+
+    def _format_data(self, key: str, data = None):
         """格式化数据"""
-        if value is None:
+        if data is not None:
+            value = data.get(key, 0)
+        else:
             value = self.data.get(key, 0) or 0
         # if value != self.formula_value[key]:
         #     self.formula_value[key] = value
@@ -84,7 +111,15 @@ class Sensor(ABC):
         if formula is None:
             return value
 
-        expression = formula.replace(f'${key}', str(value))
+        def replace_variable(match):
+            var_name = match.group(1)
+            if data is not None:
+                value = data.get(var_name, 0) or 0
+            else:
+                value = self.data.get(var_name, 0) or 0
+            return str(value)
+        
+        expression = re.sub(r'\$([A-Za-z0-9_]+)', replace_variable, formula)
         try:
             _value = evaluate_expression(expression)
             value = round(_value, decimal_places)
@@ -97,9 +132,9 @@ class Sensor(ABC):
             self.formula_value[key] = None
             return value
         
-    def _formate_hmi_data(self, key: str, value = None):
+    def _formate_hmi_data(self, key: str, data = None):
         """格式化HMI数据"""
-        value = self._format_data(key, value)
+        value = self._format_data(key, data)
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return int(value)
@@ -125,21 +160,12 @@ __all__ = [
     'FanSensor',
     'PumpSensor',
     'ValveSensor',
-    'FlowSensor',
-    'TemperatureSensor',
-    'PressureSensor',
     'Sensor',
     'sensor_state',
-    'PhSensor',
-    'PhtSensor',
+    'ReadOnlySensor'
 ]
-
 
 from .FanSensor import FanSensor
 from .PumpSensor import PumpSensor
 from .ValveSensor import ValveSensor
-from .FlowSensor import FlowSensor
-from .TemperatureSensor import TemperatureSensor
-from .PressureSensor import PressureSensor
-from .PhSensor import PhSensor
-from .PhtSensor import PhtSensor
+from .ReadOnlySensor import ReadOnlySensor
