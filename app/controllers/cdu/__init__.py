@@ -144,6 +144,19 @@ def create_components_routes(app: Quart, path: str):
             
         return jsonify(get_response_data(data)), 200
 
+    @app.route(f"{path}/components", methods=["GET"])
+    async def get_all_components():
+        data = plugin_manager.get_all_component_state()
+        data['Tank'] = 1
+        data['PHE'] = 1
+        data['C1'] = 1
+        data['C2'] = 1
+        data['LL1'] = 1
+        data['R1'] = 1
+        data['E_Tank'] = 1
+
+        return jsonify(get_response_data(data)), 200
+
     @app.route(f"{path}/system-state", methods=["GET"])
     async def get_system_state():
         from app import system_info
@@ -334,5 +347,3 @@ def create_components_routes(app: Quart, path: str):
                 os.unlink(file_path)
             except Exception as e:
                 print(f"清理临时文件失败: {str(e)}")
-
-
