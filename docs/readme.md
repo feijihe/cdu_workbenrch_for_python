@@ -44,7 +44,7 @@
 **@property**
  - `plugin_dict` 插件列表, `{[key]: Plugin}`
  - `get_plugin` 获取插件
- - `computed_sensors` 计算传感器列表, `{[key]: Dict[str, Dict]]}`
+ - `computed_sensors` 计算传感器列表, `{[key]: dict[str, dict]]}`
  - `data` 插件数据, `{[key]: number}`
 
 **@method**
@@ -74,8 +74,8 @@
  - `index` 插件索引, `int` 类型, 用于计算触摸屏的映射地址
  - `can_write` 插件是否可以写入, `bool` 类型
  - `config` 插件配置, `{device: Record<str, Any>, defaults: Record<str, Any>}` 类型
- - `data` 插件数据, `Dict[str, number]` 类型
- - `computed_sensors` 计算传感器列表, `Dict[str, Dict[str, number]]` 类型
+ - `data` 插件数据, `dict[str, number]` 类型
+ - `computed_sensors` 计算传感器列表, `dict[str, dict[str, number]]` 类型
 
 
 **@method**

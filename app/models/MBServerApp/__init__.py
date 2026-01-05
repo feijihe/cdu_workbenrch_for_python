@@ -6,7 +6,7 @@ from pymodbus.pdu.device import ModbusDeviceIdentification
 # from pymodbus.constants import ExcCodes
 # import logging
 # from datetime import datetime
-from typing import  Callable, Awaitable, List
+from typing import  Callable, Awaitable
 # from collections import deque
 # from .OperationLogger import OperationLogger
 from .AdvancedMonitoredDataBlock import AdvancedMonitoredDataBlock
@@ -77,7 +77,7 @@ class MBServerApp:
             print(f"✗ 设置值时出错: {e}")
             return False
     
-    def set_values(self, data_type: str, address: int, values: List[int]) -> bool:
+    def set_values(self, data_type: str, address: int, values: list[int]) -> bool:
         """设置指定数据类型和起始地址的多个值
         
         Args:
@@ -104,7 +104,7 @@ class MBServerApp:
             print(f"✗ 设置多个值时出错: {e}", values)
             return False
     
-    def update_data_block(self, data_type: str, values: List[int]) -> bool:
+    def update_data_block(self, data_type: str, values: list[int]) -> bool:
         """更新整个数据块的值
         
         Args:
