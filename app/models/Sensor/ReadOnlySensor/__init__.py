@@ -1,4 +1,4 @@
-from .. import Sensor
+from .. import Sensor, sensor_state
 from app.utils import to_i16
 
 class ReadOnlySensor(Sensor):
@@ -13,6 +13,16 @@ class ReadOnlySensor(Sensor):
 
     def open(self):
         pass
+
+    def calcul_state(self) -> int:
+        value = self.data.get('value')
+        if value is None:
+            return sensor_state['no_work']
+        value = to_i16(value)
+        if abs(value - 0) < 5 or abs(value + 2000) < 5:
+            return sensor_state['error']
+    
+        return super().calcul_state()
 
     def get_cdu_data(self) -> dict:
         res = {}
@@ -42,15 +52,3 @@ class ReadOnlySensor(Sensor):
         }
 
         return res
-
-    @property
-    def is_error(self):
-        value = self.data.get('value')
-        if value is None:
-            return False
-        value = to_i16(value)
-        # if self.name == 'T4' or self.name == "T4'":
-        #     print(self.name, value, to_i16(value))
-        return abs(value - 0) < 5 or abs(value + 2000) < 5
-
-        # return abs(value - 65535) < 10
