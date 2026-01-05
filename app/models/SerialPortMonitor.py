@@ -1,12 +1,12 @@
 import serial
 import serial.tools.list_ports
 import time
-from typing import List, Dict, Callable, Optional
+from typing import Callable, Optional
 
 class SerialPortMonitor:
     """串口监控器，用于检测串口的插入和拔出"""
     
-    def __init__(self, callback: Optional[Callable[[str, List[Dict]], None]] = None):
+    def __init__(self, callback: Optional[Callable[[str, list[dict]], None]] = None):
         """
         初始化串口监控器
         
@@ -17,7 +17,7 @@ class SerialPortMonitor:
         self.callback = callback
     
     @staticmethod
-    def get_ports_info() -> List[Dict]:
+    def get_ports_info() -> list[dict]:
         """
         获取当前所有可用串口的详细信息
         
@@ -115,7 +115,7 @@ class SerialPortMonitor:
             return False
 
 # 使用示例
-def port_change_callback(action: str, ports: List[Dict]):
+def port_change_callback(action: str, ports: list[dict]):
     """串口变化回调函数"""
     for port in ports:
         if action == 'add':
