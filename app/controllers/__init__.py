@@ -1,4 +1,4 @@
-from quart import Quart, send_from_directory, jsonify, Response, request
+from quart import Quart, send_from_directory
 # from app.controllers.fan import create_fan_routes
 from app.controllers.redfish.thermal import create_thermal_routes
 from app.controllers.configuration import configuration_bp
@@ -48,7 +48,7 @@ def bind_get_request(snmp_app: SnmpAPP, ):
     # python 3.7 以上版本遍历字典，遍历顺序与注册顺序一致, 所以可以直接遍历插件字典
     # 注册插件oid
     i = 1
-    for plugin_name, plugin in plugin_manager.plugin_dict.items():
+    for _, plugin in plugin_manager.plugin_dict.items():
         j = 1
         devices = plugin.config.get('devices', {})
         # plugin = plugin_manager.get_plugin_by_name(key)

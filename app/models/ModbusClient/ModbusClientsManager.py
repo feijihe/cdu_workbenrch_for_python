@@ -1,11 +1,12 @@
-import threading
+# import threading
 # from pymodbus.client import ModbusTcpClient
 from .ModbusTcpClient import ModbusTcpClient
+from .ModbusSerialClient import ModbusSerialClient
 from app.models.Emiter import emiter
 
 class ModbusClientsManager:
     def __init__(self):
-        self.clients: dict[str, ModbusTcpClient] = {}
+        self.clients: dict[str, ModbusTcpClient | ModbusSerialClient] = {}
         self._default_client_name = ''
         self._current_client_name = ''
         self.last_connected = False
@@ -55,7 +56,7 @@ class ModbusClientsManager:
             self._change_last_connected(is_connected)
         return is_connected
 
-    def add_client(self, client: ModbusTcpClient):
+    def add_client(self, client: ModbusTcpClient | ModbusSerialClient):
         """Add a modbus client to the manager.
         Args:
             name (str): The name of the client.
@@ -160,7 +161,7 @@ class ModbusClientsManager:
                     if not self.last_connected:
                         self._change_last_connected(True)
                     return  # 连接成功后直接返回
-            except Exception as e:
+            except Exception:
                 # 捕获异常但不打印详细信息，避免日志过多
                 pass
         
@@ -209,7 +210,7 @@ class ModbusClientsManager:
                             if connected != self.last_connected:
                                 self._change_last_connected(connected)
                             return  # 连接成功后直接返回
-                    except Exception as e:
+                    except Exception:
                         # 捕获异常但不打印详细信息
                         pass
                 else:

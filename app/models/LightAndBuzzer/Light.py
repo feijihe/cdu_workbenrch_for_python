@@ -2,7 +2,7 @@ from app.models.Emiter import emiter
 from app.utils import set_timeout
 
 class Light():
-    def __init__(self, address, state=0) -> None:
+    def __init__(self, address) -> None:
         self._address = address
         self._falsh_task = None
         result = emiter.emit('modbus_client_read', 'read_coils', self._address, 1)

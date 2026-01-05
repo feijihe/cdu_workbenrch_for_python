@@ -1,7 +1,7 @@
 import asyncio
 from app.models.PID import PID
 from app.models.Emiter import emiter
-from typing import Any
+from typing import Any, Tuple
 from .cronScheduler import cron_scheduler
 import yaml
 
@@ -81,6 +81,7 @@ def run_async_scheduler(func, *args, **kwargs):
     func: 要执行的异步函数
     *args: 传递给异步函数的参数
     """
+    loop = None  # 初始化loop为None，避免可能的未定义错误
     try:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
@@ -91,7 +92,8 @@ def run_async_scheduler(func, *args, **kwargs):
     except Exception as e:
         print(f"异步调度器运行错误: {e}")
     finally:
-        loop.close()
+        if loop is not None:  # 只有当loop被成功定义时才关闭
+            loop.close()
 
 def unit_convert(value, unit):
     if unit == "S":
@@ -123,7 +125,7 @@ def get_pid_object(config, name: str, target_value, min_value=0, max_value=100):
 
     return pid_dict[name]
 
-def format_times(s: int) -> (list[int], list[str]):
+def format_times(s: int) -> Tuple[list[int], list[str]]:
     """
     格式化时间，将秒转换为更大的时间单位
     """
@@ -203,11 +205,8 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
     Returns:
         job_id: 任务ID
     """
-    # 创建全局调度器实例
-    if not hasattr(schedule_cron_job, 'scheduler'):
-        schedule_cron_job.scheduler = cron_scheduler
     
-    return schedule_cron_job.scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
+    return cron_scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
 
 def get_global_config():
     # 默认配置模板

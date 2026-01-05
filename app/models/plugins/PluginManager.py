@@ -1,6 +1,6 @@
 from app.models.plugins import Plugin
 from app.models.Emiter import emiter
-from typing import Dict, List
+from typing import Any
 from app.models.utils import merge_contiguous_addresses
 from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
@@ -10,7 +10,7 @@ import re
 
 
 class PluginManager:
-    computed_sensors: List[Dict[str, Dict]] = []
+    computed_sensors: list[dict[str, Any]] = []
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -80,8 +80,6 @@ class PluginManager:
 
     # 更新插件数据
     def update_plugin_data(self):
-        from app.models.Sensor import sensor_state
-
         read_result = self._get_read_result()
         if read_result is None:
             print('Modbus client not connected, update data failed')
@@ -99,10 +97,9 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self, ):
-        from app import alarm_config, buzzer
+        from app import alarm_config
         from app.models.Sensor import sensor_state
         from app.models.utils import compare
-
 
         has_error = False
         has_warning = False
@@ -118,7 +115,7 @@ class PluginManager:
             if items is None:
                 continue
             for item in items:
-                key = item.get('key', 'value')
+                key = item.get('key', 'original_value')
                 if key not in computed_sensor:
                     continue
                 value = computed_sensor[key]
@@ -135,7 +132,11 @@ class PluginManager:
                 flag = False
                 for sensor_cfg in sensors:
                     plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
+                    if plugin is None:
+                        continue
                     sensor = plugin.sensors[sensor_cfg['sensor']]
+                    if sensor is None:
+                        continue
                     key = sensor_cfg.get('key', 'value')
                     value = sensor.formula_value.get(key) or sensor._format_data(key)
                     if not compare(value, sensor_cfg['value'], sensor_cfg['comparator']):
@@ -158,14 +159,14 @@ class PluginManager:
             emiter.emit('on_plugin_warning_change', has_warning)
 
     # 获取所有插件数据
-    def get_all_plugin_data(self) -> Dict[str, Dict]:
+    def get_all_plugin_data(self) -> dict[str, dict]:
         data = {}
         for name, plugin in self.plugin_dict.items():
             data[name] = plugin.get_cdu_data()
         return data
     
     # 获取所有传感器数据
-    def get_all_sensor_data(self) -> Dict[str, Dict]:
+    def get_all_sensor_data(self) -> list[dict]:
         data = []
         for plugin in self.plugin_dict.values():
             if plugin.is_sensor:
@@ -249,6 +250,9 @@ class PluginManager:
                 return None
         
         modbus_client = modbus_client_manager.current_client
+        if modbus_client is None:
+            print('Modbus client not connected, update data failed')
+            return None
 
         for config in self._merge_config['read']:
             res = modbus_client.read(config['method'], config['start'], config['count'], 1)
@@ -261,6 +265,8 @@ class PluginManager:
 
     def system_run(self):
         valve_plugin = self.get_plugin_by_name('Valves')
+        if valve_plugin is None:
+            return
         valve_plugin.write_modbus({'DutyCycle': 100})
 
     def system_stop(self):
@@ -272,7 +278,7 @@ class PluginManager:
             for sensor in plugin.sensors.values():
                 sensor.close()
 
-    def get_computed_sensors(self, calculate_decimal_places: bool = False) -> List[Dict]:
+    def get_computed_sensors(self, calculate_decimal_places: bool = False) -> list[dict]:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
@@ -302,11 +308,16 @@ class PluginManager:
                     continue
                 _expression = _expression.replace(ex_tokens[index], str(value))
             if is_valid:
-                value = evaluate_expression(_expression)
+                try:
+                    value = evaluate_expression(_expression)
+                except Exception as e:
+                    print(f"Error evaluating expression: {e}")
+                    value = 0
                 if isinstance(value, complex):
                     value = 0
+                formula_value = value
                 if calculate_decimal_places:
-                    value = value * (10 ** decimal_places)
+                    formula_value = value * (10 ** decimal_places)
                 result.append({
                     'Id': id, 
                     'name': cfg.get('name', ''), 
@@ -314,7 +325,8 @@ class PluginManager:
                     'address': cfg.get('address', 0),
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 
-                    'value': value,
+                    'original_value': value,
+                    'value': formula_value,
                     'is_sensor': 0
                 })
         return result

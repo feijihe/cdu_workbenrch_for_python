@@ -1,13 +1,12 @@
 from . import Sensor, sensor_state
-from typing import Dict
 from app.models.Emiter import emiter
 
 
 class FanSensor(Sensor):
-    data: Dict = {}
+    data: dict = {}
     type: str = 'fan'
 
-    def __init__(self, name: str, parent_path: str, config: Dict, default_config: Dict):
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
 
@@ -15,11 +14,11 @@ class FanSensor(Sensor):
         return self.open(0)
     
     def open(self, duty_cycle: int = 20):
-        return emiter.emit('plugin_control_by_name', 'Fans', {
+        emiter.emit('plugin_control_by_name', 'Fans', {
             'DutyCycle': duty_cycle
         }, self.name)
 
-    def calcul_state(self, value=None) -> int:
+    def calcul_state(self) -> int:
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
             return sensor_state['no_work']
         return super().calcul_state()
@@ -35,7 +34,7 @@ class FanSensor(Sensor):
 
         return res
 
-    def get_redfish_data(self) -> Dict:
+    def get_redfish_data(self) -> dict:
         res = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}'

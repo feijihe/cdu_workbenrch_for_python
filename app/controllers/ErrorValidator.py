@@ -31,7 +31,7 @@ class ErrorValidator:
             except:
                 return False, jsonify(get_redfish_error_result("Authorization header format error", "Base.1.0.GeneralError"))
 
-            return False, jsonify(get_redfish_error_result("Authorization header missing", "Base.1.0.GeneralError"))
+        return False, jsonify(get_redfish_error_result("Authorization header missing", "Base.1.0.GeneralError"))
     
     def validator(self):
         def decorator(f):

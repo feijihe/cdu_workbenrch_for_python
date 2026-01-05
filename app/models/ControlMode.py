@@ -1,5 +1,6 @@
+from asyncio import Task
 import logging
-from typing import TypedDict, Literal, Optional, Dict, Any
+from typing import TypedDict, Literal, Optional, Any
 from app.utils import set_timeout, calc_times
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
@@ -45,10 +46,10 @@ class ControlMode:
     from app.models import FileStore
     def __init__(self, 
                  app,
-                 plugin_manager: Optional[PluginManager] = None,
-                 pid_controllers: Optional[Dict[str, PID]] = None,
-                 control_mode_config: FileStore = None,
-                 run_config: FileStore = None,
+                 plugin_manager: PluginManager,
+                 pid_controllers: dict[str, PID],
+                 control_mode_config: FileStore,
+                 run_config: FileStore,
                  option: Option = {"mode": 0}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
             raise ValueError(f"Invalid mode {option['mode']}, must be 0-4")
@@ -73,8 +74,7 @@ class ControlMode:
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
         self.control_mode_config = control_mode_config
-        self._interval = option["interval"]
-        self._task_dict = {"valve": None, "pump": None}
+        self._task_dict: dict[str, Optional[Task]] = {"valve": None, "pump": None}
         self._check_light_state_task = None
         # self._stop_event = threading.Event()  # 新增事件对象
         self.logger = logging.getLogger("ControlMode")
@@ -90,6 +90,7 @@ class ControlMode:
 
         self.last_pump_duty_cycle = 0
         self.last_valve_duty_cycle = 100
+        self._tasks = []
 
         # 初始化日志记录器
 
@@ -106,7 +107,7 @@ class ControlMode:
         """设置插件管理器"""
         self.plugin_manager = plugin_manager
         
-    def set_pid_controllers(self, pid_controllers: Dict[str, Any]):
+    def set_pid_controllers(self, pid_controllers: dict[str, Any]):
         """设置PID控制器"""
         self.pid_controllers = pid_controllers
         
@@ -178,6 +179,8 @@ class ControlMode:
     
     def _seek_temp(self):
         temp_pid = self.pid_controllers.get('temp_pid')
+        if temp_pid is None:
+            return
 
         if self._task_dict['valve']:
             self._task_dict['valve'].cancel()
@@ -202,6 +205,8 @@ class ControlMode:
 
     def _seek_flow(self):
         flow_pid = self.pid_controllers.get('flow_pid')
+        if flow_pid is None:
+            return
         if self._task_dict['pump']:
             self._task_dict['pump'].cancel()
 
@@ -221,6 +226,8 @@ class ControlMode:
 
     def _seek_diff_pressure(self):
         pressure_pid = self.pid_controllers.get('pressure_pid')
+        if pressure_pid is None:
+            return
         if self._task_dict['pump']:
             self._task_dict['pump'].cancel()
 
@@ -242,19 +249,37 @@ class ControlMode:
 
     def _get_current_flow(self):
         flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
-        current_flow = flow_plugin.get_sensor_by_name('F2').get_cdu_data()["value"]
+        if flow_plugin is None:
+            return 0
+        sensor = flow_plugin.get_sensor_by_name('F2')
+        if sensor is None:
+            return 0
+        current_flow = sensor.get_cdu_data()["value"]
         return current_flow
     
     def _get_current_diff_pressure(self):
         pressure_plugin = self.plugin_manager.get_plugin_by_name("Pressures")
-        P3_value = pressure_plugin.get_sensor_by_name('P3').get_cdu_data()["value"]
-        P4_value = pressure_plugin.get_sensor_by_name('P4').get_cdu_data()["value"]
+        if pressure_plugin is None:
+            return 0
+        P3 = pressure_plugin.get_sensor_by_name('P3')
+        if P3 is None:
+            return 0
+        P4 = pressure_plugin.get_sensor_by_name('P4')
+        if P4 is None:
+            return 0
+        P3_value = P3.get_cdu_data()["value"]
+        P4_value = P4.get_cdu_data()["value"]
         current_diff_pressure = P4_value - P3_value
         return current_diff_pressure
 
     def _get_current_temperature(self):
         temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
-        current_temperature = temperature_plugin.get_sensor_by_name('T4').get_cdu_data()["value"]
+        if temperature_plugin is None:
+            return 0
+        sensor = temperature_plugin.get_sensor_by_name('T4')
+        if sensor is None:
+            return 0
+        current_temperature = sensor.get_cdu_data()["value"]
         return current_temperature
 
     def check_light_state(self):
@@ -263,6 +288,8 @@ class ControlMode:
         flow_pid = self.pid_controllers.get('flow_pid')
         temp_pid = self.pid_controllers.get('temp_pid')
         pressure_pid = self.pid_controllers.get('pressure_pid')
+        if flow_pid is None or temp_pid is None or pressure_pid is None:
+            return
 
         mode_types = {
             1: ['flow'],
@@ -272,7 +299,7 @@ class ControlMode:
         }
 
         def light_control(type, current_value, target_value):
-            threshold = light_config.get(type).get('threshold')
+            threshold = light_config.get(type, {}).get('threshold', 0)
             if abs(current_value - target_value) > threshold:
                 return -1
             else:
@@ -313,7 +340,13 @@ class ControlMode:
         from app import alarm_config
 
         dew_point_temp = alarm_config.config['single']['T4-DewPoint'][0]['value']
-        dew_point = self.plugin_manager.get_plugin_by_name('PHTs').get_sensor_by_name('PHT1').get_cdu_data()["DewPoint"]
+        pht_plugin = self.plugin_manager.get_plugin_by_name('PHTs')
+        if pht_plugin is None:
+            return 0
+        sensor = pht_plugin.get_sensor_by_name('PHT1')
+        if sensor is None:
+            return 0
+        dew_point = sensor.get_cdu_data()["DewPoint"]
         
         return dew_point_temp + dew_point
 

@@ -1,14 +1,12 @@
 from pymodbus.server import StartTcpServer, StartSerialServer
 import serial
-import asyncio
-import sys
 from pymodbus.datastore import ModbusDeviceContext, ModbusServerContext
 from pymodbus.pdu.device import ModbusDeviceIdentification
 # from pymodbus.datastore.store import BaseModbusDataBlock
 # from pymodbus.constants import ExcCodes
 # import logging
 # from datetime import datetime
-from typing import  Callable, Awaitable, List
+from typing import  Callable, Awaitable
 # from collections import deque
 # from .OperationLogger import OperationLogger
 from .AdvancedMonitoredDataBlock import AdvancedMonitoredDataBlock
@@ -79,7 +77,7 @@ class MBServerApp:
             print(f"✗ 设置值时出错: {e}")
             return False
     
-    def set_values(self, data_type: str, address: int, values: List[int]) -> bool:
+    def set_values(self, data_type: str, address: int, values: list[int]) -> bool:
         """设置指定数据类型和起始地址的多个值
         
         Args:
@@ -106,7 +104,7 @@ class MBServerApp:
             print(f"✗ 设置多个值时出错: {e}", values)
             return False
     
-    def update_data_block(self, data_type: str, values: List[int]) -> bool:
+    def update_data_block(self, data_type: str, values: list[int]) -> bool:
         """更新整个数据块的值
         
         Args:
@@ -126,7 +124,7 @@ class MBServerApp:
             print(f"✗ 更新数据块时出错: {e}")
             return False
     
-    def clear_data(self, data_type: str = None) -> bool:
+    def clear_data(self, data_type: str | None = None) -> bool:
         """清空数据为默认值（全0）
         
         Args:
@@ -243,7 +241,7 @@ class MBServerApp:
                 except Exception as e:
                     print(f"事件监听器执行错误 [{event_name}]: {e}")
     
-    def interceptors(self, operation: str, func: Callable = None):
+    def interceptors(self, operation: str, func: Callable | None = None):
         """拦截器装饰器，用于注册请求和响应拦截器
         
         支持两种使用方式：
@@ -284,7 +282,7 @@ class MBServerApp:
         
         return decorator
 
-    def set_intercept_rules(self, rules: List[Callable]):
+    def set_intercept_rules(self, rules: dict):
         """设置拦截器规则
         
         Args:

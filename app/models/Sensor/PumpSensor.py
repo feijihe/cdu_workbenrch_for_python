@@ -1,13 +1,12 @@
 from . import Sensor, sensor_state
-from typing import Dict
 from app.models.Emiter import emiter
 
 class PumpSensor(Sensor):
     name: str = ''
-    data: Dict = {}
+    data: dict = {}
     type: str = 'pump'
 
-    def __init__(self, name: str, parent_path: str, config: Dict, default_config: Dict):
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
         super().__init__(name, parent_path, config, default_config)
         self.count = 0
         self.param_defaults = self.default_config.get('param_defaults', {})
@@ -16,7 +15,7 @@ class PumpSensor(Sensor):
         return self.open(0)
     
     def open(self, duty_cycle: int = 20):
-        return emiter.emit('plugin_control_by_name', 'Pumps', {
+        emiter.emit('plugin_control_by_name', 'Pumps', {
             'DutyCycle': duty_cycle
         }, self.name)
     
@@ -40,7 +39,7 @@ class PumpSensor(Sensor):
         res["Name"] = self.name
         return res
 
-    def get_redfish_data(self) -> Dict:
+    def get_redfish_data(self) -> dict:
         res = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Pumps/{self.name}'
@@ -95,7 +94,7 @@ class PumpSensor(Sensor):
 
         return res
 
-    # def update_data(self, data: Dict):
+    # def update_data(self, data: dict):
     #     self.data = data
     #     from app import alarm_log
     #     if 'Speed' in self.data and self.state == sensor_state['error']:

@@ -1,14 +1,12 @@
 from pymodbus.datastore.store import BaseModbusDataBlock
-from datetime import datetime
-from typing import List, Union
+# from datetime import datetime
+from typing import Union
 # from .OperationLogger import OperationLogger
 from pymodbus.constants import ExcCodes
 
-from app.models.Emiter import emiter
-
 class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
     """高级监听数据块"""
-    def __init__(self, values: List[int], name: str = "Unknown", app =None):
+    def __init__(self, values: list[int], name: str = "Unknown", app =None):
         super().__init__()
         self.values = values
         self.name = name
@@ -22,7 +20,7 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
             'special_rules': { }  # {5: [0, 1, 100]} 地址 5 只允许写入0, 1, 100
         }
     
-    def getValues(self, address: int, count: int = 1) -> List[int]:
+    def getValues(self, address: int, count: int = 1) -> list[int]:
         """读取值时触发监听"""
         # 确保地址在有效范围内
         if address < 0 or address >= len(self.values):
@@ -39,13 +37,13 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
 
         return result
     
-    def setValues(self, address: int, values: List[int], is_listen: bool = True) -> Union[None, ExcCodes]:
+    def setValues(self, address: int, values: list[int], is_listen: bool = True) -> Union[None, ExcCodes]:
         """写入值时触发监听"""
         if is_listen:
-            for interceptor in self.app._interceptors['write']:
+            for interceptor in self.app._interceptors.get('write', []): # type: ignore
                 is_allowed = interceptor(self.name, address, values)
-            if not is_allowed:
-                return ExcCodes.ILLEGAL_VALUE
+                if not is_allowed:
+                    return ExcCodes.ILLEGAL_VALUE
 
         # 检查是否有规则应用
         for rule, rule_values in self.rules.items():
@@ -84,13 +82,13 @@ class AdvancedMonitoredDataBlock(BaseModbusDataBlock):
         """验证地址范围"""
         return 0 <= address < len(self.values) and address + count <= len(self.values)
     
-    def _on_read_operation(self, address: int, count: int, values: List[int]):
+    def _on_read_operation(self, address: int, count: int, values: list[int]):
         """读取操作监听处理"""
         pass
         # timestamp = datetime.now().strftime('%H:%M:%S')
         # print(f"[{timestamp}] 📖 读取 {self.name} - 地址: {address}, 数量: {count}, 值: {values}")
     
-    def _on_write_operation(self, address: int, values: List[int]):
+    def _on_write_operation(self, address: int, values: list[int]):
         pass
         # timestamp = datetime.now().strftime('%H:%M:%S')
         # print(f"[{timestamp}] ✏️ 写入 {self.name} - 地址: {address}, 值: {values}")

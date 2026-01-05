@@ -8,6 +8,7 @@ import copy
 EVENT_NAME = 'change'
 
 class FileStore:
+    config: dict = {}
     def __init__(self, config_path: str, default_path: str = ''):
         self.config_path = config_path
         self.default_path = default_path
@@ -45,7 +46,7 @@ class FileStore:
 
     def get_default_config(self):
         if self.default_path == '':
-            return None
+            return {}
         if os.path.exists(self.default_path):
             config = self._read_file(self.default_path)
             return config
@@ -59,6 +60,7 @@ class FileStore:
         self.save_config()
 
     def _read_file(self, path: str):
+        config = {}
         with open(path, "r", encoding='utf-8') as f:
             if path.endswith('.json'):
                 config = json.load(f)

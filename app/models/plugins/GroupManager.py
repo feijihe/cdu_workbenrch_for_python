@@ -1,9 +1,8 @@
 from ..Sensor import Sensor
-from typing import List
 
 
 class GroupManager:
-    def __init__(self, sensors: List[Sensor], name):
+    def __init__(self, sensors: list[Sensor], name):
         self.sensors = sensors
         self.name = name
 

@@ -1,23 +1,22 @@
 from abc import ABC, abstractmethod
 import re
-from typing import Dict
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
 from app.models.Emiter import emiter
 
 class Sensor(ABC):
     name: str
-    config: Dict
-    default_config: Dict
+    config: dict
+    default_config: dict
     state: int
-    data: Dict
+    data: dict
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
     formula_value = {}
     keys = []
 
-    def __init__(self, name: str, parent_path: str, config: Dict, default_config: Dict):
+    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
         self.name = name
         self.config = config
         self.parent_path = parent_path
@@ -38,7 +37,7 @@ class Sensor(ABC):
         pass
 
     # @abstractmethod
-    def update_data(self, data: Dict):
+    def update_data(self, data: dict):
         self.data = data
         self.state = self.calcul_state()
 
@@ -165,7 +164,6 @@ __all__ = [
     'sensor_state',
     'ReadOnlySensor'
 ]
-
 
 from .FanSensor import FanSensor
 from .PumpSensor import PumpSensor
