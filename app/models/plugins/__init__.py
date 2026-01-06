@@ -355,14 +355,9 @@ class Plugin():
                 self.group_manager_list.append(GroupManager(sensors, name))
 
     def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor, delay_time: int=2):
-        """
-        切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
-        等新水泵运行到指定时间，再关闭旧水泵，
-        最后把占空比调回原来的比例。
-        """
         # start_sensor.open()
         # set_timeout(stop_sensor.close, delay_time)
-        emiter.emit('switch_run_sensor', self.name, start_sensor.name)
+        emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
     
     def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: Optional[list[str]]):
         """获取下一个可用的传感器ID"""
