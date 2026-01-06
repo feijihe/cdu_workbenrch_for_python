@@ -357,7 +357,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         eth1_ip_addr = ip_ctl.get_interface_ip("eth1")
         if eth1_ip_addr:
             eth1_ip_addr_list = eth1_ip_addr.split('.')
-            mb_server_app.set_values('holding_registers', 81, [int(num) for num in eth1_ip_addr_list])
+            mb_server_app.set_values('holding_registers', IP_START_ADDRESS, [int(num) for num in eth1_ip_addr_list])
     except ValueError as e:
         print('ip 获取错误', e)
         pass
