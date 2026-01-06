@@ -161,21 +161,13 @@ class Plugin():
             emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
             i += 1
         
-        if len(self.group_manager_list) > 0:
-            for group_manager in self.group_manager_list:
-                sensor = group_manager.sensor
-                index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
-                if index is None:
-                    continue
-                item = data[index]
-                _update_register_address(sensor, item, index)
-        
-        for index,item in enumerate(data):
-            sensor = self.sensors[item['Id']]
-            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
+        for sensor in self.get_sensors:
+            index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
+            if index is None:
                 continue
+            item = data[index]
             _update_register_address(sensor, item, index)
-        for index,item in enumerate(data):
+        for item in data:
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
         self.data = data
