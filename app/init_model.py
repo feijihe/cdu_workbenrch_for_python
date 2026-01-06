@@ -446,12 +446,14 @@ def init_config():
             if key not in old_config:
                 continue
             cfg = value.get('children')
-            [Kp, Ki, Kd, Dt] = cfg
+            [Kp, Ki, Kd, Dt, min, max] = cfg
             option = {
                 "Kp": Kp.get("value", 0),
                 "Ki": Ki.get("value", 0),
                 "Kd": Kd.get("value", 0),
                 "Dt": Dt.get("value", 0),
+                "min_value": min.get("value", 0),
+                "max_value": max.get("value", 100),
             }
             pid_obj = temp_pid
             if key == 'pressure_pid':
