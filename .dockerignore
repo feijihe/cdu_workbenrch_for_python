@@ -13,3 +13,4 @@ env
 *.cover
 *.log
 .gitignore
+*.md
