@@ -161,21 +161,13 @@ class Plugin():
             emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
             i += 1
         
-        if len(self.group_manager_list) > 0:
-            for group_manager in self.group_manager_list:
-                sensor = group_manager.sensor
-                index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
-                if index is None:
-                    continue
-                item = data[index]
-                _update_register_address(sensor, item, index)
-        
-        for index,item in enumerate(data):
-            sensor = self.sensors[item['Id']]
-            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
+        for sensor in self.get_sensors:
+            index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
+            if index is None:
                 continue
+            item = data[index]
             _update_register_address(sensor, item, index)
-        for index,item in enumerate(data):
+        for item in data:
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
         self.data = data
@@ -355,14 +347,9 @@ class Plugin():
                 self.group_manager_list.append(GroupManager(sensors, name))
 
     def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor, delay_time: int=2):
-        """
-        切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
-        等新水泵运行到指定时间，再关闭旧水泵，
-        最后把占空比调回原来的比例。
-        """
         # start_sensor.open()
         # set_timeout(stop_sensor.close, delay_time)
-        emiter.emit('switch_run_sensor', self.name, start_sensor.name)
+        emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
     
     def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: Optional[list[str]]):
         """获取下一个可用的传感器ID"""

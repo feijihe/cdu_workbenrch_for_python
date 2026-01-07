@@ -4,6 +4,7 @@ __pycache__
 *.pyo
 *.pyd
 .Python
+.venv
 env
 .tox
 .coverage
@@ -12,3 +13,4 @@ env
 *.cover
 *.log
 .gitignore
+*.md

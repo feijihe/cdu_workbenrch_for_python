@@ -76,6 +76,7 @@ class ControlMode:
         self.control_mode_config = control_mode_config
         self._task_dict: dict[str, Optional[Task]] = {"valve": None, "pump": None}
         self._check_light_state_task = None
+        self.switching = False
         # self._stop_event = threading.Event()  # 新增事件对象
         self.logger = logging.getLogger("ControlMode")
         self.mode_handlers = {
@@ -92,8 +93,6 @@ class ControlMode:
         self.last_valve_duty_cycle = 100
         self._tasks = []
 
-        # 初始化日志记录器
-
         @emiter.on('on_change_system_run_state')
         def on_change_system_run_state(run_state: bool):
             self.system_running = run_state
@@ -102,6 +101,10 @@ class ControlMode:
                 self._cancel_task()
             else:
                 self._tasks = self.mode_handlers[self.current_mode]()
+        
+        @emiter.on('cm_change_switching_state')
+        def on_change_switching_state(switching: bool):
+            self.switching = switching
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -211,12 +214,12 @@ class ControlMode:
             self._task_dict['pump'].cancel()
 
         def _flow():
-            if self.system_running:
+            if self.system_running and not self.switching:
                 current_flow = self._get_current_flow()
                 pump_duty_cycle = flow_pid.calculate(current_flow, self.last_pump_duty_cycle)
                 emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": pump_duty_cycle
-                }, get_run_pump_id(), True)
+                }, get_run_pump_id())
                 self.last_pump_duty_cycle = pump_duty_cycle
             flow_task = set_timeout(_flow, flow_pid.dt)
             self._task_dict['pump'] = flow_task
@@ -232,12 +235,12 @@ class ControlMode:
             self._task_dict['pump'].cancel()
 
         def _diff_pressure():
-            if self.system_running:
+            if self.system_running and not self.switching:
                 current_diff_pressure = self._get_current_diff_pressure()
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, self.last_pump_duty_cycle)
                 emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": pump_duty_cycle
-                }, get_run_pump_id(), True)
+                }, get_run_pump_id())
 
                 self.last_pump_duty_cycle = pump_duty_cycle
 

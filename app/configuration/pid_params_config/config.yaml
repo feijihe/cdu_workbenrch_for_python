@@ -15,6 +15,12 @@ flow_pid:
     # Dt
     - address: 64
       value: 2
+    # min
+    - address: 65
+      value: 20
+    # max
+    - address: 66
+      value: 100
 temp_pid:
   children:
     # P
@@ -32,6 +38,12 @@ temp_pid:
     # Dt
     - address: 54
       value: 5
+    # min
+    - address: 55
+      value: 20
+    # max
+    - address: 56
+      value: 100
 pressure_pid:
   children:
     # P
@@ -49,3 +61,9 @@ pressure_pid:
     # Dt
     - address: 74
       value: 2
+    # min
+    - address: 75
+      value: 20
+    # max
+    - address: 76
+      value: 100
