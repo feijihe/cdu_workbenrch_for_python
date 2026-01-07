@@ -522,3 +522,33 @@ def set_registers_values(config):
     if 'children' in config and isinstance(config['children'], list):
         for child in config['children']:
             set_registers_values(child)
+
+def calc_config_value(value, decimal_places: int = 0):
+    """
+    计算寄存器值
+    """
+    if decimal_places > 0:
+        value = round(value / (10 ** decimal_places), decimal_places)
+    return value
+
+def set_config_value_by_path(config: dict, path: str, new_value) -> bool:
+    """
+    根据路径设置寄存器值
+    """
+    _config = get_dict_value_by_path(config, path)
+    if _config is None:
+        print(f'{path} not exit.')
+        return False
+    key = config.get('key', 'value')
+    decimal_places = _config.get('decimal_places', 0)
+    if decimal_places > 0:
+        new_value = calc_config_value(new_value, decimal_places)
+    old_value = _config.get(key)
+    if old_value is None:
+        print(f'{path} not exit.')
+        return False
+    if old_value == new_value:
+        print(f'{path} value not change.')
+        return False
+    set_dict_value_by_path(config, f"{path}.{key}", new_value)
+    return True
