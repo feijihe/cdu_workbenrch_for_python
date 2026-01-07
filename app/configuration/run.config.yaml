@@ -6,12 +6,12 @@ MB_server_config:
   AutoSwitchToAutoMode:
     address: 11
     children:
-      - address: 31
-        value: 0
-      - address: 32
-        value: 2
-      - address: 33
-        value: 0
+    - address: 31
+      value: 0
+    - address: 32
+      value: 2
+    - address: 33
+      value: 0
     data_type: coils
     delay: 60
     value: false
@@ -22,12 +22,12 @@ MB_server_config:
   RunPump:
     address: 15
     children:
-      - address: 34
-        value: 0
-      - address: 35
-        value: 0
-      - address: 36
-        value: 0
+    - address: 34
+      value: 0
+    - address: 35
+      value: 0
+    - address: 36
+      value: 0
     data_type: holding_registers
     value: 1
   TimeZone:
