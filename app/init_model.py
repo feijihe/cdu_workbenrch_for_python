@@ -357,7 +357,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         eth1_ip_addr = ip_ctl.get_interface_ip("eth1")
         if eth1_ip_addr:
             eth1_ip_addr_list = eth1_ip_addr.split('.')
-            mb_server_app.set_values('holding_registers', 81, [int(num) for num in eth1_ip_addr_list])
+            mb_server_app.set_values('holding_registers', IP_START_ADDRESS, [int(num) for num in eth1_ip_addr_list])
     except ValueError as e:
         print('ip 获取错误', e)
         pass
@@ -446,12 +446,14 @@ def init_config():
             if key not in old_config:
                 continue
             cfg = value.get('children')
-            [Kp, Ki, Kd, Dt] = cfg
+            [Kp, Ki, Kd, Dt, min, max] = cfg
             option = {
                 "Kp": Kp.get("value", 0),
                 "Ki": Ki.get("value", 0),
                 "Kd": Kd.get("value", 0),
                 "Dt": Dt.get("value", 0),
+                "min_value": min.get("value", 0),
+                "max_value": max.get("value", 100),
             }
             pid_obj = temp_pid
             if key == 'pressure_pid':
