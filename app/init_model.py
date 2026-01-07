@@ -3,7 +3,7 @@ from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import set_dict_value_by_path, get_dict_value_by_path, set_timeout, get_key_map_path, get_time_zone_offset
+from app.utils import set_timeout, get_key_map_path, get_time_zone_offset, set_config_value_by_path, calc_config_value
 from app.models.MBServerApp.address import *
 
 
@@ -414,7 +414,7 @@ def init_config():
             if key not in control_mode_config.config:
                 continue
             decimal_places = control_mode_config.config[key].get('decimal_places', 0)
-            value = int(value / (10 ** decimal_places))
+            value = calc_config_value(value, decimal_places)
             if value != control_mode_config.config[key]['value']:
                 control_mode_config.config[key]['value'] = value
                 is_change = True
@@ -526,7 +526,7 @@ def init_run_config():
                 continue
             decimal_places = cfg[key].get('decimal_places', 0)
             if decimal_places > 0:
-                value = int(value / (10 ** decimal_places))
+                value = calc_config_value(value, decimal_places)
             if value != cfg[key]['value'] and value != None:
                 is_changed = True
                 cfg[key]['value'] = value
@@ -537,19 +537,22 @@ def init_run_config():
 
     @emiter.on('change_run_config_mbs_by_path')
     def change_run_config_mbs_by_path(path, value):
-        config = get_dict_value_by_path(run_config.config['MB_server_config'], path)
-        if config is None:
-            return f'{path} not exit.'
-        key = config.get('key', 'value')
-        decimal_places = config.get('decimal_places', 0)
-        if decimal_places > 0:
-            value = value / (10 ** decimal_places)
-        old_value = config.get(key)
-        if old_value is None:
-            return f'{path} not exit.'
-        if old_value == value:
-            return False
-        set_dict_value_by_path(run_config.config['MB_server_config'], f"{path}.{key}", value)
+        # config = get_dict_value_by_path(run_config.config['MB_server_config'], path)
+        # if config is None:
+        #     return f'{path} not exit.'
+        # key = config.get('key', 'value')
+        # decimal_places = config.get('decimal_places', 0)
+        # if decimal_places > 0:
+        #     value = value / (10 ** decimal_places)
+        # old_value = config.get(key)
+        # if old_value is None:
+        #     return f'{path} not exit.'
+        # if old_value == value:
+        #     return False
+        # set_dict_value_by_path(run_config.config['MB_server_config'], f"{path}.{key}", value)
+        is_success = set_config_value_by_path(run_config.config['MB_server_config'], path, value)
+        if not is_success:
+            return
         run_config.save_config()
         if 'RunPump.children' in path:
             emiter.emit('on_backup_mode_time_change')
@@ -581,18 +584,21 @@ def init_alarm_config():
 
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
-        config = get_dict_value_by_path(alarm_config.config['single'], path)
-        # key = config.get('key', 'value')
-        key = 'value'
-        decimal_places = config.get('decimal_places', 0)
-        if decimal_places > 0:
-            value = int(value / (10 ** decimal_places))
-        old_value = config.get(key)
-        if old_value is None:
-            return f'{path} not exit.'
-        if old_value == value:
+        # config = get_dict_value_by_path(alarm_config.config['single'], path)
+        # # key = config.get('key', 'value')
+        # key = 'value'
+        # decimal_places = config.get('decimal_places', 0)
+        # if decimal_places > 0:
+        #     value = int(value / (10 ** decimal_places))
+        # old_value = config.get(key)
+        # if old_value is None:
+        #     return f'{path} not exit.'
+        # if old_value == value:
+        #     return False
+        # set_dict_value_by_path(alarm_config.config['single'], f"{path}.{key}", value)
+        is_success = set_config_value_by_path(alarm_config.config['single'], path, value)
+        if not is_success:
             return False
-        set_dict_value_by_path(alarm_config.config['single'], f"{path}.{key}", value)
         alarm_config.save_config()
         return True
     
@@ -643,18 +649,21 @@ def init_pid_params_config():
 
     @emiter.on('change_pid_params_config_by_path')
     def change_pid_params_config_by_path(path, value):
-        config = get_dict_value_by_path(pid_params_config.config, path)
-        key = config.get('key', 'value')
-        decimal_places = config.get('decimal_places', 0)
-        if decimal_places > 0:
-            value = value / (10 ** decimal_places)
-        old_value = config.get(key)
-        if old_value is None:
-            print(f'{path} not exit.')
+        # config = get_dict_value_by_path(pid_params_config.config, path)
+        # key = config.get('key', 'value')
+        # decimal_places = config.get('decimal_places', 0)
+        # if decimal_places > 0:
+        #     value = value / (10 ** decimal_places)
+        # old_value = config.get(key)
+        # if old_value is None:
+        #     print(f'{path} not exit.')
+        #     return False
+        # if old_value == value:
+        #     return False
+        # set_dict_value_by_path(pid_params_config.config, f"{path}.{key}", value)
+        is_success = set_config_value_by_path(pid_params_config.config, path, value)
+        if not is_success:
             return False
-        if old_value == value:
-            return False
-        set_dict_value_by_path(pid_params_config.config, f"{path}.{key}", value)
         pid_params_config.save_config()
         return True
 

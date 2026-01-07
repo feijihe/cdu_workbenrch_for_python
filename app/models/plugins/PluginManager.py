@@ -139,7 +139,7 @@ class PluginManager:
                         continue
                     key = sensor_cfg.get('key', 'value')
                     value = sensor.formula_value.get(key) or sensor._format_data(key)
-                    if not compare(value, sensor_cfg['value'], sensor_cfg['comparator']):
+                    if not compare(value, sensor_cfg.get(key), sensor_cfg['comparator']):
                         flag = False
                         emiter.emit('mb_server_set_values', 'coils', address, [0])
                         break

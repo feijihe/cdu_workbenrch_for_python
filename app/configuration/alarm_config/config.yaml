@@ -6,7 +6,7 @@ Linkages:
     key: Speed
     plugin: Pumps
     sensor: Pump1
-    value: 100
+    Speed: 100
   - comparator: <=
     plugin: Flows
     sensor: F2
@@ -18,7 +18,7 @@ Linkages:
     key: Speed
     plugin: Pumps
     sensor: Pump2
-    value: 1000
+    Speed: 1000
   - comparator: <=
     plugin: Flows
     sensor: F2
@@ -30,7 +30,7 @@ Linkages:
     key: Voltage
     plugin: Valves
     sensor: Valve1
-    value: 5
+    Voltage: 5
   - comparator: <=
     plugin: Flows
     sensor: F2
@@ -141,23 +141,23 @@ single:
     comparator: '>'
     decimal_places: 1
     key: Temperature
-    value: 0
+    Temperature: 0
   - address: 2625
     comparator: <
     decimal_places: 1
     key: Temperature
-    value: 70
+    Temperature: 70
   Pump2:
   - address: 2626
     comparator: '>'
     decimal_places: 1
     key: Temperature
-    value: 0
+    Temperature: 0
   - address: 2627
     comparator: <
     decimal_places: 1
     key: Temperature
-    value: 70
+    Temperature: 70
   T1:
   - address: 2604
     comparator: '>'
