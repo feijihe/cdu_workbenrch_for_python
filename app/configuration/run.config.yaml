@@ -5,9 +5,6 @@ MB_client_config:
 MB_server_config:
   AutoSwitchToAutoMode:
     address: 11
-    data_type: coils
-    delay: 60
-    value: false
     children:
       - address: 31
         value: 0
@@ -15,14 +12,15 @@ MB_server_config:
         value: 2
       - address: 33
         value: 0
+    data_type: coils
+    delay: 60
+    value: false
   HotBackupMode:
     address: 10
     data_type: coils
     value: true
   RunPump:
     address: 15
-    data_type: holding_registers
-    value: 1
     children:
       - address: 34
         value: 0
@@ -30,6 +28,11 @@ MB_server_config:
         value: 0
       - address: 36
         value: 0
+    data_type: holding_registers
+    value: 1
+  TimeZone:
+    address: 41
+    value: 0
   control_mode:
     address: 10
     value: 0
@@ -37,6 +40,3 @@ MB_server_config:
     address: 1
     data_type: holding_registers
     value: true
-  TimeZone:
-    address: 41
-    value: 0
