@@ -9,7 +9,7 @@ modbus_client:
     port: 5000
     timeout: 4
   serial:
-    enable: True
+    enable: False
     port: /dev/com2
     baudrate: 115200
     timeout: 4
@@ -32,7 +32,7 @@ modbus_server:
     timeout: 4
   serial:
     enable: True
-    port: /dev/com4
+    port: /dev/com3
     baudrate: 115200
     timeout: 4
     data_bits: 8
