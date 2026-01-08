@@ -197,8 +197,8 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
-              formula: ($value - 4000) * 18 / 960
+              # formula: ($value - 4000) / 1000 / 16 * 595
+              formula: ($value - 4000) / 16000 * 595
               unit: L/min
               min: 0
               max: 1000
@@ -207,7 +207,7 @@ plugins:
           F1:
             attrs:
               value:
-                address: 3408
+                address: 3397
   - pressure:
       properties:
         name: Pressures
@@ -222,8 +222,8 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              # formula: ($value - 4000) / 1000 * 150 / 16
-              formula: ($value - 4000) * 0.15 / 16
+              # formula: ($value - 4000) / 1000 / 16 * 595
+              formula: ($value - 4000) / 16000 * 595
               unit: PSI
               min: 0
               max: 1000
@@ -233,27 +233,39 @@ plugins:
             attrs:
               value:
                 address: 3392
-          P1':
-            attrs:
-              value:
-                address: 3393
           P2:
             attrs:
               value:
+                address: 3393
+          P3:
+            attrs:
+              value:
                 address: 3394
-          P2':
+          P4:
             attrs:
               value:
                 address: 3395
+          P5:
+            attrs:
+              value:
+                address: 3396
+          P6:
+            attrs:
+              value:
+                address: 3398
         group_list:
           - devices:
               - P1
-              - P1'
+              - P2
             name: P1
           - devices:
-              - P2
-              - P2'
+              - P3
+              - P4
             name: P2
+          - devices:
+              - P5
+              - P6
+            name: P3
   - temperature:
       properties:
         name: Temperatures
@@ -278,27 +290,10 @@ plugins:
             attrs:
               value:
                 address: 3328
-          T1':
-            attrs:
-              value:
-                address: 3329
           T2:
             attrs:
               value:
-                address: 3330
-          T2':
-            attrs:
-              value:
-                address: 3331 
-        group_list:
-          - devices:
-              - T1
-              - T1'
-            name: T1
-          - devices:
-              - T2
-              - T2'
-            name: T2
+                address: 3329
   - ph:
       properties:
         name: PHs
