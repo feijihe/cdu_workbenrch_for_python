@@ -138,6 +138,8 @@ plugins:
                 address: 2064
               Current:
                 address: 2065
+              Fg:
+                address: 2048
               # Temperature:
               #   address: 2113
               # Voltage:
@@ -150,6 +152,8 @@ plugins:
                 address: 2066
               Current:
                 address: 2067
+              Fg:
+                address: 2049
               # Temperature:
               #   address: 2117
               # Voltage:
@@ -162,6 +166,8 @@ plugins:
                 address: 2068
               Current:
                 address: 2069
+              Fg:
+                address: 2050
               # Temperature:
               #   address: 2117
               # Voltage:
