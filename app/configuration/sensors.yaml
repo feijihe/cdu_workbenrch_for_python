@@ -129,6 +129,9 @@ plugins:
               unit: V
               formula: $Voltage / 10
               decimal_places: 3
+            Fg:
+              read_method: read_holding_registers
+              unit: '%'
         devices:
           Pump1:
             attrs:
