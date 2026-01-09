@@ -462,6 +462,20 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     search_path(dict_data, default_path)
     return res
 
+def get_path_and_type_with_address(dict_data: dict) -> dict[str, dict]:
+    res = {}
+    address_path = get_key_map_path(dict_data, 'address')
+    for address, path in address_path.items():
+        _dict = {}
+        config = get_dict_value_by_path(dict_data, path)
+        if config is None:
+            continue
+        data_type = config.get('data_type', 'holding_registers')
+        _dict['path'] = path
+        _dict['data_type'] = data_type
+        res[address] = _dict
+    return res
+
 def calc_times(hour: int, minute: int, second: int) -> int:
     """
     计算总秒数
