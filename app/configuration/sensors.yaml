@@ -23,13 +23,10 @@ plugins:
             Speed:
               read_method: read_holding_registers
               unit: V
-              formula: $Voltage / 1000
-              decimal_places: 3
             Current:
               read_method: read_holding_registers
-              unit: '%'
-              # formula: ($Voltage - 2000) / (10000 - 2000) * 100
-              formula: ($Voltage - 2000) / 80
+              unit: A
+              # formula: ($Voltage - 2000) / 80
         devices:
           Fan1:
             attrs:
@@ -47,14 +44,6 @@ plugins:
                 address: 2072
               Current:
                 address: 2073
-          Fan3:
-            attrs:
-              DutyCycle: 
-                address: 2581
-              Speed:
-                address: 2074
-              Current:
-                address: 2075
   - valve:
       properties:
         name: Valves
@@ -120,18 +109,6 @@ plugins:
               unit: A
               decimal_places: 2
               formula: $Current / 1000
-            Temperature:
-              read_method: read_holding_registers
-              unit: °C
-              decimal_places: 1
-            Voltage:
-              read_method: read_holding_registers
-              unit: V
-              formula: $Voltage / 10
-              decimal_places: 3
-            Fg:
-              read_method: read_holding_registers
-              unit: '%'
         devices:
           Pump1:
             attrs:
@@ -141,12 +118,12 @@ plugins:
                 address: 2064
               Current:
                 address: 2065
-              Fg:
-                address: 2048
-              # Temperature:
-              #   address: 2113
-              # Voltage:
-              #   address: 2112
+              # Fg:
+              #   address: 2048
+              # # Temperature:
+              # #   address: 2113
+              # # Voltage:
+              # #   address: 2112
           Pump2:
             attrs:
               DutyCycle:
@@ -155,8 +132,8 @@ plugins:
                 address: 2066
               Current:
                 address: 2067
-              Fg:
-                address: 2049
+              # Fg:
+              #   address: 2049
               # Temperature:
               #   address: 2117
               # Voltage:
@@ -169,20 +146,12 @@ plugins:
                 address: 2068
               Current:
                 address: 2069
-              Fg:
-                address: 2050
+              # Fg:
+              #   address: 2050
               # Temperature:
               #   address: 2117
               # Voltage:
               #   address: 2116
-        switch_list:
-          - devices:
-              - '1'
-              - '2'
-            auto_switch: False
-            operating_cycle: 604800 # 7 days in seconds (60 * 60 * 24 * 7)
-            # operating_cycle: 30 # 30 secondss
-            cron: '*/30 * * * * *' # every 30 seconds
   - flow:
       properties:
         name: Flows
@@ -261,11 +230,11 @@ plugins:
           - devices:
               - P3
               - P4
-            name: P2
+            name: P3
           - devices:
               - P5
               - P6
-            name: P3
+            name: P5
   - temperature:
       properties:
         name: Temperatures
@@ -294,6 +263,14 @@ plugins:
             attrs:
               value:
                 address: 3329
+          T3:
+            attrs:
+              value:
+                address: 3330
+          T4:
+            attrs:
+              value:
+                address: 3331
   - ph:
       properties:
         name: PHs
@@ -405,10 +382,10 @@ computed_devices:
     unit: ℃
     type: temperature
     decimal_places: 1
-    name: T2-T1
+    name: T1-T2
     address: 1601
     value:
-      expression: Temperatures.T2.value - Temperatures.T1.value
+      expression: Temperatures.T1.value - Temperatures.T2.value
   Cooling_Capacity:
     unit: kW
     type: other
@@ -416,12 +393,12 @@ computed_devices:
     name: CAP
     address: 1602
     value:
-      expression: (Temperatures.T2.value - Temperatures.T1.value) * Flows.F1.value * 4.2 / 60
+      expression: (Temperatures.T1.value - Temperatures.T2.value) * Flows.F1.value * 4.2 / 60
   Differential_Pressure:
     unit: PSi
     type: pressure
     decimal_places: 1
-    name: P2-P1
+    name: P3-P1
     address: 1603
     value:
       expression: Pressures.P2.value - Pressures.P1.value
@@ -429,7 +406,7 @@ computed_devices:
     unit: L/Min
     type: flow
     decimal_places: 1
-    name: F2
+    name: F1
     address: 1604
     value:
-      expression: Flows.F2.value
+      expression: Flows.F1.value

@@ -124,33 +124,33 @@ class PluginManager:
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 else:
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
-        Linkages = alarm_config.config.get('Linkages')
-        if Linkages is not None:
-            for config in Linkages:
-                sensors = config.get('sensors', [])
-                address = config.get('address')
-                flag = False
-                for sensor_cfg in sensors:
-                    plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
-                    if plugin is None:
-                        continue
-                    sensor = plugin.sensors[sensor_cfg['sensor']]
-                    if sensor is None:
-                        continue
-                    key = sensor_cfg.get('key', 'value')
-                    value = sensor.formula_value.get(key) or sensor._format_data(key)
-                    if not compare(value, sensor_cfg.get(key), sensor_cfg['comparator']):
-                        flag = False
-                        emiter.emit('mb_server_set_values', 'coils', address, [0])
-                        break
-                    else:
-                        flag = True
-                if flag:
-                    emiter.emit('mb_server_set_values', 'coils', address, [1])
-                    if config.get('level', 'warning') == 'error':
-                        has_error = True
-                    else:
-                        has_warning = True
+        # Linkages = alarm_config.config.get('Linkages')
+        # if Linkages is not None:
+        #     for config in Linkages:
+        #         sensors = config.get('sensors', [])
+        #         address = config.get('address')
+        #         flag = False
+        #         for sensor_cfg in sensors:
+        #             plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
+        #             if plugin is None:
+        #                 continue
+        #             sensor = plugin.sensors[sensor_cfg['sensor']]
+        #             if sensor is None:
+        #                 continue
+        #             key = sensor_cfg.get('key', 'value')
+        #             value = sensor.formula_value.get(key) or sensor._format_data(key)
+        #             if not compare(value, sensor_cfg.get(key), sensor_cfg['comparator']):
+        #                 flag = False
+        #                 emiter.emit('mb_server_set_values', 'coils', address, [0])
+        #                 break
+        #             else:
+        #                 flag = True
+        #         if flag:
+        #             emiter.emit('mb_server_set_values', 'coils', address, [1])
+        #             if config.get('level', 'warning') == 'error':
+        #                 has_error = True
+        #             else:
+        #                 has_warning = True
         if has_error != self._has_error:
             self._has_error = has_error
             emiter.emit('on_plugin_error_change', has_error)
@@ -264,10 +264,11 @@ class PluginManager:
         return read_result
 
     def system_run(self):
-        valve_plugin = self.get_plugin_by_name('Valves')
-        if valve_plugin is None:
-            return
-        valve_plugin.write_modbus({'DutyCycle': 100})
+        pass
+        # valve_plugin = self.get_plugin_by_name('Valves')
+        # if valve_plugin is None:
+        #     return
+        # valve_plugin.write_modbus({'DutyCycle': 100})
 
     def system_stop(self):
         for plugin in self.plugin_dict.values():

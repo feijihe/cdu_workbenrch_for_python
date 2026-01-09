@@ -330,7 +330,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
     
     mb_server_app.set_intercept_rules({
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
-        'special_rules': {1: [0, 1], 10: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
+        'special_rules': {1: [0, 1], 11: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
 
     from .utils import set_registers_values

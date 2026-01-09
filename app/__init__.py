@@ -20,7 +20,7 @@ from .init_model import (
     init_modbus_server, 
     init_modbus_clients, 
     # init_run_config, 
-    init_light_manager,
+    # init_light_manager,
     init_alarm_config,
 )
 
@@ -32,7 +32,7 @@ modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
 setting_object, run_config, control_mode_config, pid_params_config, temp_pid, flow_pid, pressure_pid = init_config()
 # run_config = init_run_config()
-light_manager = init_light_manager()
+# light_manager = init_light_manager()
 alarm_config = init_alarm_config()
 
 _is_update_data = False  # 是否更新插件数据
@@ -100,12 +100,12 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
-            light_manager.close('r')
-            light_manager.open('g')
+            # light_manager.close('r')
+            # light_manager.open('g')
         else:
             plugin_manager.system_stop()
-            light_manager.close('g')
-            light_manager.open('r')
+            # light_manager.close('g')
+            # light_manager.open('r')
             
         # 检查是否需要更新状态
         if system_info['run'] == run_state:
@@ -157,7 +157,8 @@ def on_plugin_warning_change(has_warning: bool):
     Args:
         has_warning: 是否有警告
     """
-    light_manager.open('y') if has_warning else light_manager.close('r')
+    # light_manager.open('y') if has_warning else light_manager.close('r')
+    pass
 
 def pump_start_auto_switch():
     """启动自动切换泵"""
@@ -231,14 +232,15 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             global buzzer 
             buzzer = Buzzer()
             # 初始化插件
-            light_manager.init_lights()
+            # light_manager.init_lights()
             
             # 如果系统运行, 则启动插件
             if system_info['run']:
                 plugin_manager.system_run()
-                light_manager.only_open('g')
+                # light_manager.only_open('g')
             else:
-                light_manager.only_open('r')
+                pass
+                # light_manager.only_open('r')
             
             # 定义插件数据更新函数
             def run_update_plugin_data():

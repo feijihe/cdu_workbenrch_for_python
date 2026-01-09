@@ -1,7 +1,10 @@
 MB_client_config:
+  Fans.Fan1.DutyCycle: 0
+  Fans.Fan2.DutyCycle: 0
   Pumps.Pump1.DutyCycle: 0
   Pumps.Pump2.DutyCycle: 0
-  Valves.Valve1.DutyCycle: 0
+  Pumps.Pump3.DutyCycle: 0
+  Valves.Valve1.DutyCycle: 100
 MB_server_config:
   AutoSwitchToAutoMode:
     address: 11
@@ -34,7 +37,7 @@ MB_server_config:
     address: 41
     value: 0
   control_mode:
-    address: 10
+    address: 11
     value: 0
   system_run:
     address: 1
