@@ -115,18 +115,16 @@ class PluginManager:
             if items is None:
                 continue
             for item in items:
-                key = item.get('key', 'original_value')
-                if key not in computed_sensor:
-                    continue
-                value = computed_sensor[key]
-                if not compare(value, item['value'], item['comparator']):
+                key = item.get('key', 'value')
+                value = computed_sensor['original_value']
+                if not compare(value, item.get(key), item['comparator']):
                     has_warning = True
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 else:
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
-        Linkages = alarm_config.config.get('Linkages')
-        if Linkages is not None:
-            for config in Linkages:
+        linkages = alarm_config.config.get('Linkages')
+        if linkages is not None:
+            for config in linkages:
                 sensors = config.get('sensors', [])
                 address = config.get('address')
                 flag = False
@@ -157,7 +155,45 @@ class PluginManager:
         if has_warning != self._has_warning:
             self._has_warning = has_warning
             emiter.emit('on_plugin_warning_change', has_warning)
+        self._group_sensors_validate()
 
+    def _single_validate(self):
+        from app.models.Sensor import sensor_state
+
+        has_error = False
+        has_warning = False
+        flag =  False
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                if sensor.state == sensor_state['error']:
+                    has_error = True
+                if sensor.state == sensor_state['warning']:
+                    has_warning = True
+                if has_error and has_warning:
+                    flag = True
+                    break
+            if flag:
+                break
+        return has_error, has_warning
+
+    def _linkages_validate(self):
+        pass
+
+    def _computed_sensors_validate(self):
+        pass
+
+    def _group_sensors_validate(self):
+        for plugin in self.plugin_dict.values():
+            for group_manager in plugin.group_manager_list:
+                for sensor in group_manager.sensors:
+                    address = self.error_backup_sensor_config.get(sensor.name)
+                    if address is None:
+                        continue
+                    if sensor.is_error:
+                        emiter.emit('mb_server_set_values', 'coils', address, [1])
+                    else:
+                        emiter.emit('mb_server_set_values', 'coils', address, [0])
+                
     # 获取所有插件数据
     def get_all_plugin_data(self) -> dict[str, dict]:
         data = {}
@@ -197,6 +233,9 @@ class PluginManager:
     def register_finish(self):
         with open('app/configuration/data_store.config.yaml', 'r', encoding='utf-8') as file:
             data_store_config = yaml.safe_load(file)
+
+        with open('app/configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
+            self.error_backup_sensor_config = yaml.safe_load(file)
         
         if data_store_config['enable']:
             schedule_cron_job(self._save_data_2_file, data_store_config['cron'])
