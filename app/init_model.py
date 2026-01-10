@@ -3,7 +3,7 @@ from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import set_timeout, get_key_map_path, get_time_zone_offset, set_config_value_by_path, calc_config_value
+from app.utils import set_timeout, get_path_and_type_with_address, get_time_zone_offset, set_config_value_by_path, calc_config_value
 from app.models.MBServerApp.address import *
 
 
@@ -178,10 +178,10 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         },
     )
 
-    control_mode_config_address = get_key_map_path(control_mode_config.config, 'address')
-    alarm_config_address_map = get_key_map_path(alarm_config.config['single'], 'address')
-    run_config_address_map = get_key_map_path(run_config.config['MB_server_config'], 'address')
-    pid_params_config_address_map = get_key_map_path(pid_params_config.config, 'address')
+    control_mode_config_address = get_path_and_type_with_address(control_mode_config.config)
+    alarm_config_address_map = get_path_and_type_with_address(alarm_config.config['single'])
+    run_config_address_map = get_path_and_type_with_address(run_config.config['MB_server_config'])
+    pid_params_config_address_map = get_path_and_type_with_address(pid_params_config.config)
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -216,22 +216,25 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         if address in address_handlers:
             address_handlers[address]()
             return
+    
+        def validate_address_in_config(address, config: dict) -> bool:
+            return address in config and config[address].get('data_type') == 'holding_registers'
         
         # 检查控制模式配置地址
-        if address in control_mode_config_address:
-            emiter.emit('change_control_mode_config', {control_mode_config_address[address]: values[0]})
+        if validate_address_in_config(address, control_mode_config_address):
+            emiter.emit('change_control_mode_config', {control_mode_config_address[address]["path"]: values[0]})
             return
         
-        if address in alarm_config_address_map:
-            path = alarm_config_address_map[address]
+        if validate_address_in_config(address, alarm_config_address_map):
+            path = alarm_config_address_map[address].get('path')
             emiter.emit('change_alarm_config', path, values[0])
             return
-        if address in run_config_address_map:
-            path = run_config_address_map[address]
+        if validate_address_in_config(address, run_config_address_map):
+            path = run_config_address_map[address].get('path')
             emiter.emit('change_run_config_mbs_by_path', path, values[0])
             return
-        if address in pid_params_config_address_map:
-            path = pid_params_config_address_map[address]
+        if validate_address_in_config(address, pid_params_config_address_map):
+            path = pid_params_config_address_map[address].get('path')
             emiter.emit('change_pid_params_config_by_path', path, values[0])
             return
         # 处理插件控制
@@ -612,9 +615,9 @@ def init_alarm_config():
     return alarm_config
 
 def init_time_zone_clock(run_config):
-    from .models import TimeZoneClock
+    from .models.TimeZoneClock import clock
 
-    clock = TimeZoneClock()
+    # clock = TimeZoneClock()
     time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
     clock.set_timezone(time_zone)
     # clock.start()

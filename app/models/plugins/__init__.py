@@ -330,14 +330,6 @@ class Plugin():
         return True, None
 
     def init_config(self):
-        switch_list = self.config.get('switch_list', [])
-
-        for group in switch_list:
-            devices = group.get('devices', [])
-            auto_switch = group.get('auto_switch', False)
-            if auto_switch:
-                self.auto_switch(devices, group.get('operating_cycle', 0))
-        
         group_list = self.config.get('group_list', [])
         if len(group_list) > 0:
             for group in group_list:
