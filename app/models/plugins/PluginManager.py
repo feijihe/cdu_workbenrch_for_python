@@ -104,7 +104,7 @@ class PluginManager:
         has_error = False
         has_warning = False
         for plugin in self.plugin_dict.values():
-            for sensor in plugin.sensors.values():
+            for sensor in plugin.get_sensors:
                 if sensor.state == sensor_state['error']:
                     has_error = True
                 if sensor.state == sensor_state['warning']:
@@ -186,7 +186,7 @@ class PluginManager:
         for plugin in self.plugin_dict.values():
             for group_manager in plugin.group_manager_list:
                 for sensor in group_manager.sensors:
-                    address = self.error_backup_sensor_config.get(sensor.name)
+                    address = self.error_backup_sensor_config.get(sensor.name, {}).get('address')
                     if address is None:
                         continue
                     if sensor.is_error:
