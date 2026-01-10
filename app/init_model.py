@@ -615,9 +615,9 @@ def init_alarm_config():
     return alarm_config
 
 def init_time_zone_clock(run_config):
-    from .models import TimeZoneClock
+    from .models.TimeZoneClock import clock
 
-    clock = TimeZoneClock()
+    # clock = TimeZoneClock()
     time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
     clock.set_timezone(time_zone)
     # clock.start()
