@@ -129,7 +129,7 @@ class TimeZoneClock:
     def get_formatted_time(self) -> str:
         dt = self.get_datetime()
         
-        return dt.strftime(f"%Y-%m-%d %H:%M:%S UTC{self.timezone.value:+d}")
+        return dt.strftime(f"%Y-%m-%d %H:%M:%S")
         
     def update_time(self):
         dt = self._get_registers_dt()
@@ -190,6 +190,8 @@ class TimeZoneClock:
         logger.info(f"Register {addresses} set to {value}")
         if all(self.registers.read(i) != 0 for i in range(1,7)):
             logger.info("All time registers set, updating internal time.")
+
+clock = TimeZoneClock(TimerZone.UTC_PLUS_8)
 
 # code for testing
 if __name__ == "__main__":
