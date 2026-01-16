@@ -87,6 +87,8 @@ def write_handler(client, write_method: str, address: int, values, device_id: Op
         if write_method == "write_coil":
             response = client.write_coil(address=address, value=values, device_id=device_id)
         elif write_method == "write_coils":
+            if not isinstance(values, list):
+                values = [values]
             response = client.write_coils(
                 address=address, values=values, device_id=device_id
             )
@@ -230,10 +232,10 @@ def validate_write_parameters(address, values, device_id: Optional[int] = 1, wri
         # 写入多个线圈
         if isinstance(address, list):
             return False, "write_coils 方法不支持多个地址，使用单个起始地址和值列表", write_method
-        if not isinstance(values, list) or not all(
-            isinstance(v, bool) for v in values
-        ):
-            return False, "write_coils 方法的值必须是布尔值列表", write_method
+        # if not isinstance(values, list) or not all(
+        #     isinstance(v, bool) for v in values
+        # ):
+        #     return False, "write_coils 方法的值必须是布尔值列表", write_method
     else:
         # write_registers 方法
         if isinstance(address, list):

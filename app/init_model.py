@@ -60,8 +60,8 @@ def init_plugin_manager():
             print(error_msg)
             return error_msg
 
-    @emiter.on('plugin_control_by_index')
-    def plugin_control_by_index(index: int, address: int, values: list[int]) -> bool:
+    @emiter.on('plugin_control_by_address')
+    def plugin_control_by_address(address: int, values: list[int]) -> bool:
         """通过索引控制插件
         
         Args:
@@ -78,46 +78,23 @@ def init_plugin_manager():
             print('系统未运行，无法控制插件')
             return False
             
-        # 根据索引获取插件
         try:
-            plugin_index = index * 10 if index < 100 else index
+            if address not in plugin_manager._address_config:
+                print(f'写入失败, 地址 {address} 不存在')
+                return False
+
+            config = plugin_manager._address_config[address]
+            plugin_index = config.get('index') 
             plugin = plugin_manager.get_plugin_by_index(plugin_index)
-            
             if not plugin:
                 print(f'未找到索引为{plugin_index}的插件')
                 return False
-                
-            # 处理批量写入
-            if address == (plugin.index / 10):
-                success, result = plugin.write_modbus({'DutyCycle': values[0]}, None)
-                if not success:
-                    print(f'插件{plugin.name}批量写入失败: {result}')
-                return success
-                
-            # 处理单个写入
-            write_address, write_method, sensor = plugin._address_map.get(address, (None, None, None))
-            
-            if not write_address:
-                print(f'未找到地址为{address}的映射配置')
-                return False
-                
-            if not write_method:
-                print('未找到地址为{}的插件的写入方法'.format(write_address))
-                return False
-                
-            if not sensor:
-                print('未找到地址为{}的插件的传感器'.format(write_address))
-                return False
-                
-            write_value = values[0]
-            # decimal_places = plugin.config['defaults']['param_defaults']['DutyCycle'].get('write_decimal_places', 0)
-            # write_value = write_value * (10 ** decimal_places)
-            success, result = plugin.write_modbus({'DutyCycle': write_value}, sensor.name)
-            if not success:
-                print(f'插件{plugin.name}单个写入失败: {result}')
-                
-            return success
-            
+            key = config.get('key') 
+            sensor_name = config.get('name')
+            is_success, msg = plugin.write_modbus({ key: values[0] }, sensor_name)
+            if not is_success:
+                print(msg)
+            return is_success
         except Exception as e:
             print(f'插件控制异常: {str(e)}')
             return False
@@ -238,8 +215,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
             emiter.emit('change_pid_params_config_by_path', path, values[0])
             return
         # 处理插件控制
-        index = address if address < 100 else address // 100 * 100
-        emiter.emit('plugin_control_by_index', index, address, values)
+        emiter.emit('plugin_control_by_address', address, values)
     
     @mb_server_app.add_event_listener('write', 'coils')
     def on_write_coils(address, values):
@@ -274,6 +250,9 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         # 执行对应的处理函数
         if address in coil_handlers:
             coil_handlers[address]()
+            return
+        # 处理插件控制
+        emiter.emit('plugin_control_by_address', address, values)
 
     @emiter.on('on_time_update')
     def on_time_update(address, value):
