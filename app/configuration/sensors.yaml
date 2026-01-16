@@ -59,8 +59,8 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: ($DutyCycle - 2000) / 80
-              write_formula: $value * 80 + 2000
+              formula: $DutyCycle / 100
+              write_formula: $value * 100
               unit: '%'
               min: 0
               max: 100
@@ -68,7 +68,7 @@ plugins:
               read_method: read_holding_registers
               unit: V
               formula: $Voltage / 1000
-              decimal_places: 3
+              decimal_places: 1
             Opening:
               read_method: read_holding_registers
               unit: '%'
@@ -78,9 +78,9 @@ plugins:
           Valve1:
             attrs:
               DutyCycle:
-                address: 3427
+                address: 3424
               Voltage:
-                address: 3423
+                address: 3404
   - pump:
       properties:
         name: 'Pumps'
@@ -97,8 +97,8 @@ plugins:
               read_method: read_holding_registers
               write_method: write_registers
               unit: '%'
-              formula: $DutyCycle / 60
-              write_formula: $value * 60
+              formula: $DutyCycle / 100
+              write_formula: $value * 100
               min: 0
               max: 100
             Speed:
@@ -107,7 +107,7 @@ plugins:
             Current:
               read_method: read_holding_registers
               unit: A
-              decimal_places: 2
+              decimal_places: 1
               formula: $Current / 1000
         devices:
           Pump1:
@@ -171,7 +171,7 @@ plugins:
               unit: L/min
               min: 0
               max: 1000
-              decimal_places: 2
+              decimal_places: 1
         devices:
           F1:
             attrs:
@@ -196,7 +196,7 @@ plugins:
               unit: PSI
               min: 0
               max: 1000
-              decimal_places: 2
+              decimal_places: 1
         devices:
           P1:
             attrs:
