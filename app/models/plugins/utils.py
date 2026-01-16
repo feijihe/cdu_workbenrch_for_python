@@ -1,3 +1,5 @@
+import re
+from app.utils.evaluate_expression import evaluate_expression
 from ..Sensor import Sensor, FanSensor, PumpSensor, ValveSensor, ReadOnlySensor
 
 # 合并配置, 将多个连续地址的配置合并为一个配置项
@@ -209,3 +211,13 @@ def get_sensor_class_by_name(name:str) -> type[Sensor]:
         return ReadOnlySensor
     return sensor_class
 
+def get_write_value(value, config):
+    write_value = value
+    write_formula = config.get('write_formula')
+    if write_formula is not None:
+        try:
+            expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
+            write_value = int(evaluate_expression(expression))
+        except Exception as e:
+            raise ValueError(f"写入公式计算失败: {str(e)}") from e
+    return write_value

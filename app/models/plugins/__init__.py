@@ -1,11 +1,9 @@
 from typing import Any, Optional
-from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
+from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
 from app.utils import get_next_item_in_list, set_timeout
-from app.utils.evaluate_expression import evaluate_expression
 from .GroupManager import GroupManager
-import re
 
 
 class Plugin():
@@ -228,17 +226,11 @@ class Plugin():
                 key = cfg['key']
                 write_value = body.get(key, None)
                 default_params = self.config['defaults']['param_defaults']
+                address_config = default_params[key]
                 # decimal_places = default_params[key].get('decimal_places', 0)
-                write_formula = default_params[key].get('write_formula', None)
-
                 if write_value != None:
                     config.append(cfg)
-                    if write_formula != None:
-                        try:
-                            expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
-                            write_value = int(evaluate_expression(expression))
-                        except Exception as e:
-                            raise ValueError(f"写入公式计算失败: {str(e)}") from e
+                    write_value = get_write_value(write_value, address_config)
                     write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
             device_config = self.config["devices"][id]['attrs']
@@ -246,8 +238,8 @@ class Plugin():
                 if key not in body:
                     continue
                 default_params = self.config['defaults']['param_defaults']
+                address_config = default_params[key]
                 # decimal_places = default_params[key].get('decimal_places', 0)
-                write_formula = default_params[key].get('write_formula', None)
                 cfg = {}
                 cfg['key'] = key
                 cfg['address'] = value['address']
@@ -256,12 +248,7 @@ class Plugin():
                 cfg['slave'] = 1
                 config.append(cfg)
                 write_value = body[key]
-                if write_formula != None:
-                    try:
-                        expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
-                        write_value = int(evaluate_expression(expression))
-                    except Exception as e:
-                        raise ValueError(f"写入公式计算失败: {str(e)}") from e
+                write_value = get_write_value(write_value, address_config)
                 write_values.append({key: write_value})
         
         write_config = {}
@@ -290,9 +277,6 @@ class Plugin():
                 write_method = cfg["write_method"]
                 if cfg["count"] > 1:
                     value = [value for _ in range(cfg["count"])]
-                    if write_method == 'write_coil':
-                        write_method = 'write_coils'
-                
                 result = emiter.emit('modbus_client_write', write_method, cfg['address'], value, cfg['slave'] )
                 if not result:
                     return False, "wirte error !"

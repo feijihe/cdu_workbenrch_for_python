@@ -27,6 +27,7 @@ class PluginManager:
             'read': [],
             'write': []
         }
+        self._address_config = {}
         self._has_error = False
         self._has_warning = False
 
@@ -65,7 +66,7 @@ class PluginManager:
     def register_plugin(self, plugin: Plugin):
         self.plugin_dict[plugin.name.lower()] = plugin
         config = plugin.config
-        self._update_config(config)
+        self._update_config(config, plugin.index)
 
     # 获取插件
     def get_plugin_by_name(self, name: str) -> Plugin | None:
@@ -254,24 +255,42 @@ class PluginManager:
                         data[f'{sensor.name}_{key}'] = sensor._format_data(key, _data)
         return data if has_data else None
 
-    def _update_config(self, config):
+    def _update_config(self, config, index):
         defaults = config.get('defaults')
         devices = config.get('devices')
-        for device_config in devices.values():
+        i = 0
+        for sensor_name, device_config in devices.items():
             for key, cfg in device_config['attrs'].items():
-                read_method = defaults["param_defaults"].get(key).get('read_method')
-                write_method = defaults["param_defaults"].get(key).get('write_method', None)
+                address = cfg.get('address')
+                params_config = defaults["param_defaults"].get(key)
+                read_method = params_config.get('read_method')
+                write_method = params_config.get('write_method', None)
                 if read_method:
                     if read_method in self._config['read']:
-                        self._config['read'][read_method].append(cfg.get('address'))
+                        self._config['read'][read_method].append(address)
                     else:
-                        self._config['read'][read_method] = [cfg.get('address')]
+                        self._config['read'][read_method] = [address]
                 if write_method:
                     if write_method in self._config['write']:
-                        self._config['write'][write_method].append(cfg.get('address'))
+                        self._config['write'][write_method].append(address)
                     else:
-                        self._config['write'][write_method] = [cfg.get('address')]
-
+                        self._config['write'][write_method] = [address]
+                    write_config = {
+                        "key": key,
+                        "index": index,
+                        "name": sensor_name
+                    }
+                    batch_address = params_config.get('batch_address')
+                    if batch_address is not None:
+                        if batch_address not in self._address_config:
+                            _config = {}
+                            _config.update(write_config)
+                            _config['name'] = None
+                            self._address_config[batch_address] = _config
+                    modbus_server_address = index + i
+                    self._address_config[modbus_server_address] = write_config
+                i += 1
+            i += 1
     def _update_merge_config(self):
         for operation, cfg in self._config.items():
             for method, addresses in cfg.items():
