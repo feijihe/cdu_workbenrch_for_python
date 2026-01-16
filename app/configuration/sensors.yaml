@@ -17,6 +17,7 @@ plugins:
               write_method: write_registers
               formula: $DutyCycle / 100
               write_formula: $value * 100
+              batch_address: 10
               unit: '%'
               min: 0
               max: 100
@@ -61,6 +62,7 @@ plugins:
               write_method: write_registers
               formula: $DutyCycle / 100
               write_formula: $value * 100
+              batch_address: 20
               unit: '%'
               min: 0
               max: 100
@@ -135,20 +137,6 @@ plugins:
                 address: 2067
               # Fg:
               #   address: 2049
-              # Temperature:
-              #   address: 2117
-              # Voltage:
-              #   address: 2116
-          Pump3:
-            attrs:
-              DutyCycle:
-                address: 2578
-              Speed:
-                address: 2068
-              Current:
-                address: 2069
-              # Fg:
-              #   address: 2050
               # Temperature:
               #   address: 2117
               # Voltage:
@@ -287,6 +275,7 @@ plugins:
             Status:
               read_method: read_coils
               write_method: write_coils
+              batch_address: 70
         devices:
           FP1:
             attrs:
