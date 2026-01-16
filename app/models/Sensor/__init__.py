@@ -162,10 +162,12 @@ __all__ = [
     'ValveSensor',
     'Sensor',
     'sensor_state',
-    'ReadOnlySensor'
+    'ReadOnlySensor',
+    'FillPumpSensor'
 ]
 
 from .FanSensor import FanSensor
 from .PumpSensor import PumpSensor
 from .ValveSensor import ValveSensor
 from .ReadOnlySensor import ReadOnlySensor
+from .FillPump import FillPumpSensor

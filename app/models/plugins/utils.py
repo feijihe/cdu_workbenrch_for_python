@@ -1,4 +1,4 @@
-from ..Sensor import Sensor, FanSensor, PumpSensor, ValveSensor, ReadOnlySensor
+from ..Sensor import Sensor, FanSensor, PumpSensor, ValveSensor, FillPumpSensor, ReadOnlySensor
 
 # 合并配置, 将多个连续地址的配置合并为一个配置项
 # 例如:
@@ -201,6 +201,7 @@ def get_sensor_class_by_name(name:str) -> type[Sensor]:
         'Pumps': PumpSensor,
         'Fans': FanSensor,
         'Valves': ValveSensor,
+        'FillPumps': FillPumpSensor
     }
 
     sensor_class = sensor_class_dict.get(name, None)

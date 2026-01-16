@@ -271,30 +271,26 @@ plugins:
             attrs:
               value:
                 address: 3331
-  - ph:
+  - fillPump:
       properties:
-        name: PHs
+        name: FillPumps
         is_sensor: True
-        can_write: False
+        can_write: True
         index: 700
       config:
         defaults:
           count: 1
           slave: 1
-          type: ph
+          type: fillPump
           param_defaults:
-            value:
-              read_method: read_holding_registers
-              formula: ($value - 4000) / 1000 * 14 / 16
-              unit: pH
-              min: 0
-              max: 14
-              decimal_places: 1
+            Status:
+              read_method: read_coils
+              write_method: write_coils
         devices:
-          PH1:
+          FP1:
             attrs:
-              value:
-                address: 3413
+              Status:
+                address: 784
   - pht: # 温湿度传感器
       properties:
         name: PHTs
