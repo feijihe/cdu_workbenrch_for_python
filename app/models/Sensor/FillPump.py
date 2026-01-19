@@ -12,11 +12,11 @@ class FillPumpSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        return self.open(0)
+        return self.open(False)
     
-    def open(self, duty_cycle: int = 20):
+    def open(self, Status: bool = True):
         emiter.emit('plugin_control_by_name', 'FillPumps', {
-            'DutyCycle': duty_cycle
+            'Status': Status
         }, self.name)
     
     def calcul_state(self) -> int:
