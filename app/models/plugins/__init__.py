@@ -139,18 +139,16 @@ class Plugin():
             nonlocal i
             for key in sensor.keys:
                 value = item.get(key)
+                write_value = sensor._formate_hmi_data(key, item)
                 map_address = self.index + i
                 if len(self.data) == 0:
-                    write_value = sensor._formate_hmi_data(key, item)
                     emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     config = address_map_data[index].get(key)
                     self._address_map[map_address] = config and (config['address'], config['write_method'], sensor)
                 else:
                     if value is not None and value != self.data[index].get(key):
-                        write_value = sensor._formate_hmi_data(key, item)
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     elif value is None:
-                        write_value = sensor._formate_hmi_data(key, item)
                         if write_value is not None:
                             emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1

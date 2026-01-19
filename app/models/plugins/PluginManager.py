@@ -227,15 +227,9 @@ class PluginManager:
                 read_method = params_config.get('read_method')
                 write_method = params_config.get('write_method', None)
                 if read_method:
-                    if read_method in self._config['read']:
-                        self._config['read'][read_method].append(address)
-                    else:
-                        self._config['read'][read_method] = [address]
+                    self._config['read'].setdefault(read_method, []).append(address)
                 if write_method:
-                    if write_method in self._config['write']:
-                        self._config['write'][write_method].append(address)
-                    else:
-                        self._config['write'][write_method] = [address]
+                    self._config['write'].setdefault(write_method, []).append(address)
                     write_config = {
                         "key": key,
                         "index": index,
