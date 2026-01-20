@@ -1,6 +1,6 @@
 from asyncio import Task
 import logging
-from typing import TypedDict, Literal, Optional, Any
+from typing import TypedDict, Literal, Optional, Any, Callable
 from app.utils import set_timeout, calc_times
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
@@ -9,10 +9,10 @@ from app.models import PID
 """
 {
     0: "Manual Mode",
-    1: "Flow & Valve",
-    2: "DiffPressure & Valve",
-    3: "Flow & Temperature",
-    4: "DiffPressure & Temperature"
+    1: "Supply liquid temperature & Flow", # 供液温度-流量 模式
+    2: "Return Liquid Temperature & Flow", # 回液温度-流量 模式
+    3: "Supply liquid temperature & DiffPressure", # 供液温度-压差 模式
+    4: "Return Liquid Temperature & Temperature", # 回液温度-温度 模式
 }
 """
 
@@ -55,17 +55,17 @@ class ControlMode:
             raise ValueError(f"Invalid mode {option['mode']}, must be 0-4")
         self._auto_switch_auto_mode = run_config.config['MB_server_config']['AutoSwitchToAutoMode']
         
-        @run_config.change()
-        def run_config_change(config, old_config):
-            _old_config = old_config['MB_server_config']['AutoSwitchToAutoMode']
-            _new_config = config['MB_server_config']['AutoSwitchToAutoMode']
-            (old_value, old_children) = _old_config.get('value'), _old_config.get('children')
-            (new_value, new_children) = _new_config.get('value'), _new_config.get('children')
+        # @run_config.change()
+        # def run_config_change(config, old_config):
+        #     _old_config = old_config['MB_server_config']['AutoSwitchToAutoMode']
+        #     _new_config = config['MB_server_config']['AutoSwitchToAutoMode']
+        #     (old_value, old_children) = _old_config.get('value'), _old_config.get('children')
+        #     (new_value, new_children) = _new_config.get('value'), _new_config.get('children')
 
-            if new_value != old_value and new_value:
-                self._switch_auto_mode()
-            if any([new_children[i].get('value') != old_children[i].get('value') for i in range(3)]):
-                self._switch_auto_mode()
+        #     if new_value != old_value and new_value:
+        #         self._switch_auto_mode()
+        #     if any([new_children[i].get('value') != old_children[i].get('value') for i in range(3)]):
+        #         self._switch_auto_mode()
         
         self.app = app
         self.system_running = run_config.config['MB_server_config']['system_run']['value']
@@ -74,23 +74,23 @@ class ControlMode:
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
         self.control_mode_config = control_mode_config
-        self._task_dict: dict[str, Optional[Task]] = {"valve": None, "pump": None}
+        self._task_dict: dict[str, Optional[Task]] = {"valve": None, "pump": None, "fan": None}
         self._check_light_state_task = None
         self.switching = False
         # self._stop_event = threading.Event()  # 新增事件对象
         self.logger = logging.getLogger("ControlMode")
         self.mode_handlers = {
             0: self.manual_mode,
-            1: self.flow_valve,
-            2: self.diff_pressure_valve,
-            3: self.flow_temp,
-            4: self.diff_pressure_temp
+            1: self.SLT_flow,
+            2: self.RLT_flow,
+            3: self.SLT_diff_pressure,
+            4: self.RLT_diff_pressure
         }
         self.current_mode = 0
         self.set_current_mode(option["mode"])
 
         self.last_pump_duty_cycle = 0
-        self.last_valve_duty_cycle = 100
+        self.last_fan_duty_cycle = 100
         self._tasks = []
 
         @emiter.on('on_change_system_run_state')
@@ -122,11 +122,11 @@ class ControlMode:
             raise ValueError(f"Invalid mode {mode}, must be 0-4")
         if self.current_mode == mode:
             return True
-        if mode == 0:
-            if self._check_light_state_task is not None:
-                self._check_light_state_task.cancel()
-        else:
-            self.check_light_state()
+        # if mode == 0:
+        #     if self._check_light_state_task is not None:
+        #         self._check_light_state_task.cancel()
+        # else:
+        #     self.check_light_state()
         self.current_mode = mode
         print(f"Switch to mode {mode}")
         try:
@@ -146,61 +146,63 @@ class ControlMode:
                 self._task_dict[key] = None
 
     def manual_mode(self):
-        if self._auto_switch_auto_mode['value']:
-            self._switch_auto_mode()
+        # if self._auto_switch_auto_mode['value']:
+        #     self._switch_auto_mode()
+        pass
 
-    def _switch_auto_mode(self, mode = 1):
-        # delay = self._auto_switch_auto_mode.get('delay', 60)
-        times_config = self._auto_switch_auto_mode.get('children', [])
-        timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
-        def __switch_auto_mode():
-            if self._auto_switch_auto_mode.get('value'):
-                emiter.emit('change_control_mode', mode)
-        set_timeout(__switch_auto_mode, timeout_interval)
-
-    def flow_valve(self):
-        valve_duty = self.control_mode_config.config['valve']['value']
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": int(valve_duty)
-        })
+    # def _switch_auto_mode(self, mode = 1):
+    #     # delay = self._auto_switch_auto_mode.get('delay', 60)
+    #     times_config = self._auto_switch_auto_mode.get('children', [])
+    #     timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+    #     def __switch_auto_mode():
+    #         if self._auto_switch_auto_mode.get('value'):
+    #             emiter.emit('change_control_mode', mode)
+    #     set_timeout(__switch_auto_mode, timeout_interval)
+    def SLT_flow(self):
         self._seek_flow()
+        self._seek_supply_liquid_temperature()
+        pass
 
-    def diff_pressure_valve(self):
-        valve_duty = self.control_mode_config.config['valve']['value']
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": int(valve_duty)
-        })
-        self._seek_diff_pressure()
-    
-    def flow_temp(self):
+    def RLT_flow(self):
         self._seek_flow()
-        self._seek_temp()
+        self._seek_return_liquid_temperature()
+        pass
 
-    def diff_pressure_temp(self):
-        self._seek_temp()
+    def SLT_diff_pressure(self):
         self._seek_diff_pressure()
+        pass
+
+    def RLT_diff_pressure(self):
+        self._seek_diff_pressure()
+        pass
+
+    def _seek_supply_liquid_temperature(self):
+        self._seek_temp(self._get_current_SLT, "target_supply_liquid_temperature")
     
-    def _seek_temp(self):
+    def _seek_return_liquid_temperature(self):
+        self._seek_temp(self._get_current_RLT, "target_return_liquid_temperature")
+
+    def _seek_temp(self, get_current_temp: Callable, config_key: str):
         temp_pid = self.pid_controllers.get('temp_pid')
         if temp_pid is None:
             return
 
-        if self._task_dict['valve']:
-            self._task_dict['valve'].cancel()
+        if self._task_dict['fan']:
+            self._task_dict['fan'].cancel()
 
         def _temp():
             if self.system_running:
-                current_temp = self._get_current_temperature()
-                dew_point_temp = self._get_dew_point_temp()
-                taget_temp = max(dew_point_temp, temp_pid.target_value)
-                valve_duty_cycle = temp_pid.calculate(current_temp, self.last_valve_duty_cycle, -1, taget_temp)
-                emiter.emit('plugin_control_by_name', 'Valves', {
+                current_temp = get_current_temp()
+                taget_temp = self.control_mode_config.config[config_key]['value']
+
+                valve_duty_cycle = temp_pid.calculate(current_temp, self.last_fan_duty_cycle, -1, taget_temp)
+                emiter.emit('plugin_control_by_name', 'Fans', {
                     "DutyCycle": int(valve_duty_cycle)
-                }, 'Valve1')
-                self.last_valve_duty_cycle = valve_duty_cycle
+                })
+                self.last_fan_duty_cycle = valve_duty_cycle
 
             temp_task = set_timeout(_temp, temp_pid.dt)
-            self._task_dict['valve'] = temp_task
+            self._task_dict['fan'] = temp_task
 
             return temp_task
         
@@ -234,13 +236,18 @@ class ControlMode:
         if self._task_dict['pump']:
             self._task_dict['pump'].cancel()
 
+        # 压差模式关闭比例阀
+        emiter.emit('plugin_control_by_name', 'Valves', {
+            "DutyCycle": 0
+        })
+
         def _diff_pressure():
             if self.system_running and not self.switching:
                 current_diff_pressure = self._get_current_diff_pressure()
                 pump_duty_cycle = pressure_pid.calculate(current_diff_pressure, self.last_pump_duty_cycle)
                 emiter.emit('plugin_control_by_name', 'Pumps', {
                     "DutyCycle": pump_duty_cycle
-                }, get_run_pump_id())
+                })
 
                 self.last_pump_duty_cycle = pump_duty_cycle
 
@@ -250,11 +257,29 @@ class ControlMode:
             return dp_task
         set_timeout(_diff_pressure, pressure_pid.dt)
 
+    # 获取当前供液温度
+    def _get_current_SLT(self):
+        return self._get_current_temperature('T1')
+    
+    # 获取当前回液温度
+    def _get_current_RLT(self):
+        return self._get_current_temperature('T2')
+    
+    def _get_current_temperature(self, sensor_name: str):
+        temp_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
+        if temp_plugin is None:
+            return 0
+        sensor = temp_plugin.get_sensor_by_name(sensor_name)
+        if sensor is None:
+            return 0
+        current_temp = sensor.get_cdu_data()["value"]
+        return current_temp
+
     def _get_current_flow(self):
         flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
         if flow_plugin is None:
             return 0
-        sensor = flow_plugin.get_sensor_by_name('F2')
+        sensor = flow_plugin.get_sensor_by_name('F1')
         if sensor is None:
             return 0
         current_flow = sensor.get_cdu_data()["value"]
@@ -264,80 +289,70 @@ class ControlMode:
         pressure_plugin = self.plugin_manager.get_plugin_by_name("Pressures")
         if pressure_plugin is None:
             return 0
+        P1 = pressure_plugin.get_sensor_by_name('P1')
+        if P1 is None:
+            return 0
         P3 = pressure_plugin.get_sensor_by_name('P3')
         if P3 is None:
             return 0
-        P4 = pressure_plugin.get_sensor_by_name('P4')
-        if P4 is None:
-            return 0
         P3_value = P3.get_cdu_data()["value"]
-        P4_value = P4.get_cdu_data()["value"]
-        current_diff_pressure = P4_value - P3_value
+        P1_value = P1.get_cdu_data()["value"]
+        current_diff_pressure = P1_value - P3_value
         return current_diff_pressure
 
-    def _get_current_temperature(self):
-        temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
-        if temperature_plugin is None:
-            return 0
-        sensor = temperature_plugin.get_sensor_by_name('T4')
-        if sensor is None:
-            return 0
-        current_temperature = sensor.get_cdu_data()["value"]
-        return current_temperature
+    # def check_light_state(self):
+    #     if self._check_light_state_task is not None:
+    #         self._check_light_state_task.cancel()
+    #     flow_pid = self.pid_controllers.get('flow_pid')
+    #     temp_pid = self.pid_controllers.get('temp_pid')
+    #     pressure_pid = self.pid_controllers.get('pressure_pid')
+    #     if flow_pid is None or temp_pid is None or pressure_pid is None:
+    #         return
 
-    def check_light_state(self):
-        if self._check_light_state_task is not None:
-            self._check_light_state_task.cancel()
-        flow_pid = self.pid_controllers.get('flow_pid')
-        temp_pid = self.pid_controllers.get('temp_pid')
-        pressure_pid = self.pid_controllers.get('pressure_pid')
-        if flow_pid is None or temp_pid is None or pressure_pid is None:
-            return
+    #     mode_types = {
+    #         1: ['flow'],
+    #         2: ['diff_pressure'],
+    #         3: ['flow', 'temp'],
+    #         4: ['diff_pressure', 'temp']
+    #     }
 
-        mode_types = {
-            1: ['flow'],
-            2: ['diff_pressure'],
-            3: ['flow', 'temp'],
-            4: ['diff_pressure', 'temp']
-        }
+    #     def light_control(type, current_value, target_value):
+    #         threshold = light_config.get(type, {}).get('threshold', 0)
+    #         if abs(current_value - target_value) > threshold:
+    #             return -1
+    #         else:
+    #             return 1
 
-        def light_control(type, current_value, target_value):
-            threshold = light_config.get(type, {}).get('threshold', 0)
-            if abs(current_value - target_value) > threshold:
-                return -1
-            else:
-                return 1
-
-        def _check_light_state():
-            if self.current_mode == 0:
-                emiter.emit('change_light_state', None, 0)
-                return
-            if self.system_running:
-                current_flow = self._get_current_flow()
-                current_diff_pressure = self._get_current_diff_pressure()
-                current_temp = self._get_current_temperature()
+    #     def _check_light_state():
+    #         if self.current_mode == 0:
+    #             emiter.emit('change_light_state', None, 0)
+    #             return
+    #         if self.system_running:
+    #             current_flow = self._get_current_flow()
+    #             current_diff_pressure = self._get_current_diff_pressure()
+    #             current_temp = self._get_current_RLT()
                 
-                state = 1
-                for type in mode_types[self.current_mode]:
-                    if type == 'flow':
-                        current_value = current_flow
-                        target_value = flow_pid.target_value
-                    elif type == 'diff_pressure':
-                        current_value = current_diff_pressure
-                        target_value = pressure_pid.target_value
-                    elif type == 'temp':
-                        current_value = current_temp
-                        target_value = temp_pid.target_value
-                    else:
-                        raise ValueError(f"Unknown sensor type: {type}")
-                    light_state = light_control(type, current_value, target_value)
-                    if light_state == -1:
-                        state = -1
-                emiter.emit('change_light_state', 'g', state)
+    #             state = 1
+    #             for type in mode_types[self.current_mode]:
+    #                 if type == 'flow':
+    #                     current_value = current_flow
+    #                     target_value = flow_pid.target_value
+    #                 elif type == 'diff_pressure':
+    #                     current_value = current_diff_pressure
+    #                     target_value = pressure_pid.target_value
+    #                 elif type == 'temp':
+    #                     current_value = current_temp
+    #                     target_value = temp_pid.target_value
+    #                 else:
+    #                     raise ValueError(f"Unknown sensor type: {type}")
+    #                 light_state = light_control(type, current_value, target_value)
+    #                 if light_state == -1:
+    #                     state = -1
+    #             emiter.emit('change_light_state', 'g', state)
 
-            self._check_light_state_task = set_timeout(_check_light_state, 2)
+    #         self._check_light_state_task = set_timeout(_check_light_state, 2)
         
-        self._check_light_state_task = set_timeout(_check_light_state, 2)
+    #     self._check_light_state_task = set_timeout(_check_light_state, 2)
 
     def _get_dew_point_temp(self):
         from app import alarm_config

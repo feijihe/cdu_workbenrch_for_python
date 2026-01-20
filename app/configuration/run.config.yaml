@@ -3,8 +3,8 @@ MB_client_config:
   Fans.Fan2.DutyCycle: 0
   Pumps.Pump1.DutyCycle: 0
   Pumps.Pump2.DutyCycle: 0
-  Pumps.Pump3.DutyCycle: 0
-  Valves.Valve1.DutyCycle: 100
+  Pumps.Pump3.Status: False
+  Valves.Valve1.DutyCycle: 0
 MB_server_config:
   AutoSwitchToAutoMode:
     address: 11
