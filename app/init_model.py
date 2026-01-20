@@ -380,7 +380,7 @@ def init_snmp_server(config):
 
 def init_config():
     """初始化PID控制器"""
-    from .models import FileStore
+    from .models import FileStore, PID
     from .utils import get_pid_object
 
     setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
@@ -437,27 +437,33 @@ def init_config():
                 "min_value": min.get("value", 0),
                 "max_value": max.get("value", 100),
             }
-            pid_obj = temp_pid
-            if key == 'pressure_pid':
-                pid_obj = pressure_pid
-            if key == 'flow_pid':
-                pid_obj = flow_pid
+            pid_obj = pid_objects.get(key)
+            if pid_obj is None:
+                continue
             pid_obj.change_option(option)
 
     @control_mode_config.change()
-    def on_change_control_mode_config(config: dict, oldConfig: dict):
-        if config["target_temp"]['value'] != oldConfig["target_temp"]['value']:
-            temp_pid.change_option({ "target_value": config["target_temp"]['value'] })
-        if config["target_flow"]['value'] != oldConfig["target_flow"]['value']:
-            flow_pid.change_option({ "target_value": config["target_flow"]['value'] })
-        if config["diff_pressure"]['value'] != oldConfig["diff_pressure"]['value']:
-            pressure_pid.change_option({ "target_value": config["diff_pressure"]['value'] })
-
-    temp_pid = get_pid_object(pid_params_config.config["temp_pid"]["children"], "Temp", control_mode_config.config["target_temp"]['value'])
-    flow_pid = get_pid_object(pid_params_config.config["flow_pid"]["children"], "Flow", control_mode_config.config["target_flow"]['value'])
-    pressure_pid = get_pid_object(pid_params_config.config["pressure_pid"]["children"], "Pressure", control_mode_config.config["diff_pressure"]['value'])
-
-    return setting_object, run_config, control_mode_config, pid_params_config, temp_pid, flow_pid, pressure_pid
+    def on_change_control_mode_config(config: dict, old_config: dict):
+        for key, cfg in config.items():
+            pid_key = cfg.get('pid_key')
+            if pid_key is None:
+                continue
+            pid_obj = pid_objects.get(pid_key)
+            if pid_obj is None:
+                continue
+            if cfg["value"] != old_config[key]["value"]:
+                pid_obj.change_option({"target_value": cfg["value"]})
+    
+    pid_objects: dict[str, PID] = {}
+    for key, cfg in control_mode_config.config.items():
+        pid_config_key = cfg.get("pid_key")
+        if pid_config_key is None or pid_config_key not in pid_params_config.config:
+            print(f'pid key "{pid_config_key}" is not exit. {key}')
+            continue
+        pid_config = pid_params_config.config[pid_config_key]
+        pid_objects[pid_config_key] = get_pid_object(pid_config["children"], key, cfg['value'])
+    
+    return setting_object, run_config, control_mode_config, pid_params_config, pid_objects
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""
