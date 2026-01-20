@@ -15,22 +15,39 @@ flow_pid:
     value: 20
   - address: 66
     value: 100
-temp_pid:
+supply_temp_pid:
   children:
   - address: 51
-    value: 1.5
+    value: 0.85
     decimal_places: 2
   - address: 52
     value: 0.0
     decimal_places: 2
   - address: 53
-    value: 0
+    value: 0.05
     decimal_places: 2
   - address: 54
-    value: 5
+    value: 2
   - address: 55
     value: 20
   - address: 56
+    value: 100
+return_temp_pid:
+  children:
+  - address: 91
+    value: 0.85
+    decimal_places: 2
+  - address: 92
+    value: 0.0
+    decimal_places: 2
+  - address: 93
+    value: 0.05
+    decimal_places: 2
+  - address: 94
+    value: 2
+  - address: 95
+    value: 20
+  - address: 96
     value: 100
 pressure_pid:
   children:

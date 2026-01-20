@@ -156,7 +156,7 @@ plugins:
             value:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 / 16 * 595
-              formula: ($value - 4000) / 16000 * 595
+              # formula: ($value - 4000) / 16000 * 595
               unit: L/min
               min: 0
               max: 1000
@@ -260,6 +260,15 @@ plugins:
             attrs:
               value:
                 address: 3331
+        group_list:
+          - devices:
+              - T1
+              - T2
+            name: T1
+          - devices:
+              - T3
+              - T4
+            name: T3
   - fillPump:
       properties:
         name: FillPumps
@@ -371,7 +380,7 @@ computed_devices:
     name: T1-T2
     address: 1601
     value:
-      expression: Temperatures.T1.value - Temperatures.T2.value
+      expression: Temperatures.T1.value - Temperatures.T3.value
   Cooling_Capacity:
     unit: kW
     type: other

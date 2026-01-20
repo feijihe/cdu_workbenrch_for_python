@@ -90,7 +90,7 @@ class ControlMode:
         self.set_current_mode(option["mode"])
 
         self.last_pump_duty_cycle = 0
-        self.last_fan_duty_cycle = 100
+        self.last_fan_duty_cycle = 0
         self._tasks = []
 
         @emiter.on('on_change_system_run_state')
@@ -158,6 +158,7 @@ class ControlMode:
     #         if self._auto_switch_auto_mode.get('value'):
     #             emiter.emit('change_control_mode', mode)
     #     set_timeout(__switch_auto_mode, timeout_interval)
+    
     def SLT_flow(self):
         self._seek_flow()
         self._seek_supply_liquid_temperature()
@@ -169,21 +170,23 @@ class ControlMode:
         pass
 
     def SLT_diff_pressure(self):
-        self._seek_diff_pressure()
+        # self._seek_diff_pressure()
+        self._seek_supply_liquid_temperature()
         pass
 
     def RLT_diff_pressure(self):
-        self._seek_diff_pressure()
+        # self._seek_diff_pressure()
+        self._seek_return_liquid_temperature()
         pass
 
     def _seek_supply_liquid_temperature(self):
-        self._seek_temp(self._get_current_SLT, "target_supply_liquid_temperature")
+        self._seek_temp(self._get_current_SLT, "supply_temp_pid")
     
     def _seek_return_liquid_temperature(self):
-        self._seek_temp(self._get_current_RLT, "target_return_liquid_temperature")
+        self._seek_temp(self._get_current_RLT, "return_temp_pid")
 
-    def _seek_temp(self, get_current_temp: Callable, config_key: str):
-        temp_pid = self.pid_controllers.get('temp_pid')
+    def _seek_temp(self, get_current_temp: Callable, pid_name: str):
+        temp_pid = self.pid_controllers.get(pid_name)
         if temp_pid is None:
             return
 
@@ -193,13 +196,11 @@ class ControlMode:
         def _temp():
             if self.system_running:
                 current_temp = get_current_temp()
-                taget_temp = self.control_mode_config.config[config_key]['value']
-
-                valve_duty_cycle = temp_pid.calculate(current_temp, self.last_fan_duty_cycle, -1, taget_temp)
+                fan_duty_cycle = temp_pid.calculate(current_temp, self.last_fan_duty_cycle, -1)
                 emiter.emit('plugin_control_by_name', 'Fans', {
-                    "DutyCycle": int(valve_duty_cycle)
+                    "DutyCycle": int(fan_duty_cycle)
                 })
-                self.last_fan_duty_cycle = valve_duty_cycle
+                self.last_fan_duty_cycle = fan_duty_cycle
 
             temp_task = set_timeout(_temp, temp_pid.dt)
             self._task_dict['fan'] = temp_task
@@ -297,7 +298,7 @@ class ControlMode:
             return 0
         P3_value = P3.get_cdu_data()["value"]
         P1_value = P1.get_cdu_data()["value"]
-        current_diff_pressure = P1_value - P3_value
+        current_diff_pressure = P3_value - P1_value
         return current_diff_pressure
 
     # def check_light_state(self):
