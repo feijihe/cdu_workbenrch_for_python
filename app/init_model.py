@@ -525,19 +525,6 @@ def init_run_config():
 
     @emiter.on('change_run_config_mbs_by_path')
     def change_run_config_mbs_by_path(path, value):
-        # config = get_dict_value_by_path(run_config.config['MB_server_config'], path)
-        # if config is None:
-        #     return f'{path} not exit.'
-        # key = config.get('key', 'value')
-        # decimal_places = config.get('decimal_places', 0)
-        # if decimal_places > 0:
-        #     value = value / (10 ** decimal_places)
-        # old_value = config.get(key)
-        # if old_value is None:
-        #     return f'{path} not exit.'
-        # if old_value == value:
-        #     return False
-        # set_dict_value_by_path(run_config.config['MB_server_config'], f"{path}.{key}", value)
         is_success = set_config_value_by_path(run_config.config['MB_server_config'], path, value)
         if not is_success:
             return
@@ -572,18 +559,6 @@ def init_alarm_config():
 
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
-        # config = get_dict_value_by_path(alarm_config.config['single'], path)
-        # # key = config.get('key', 'value')
-        # key = 'value'
-        # decimal_places = config.get('decimal_places', 0)
-        # if decimal_places > 0:
-        #     value = int(value / (10 ** decimal_places))
-        # old_value = config.get(key)
-        # if old_value is None:
-        #     return f'{path} not exit.'
-        # if old_value == value:
-        #     return False
-        # set_dict_value_by_path(alarm_config.config['single'], f"{path}.{key}", value)
         is_success = set_config_value_by_path(alarm_config.config['single'], path, value)
         if not is_success:
             return False
@@ -619,10 +594,6 @@ def init_ip_ctl():
 
     ip_ctl = IpControl()
     return ip_ctl
-    # try:
-    #     ip_addr = ip_ctl.get_interface_ip("eth1")
-    # except ValueError as e:
-    #     pass
 
 def init_pid_params_config():
     from .models import FileStore
@@ -637,18 +608,6 @@ def init_pid_params_config():
 
     @emiter.on('change_pid_params_config_by_path')
     def change_pid_params_config_by_path(path, value):
-        # config = get_dict_value_by_path(pid_params_config.config, path)
-        # key = config.get('key', 'value')
-        # decimal_places = config.get('decimal_places', 0)
-        # if decimal_places > 0:
-        #     value = value / (10 ** decimal_places)
-        # old_value = config.get(key)
-        # if old_value is None:
-        #     print(f'{path} not exit.')
-        #     return False
-        # if old_value == value:
-        #     return False
-        # set_dict_value_by_path(pid_params_config.config, f"{path}.{key}", value)
         is_success = set_config_value_by_path(pid_params_config.config, path, value)
         if not is_success:
             return False
