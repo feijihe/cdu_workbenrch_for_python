@@ -18,3 +18,12 @@ class GroupManager:
             if not sensor.is_error:
                 return sensor
         return self.sensors[0]
+
+    @property
+    def has_error(self) -> bool:
+        """返回是否有错误传感器"""
+        return any(sensor.is_error for sensor in self.sensors)
+
+    def get_error_sensors(self) -> list[Sensor]:
+        """返回所有错误传感器"""
+        return [sensor for sensor in self.sensors if sensor.is_error]

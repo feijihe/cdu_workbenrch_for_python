@@ -76,7 +76,7 @@ class Sensor(ABC):
             if key not in self.data:
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
-            if not compare(value, item['value'], item['comparator']):
+            if not compare(value, item.get(key), item['comparator']):
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 level = item.get('level', 'warning')
                 return sensor_state[level]
