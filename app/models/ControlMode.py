@@ -48,7 +48,7 @@ class ControlMode:
                  app,
                  plugin_manager: PluginManager,
                  pid_controllers: dict[str, PID],
-                 control_mode_config: FileStore,
+                 params_setting_config: FileStore,
                  run_config: FileStore,
                  option: Option = {"mode": 0}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
@@ -73,7 +73,7 @@ class ControlMode:
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
-        self.control_mode_config = control_mode_config
+        self.params_setting_config = params_setting_config
         self._task_dict: dict[str, Optional[Task]] = {"valve": None, "pump": None}
         self._check_light_state_task = None
         self.switching = False
@@ -159,14 +159,14 @@ class ControlMode:
         set_timeout(__switch_auto_mode, timeout_interval)
 
     def flow_valve(self):
-        valve_duty = self.control_mode_config.config['valve']['value']
+        valve_duty = self.params_setting_config.config['valve_params']['target_value']['value']
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })
         self._seek_flow()
 
     def diff_pressure_valve(self):
-        valve_duty = self.control_mode_config.config['valve']['value']
+        valve_duty = self.params_setting_config.config['valve_params']['target_value']['value']
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })

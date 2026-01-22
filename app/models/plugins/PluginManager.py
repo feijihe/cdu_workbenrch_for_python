@@ -175,7 +175,7 @@ class PluginManager:
                 data.extend(_data)
 
         computed_data = self.get_computed_sensors()
-        data.extend(computed_data)
+        data.extend(computed_data[:4])
 
         return data
 
@@ -340,7 +340,7 @@ class PluginManager:
                 result.append({
                     'Id': id, 
                     'name': cfg.get('name', ''), 
-                    'label': id, 
+                    'label': cfg.get('label', ''), 
                     'address': cfg.get('address', 0),
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 

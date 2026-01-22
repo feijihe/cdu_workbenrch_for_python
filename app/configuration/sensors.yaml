@@ -425,6 +425,7 @@ computed_devices:
   Apporach_Temperature:
     unit: ℃
     type: temperature
+    label: 'Approach Temperature'
     decimal_places: 1
     name: T4-T1
     address: 1601
@@ -433,6 +434,7 @@ computed_devices:
   Cooling_Capacity:
     unit: kW
     type: other
+    label: 'Cooling Capacity'
     decimal_places: 1
     name: CAP
     address: 1602
@@ -441,6 +443,7 @@ computed_devices:
   Differential_Pressure:
     unit: PSi
     type: pressure
+    label: 'Differential Pressure'
     decimal_places: 1
     name: P4-P3
     address: 1603
@@ -449,6 +452,7 @@ computed_devices:
   Total_Flow:
     unit: L/Min
     type: flow
+    label: 'Total Flow'
     decimal_places: 1
     name: F2
     address: 1604
