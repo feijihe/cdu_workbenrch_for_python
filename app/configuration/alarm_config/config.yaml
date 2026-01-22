@@ -2,11 +2,11 @@ Linkages:
 - address: 2637
   name: Pump1 dry running
   sensors:
-  - comparator: '>'
+  - Speed: 100
+    comparator: '>'
     key: Speed
     plugin: Pumps
     sensor: Pump1
-    value: 100
   - comparator: <=
     plugin: Flows
     sensor: F2
@@ -14,11 +14,11 @@ Linkages:
 - address: 2638
   name: Pump2 dry running
   sensors:
-  - comparator: '>'
+  - Speed: 1000
+    comparator: '>'
     key: Speed
     plugin: Pumps
     sensor: Pump2
-    value: 1000
   - comparator: <=
     plugin: Flows
     sensor: F2
@@ -26,11 +26,11 @@ Linkages:
 - address: 2639
   name: Valve1 dry running
   sensors:
-  - comparator: '>'
+  - Voltage: 5
+    comparator: '>'
     key: Voltage
     plugin: Valves
     sensor: Valve1
-    value: 5
   - comparator: <=
     plugin: Flows
     sensor: F2
@@ -38,7 +38,7 @@ Linkages:
 single:
   Cv:
   - address: 2633
-    comparator: >
+    comparator: '>'
     decimal_places: 1
     value: 15
   F1:
@@ -137,27 +137,27 @@ single:
     decimal_places: 1
     value: 10.5
   Pump1:
-  - address: 2624
+  - Temperature: 0
+    address: 2624
     comparator: '>'
     decimal_places: 1
     key: Temperature
-    value: 0
-  - address: 2625
+  - Temperature: 70
+    address: 2625
     comparator: <
     decimal_places: 1
     key: Temperature
-    value: 70
   Pump2:
-  - address: 2626
+  - Temperature: 0
+    address: 2626
     comparator: '>'
     decimal_places: 1
     key: Temperature
-    value: 0
-  - address: 2627
+  - Temperature: 70
+    address: 2627
     comparator: <
     decimal_places: 1
     key: Temperature
-    value: 70
   T1:
   - address: 2604
     comparator: '>'
@@ -196,6 +196,6 @@ single:
     value: 45
   T4-DewPoint:
   - address: 2636
-    comparator: >
+    comparator: '>'
     decimal_places: 1
     value: 5

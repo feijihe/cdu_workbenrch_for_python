@@ -103,17 +103,17 @@ def unit_convert(value, unit):
 
 pid_dict: dict[str, PID] = {}
 
-def get_pid_object(config, name: str, target_value, min_value=0, max_value=100):
+def get_pid_object(config, name: str, target_value):
     pid = pid_dict.get(name, None)
-    [Kp, Ki, Kd, Dt] = config
+    [Kp, Ki, Kd, Dt, min_value, max_value] = config
     option = {
         "Kp": Kp.get("value", 0),
         "Ki": Ki.get("value", 0),
         "Kd": Kd.get("value", 0),
         # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
         "Dt": Dt.get("value", 0),
-        "min_value": min_value,
-        "max_value": max_value,
+        "min_value": min_value.get("value", 0),
+        "max_value": max_value.get("value", 100),
         "target_value": target_value,
     }
 
@@ -462,6 +462,20 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     search_path(dict_data, default_path)
     return res
 
+def get_path_and_type_with_address(dict_data: dict) -> dict[str, dict]:
+    res = {}
+    address_path = get_key_map_path(dict_data, 'address')
+    for address, path in address_path.items():
+        _dict = {}
+        config = get_dict_value_by_path(dict_data, path)
+        if config is None:
+            continue
+        data_type = config.get('data_type', 'holding_registers')
+        _dict['path'] = path
+        _dict['data_type'] = data_type
+        res[address] = _dict
+    return res
+
 def calc_times(hour: int, minute: int, second: int) -> int:
     """
     计算总秒数
@@ -522,3 +536,33 @@ def set_registers_values(config):
     if 'children' in config and isinstance(config['children'], list):
         for child in config['children']:
             set_registers_values(child)
+
+def calc_config_value(value, decimal_places: int = 0):
+    """
+    计算寄存器值
+    """
+    if decimal_places > 0:
+        value = round(value / (10 ** decimal_places), decimal_places)
+    return value
+
+def set_config_value_by_path(config: dict, path: str, new_value) -> bool:
+    """
+    根据路径设置寄存器值
+    """
+    _config = get_dict_value_by_path(config, path)
+    if _config is None:
+        print(f'{path} not exit.')
+        return False
+    key = config.get('key', 'value')
+    decimal_places = _config.get('decimal_places', 0)
+    if decimal_places > 0:
+        new_value = calc_config_value(new_value, decimal_places)
+    old_value = _config.get(key)
+    if old_value is None:
+        print(f'{path} not exit.')
+        return False
+    if old_value == new_value:
+        print(f'{path} value not change.')
+        return False
+    set_dict_value_by_path(config, f"{path}.{key}", new_value)
+    return True
