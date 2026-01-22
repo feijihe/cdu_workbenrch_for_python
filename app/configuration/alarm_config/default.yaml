@@ -1,7 +1,7 @@
 Linkages:
 - address: 2622
   level: error
-  message: 二次侧流量异常
+  description: 二次侧流量异常
   sensors:
   - DutyCycle: 30
     comparator: '>'
@@ -13,7 +13,7 @@ Linkages:
     sensor: F1
     value: 10
 - address: 2623
-  message: 二次侧流量异常
+  description: 二次侧流量异常
   sensors:
   - DutyCycle: 30
     comparator: '>'
@@ -26,7 +26,7 @@ Linkages:
     value: 10
 - address: 2624
   level: error
-  message: 二次侧存在冻结风险
+  description: 二次侧存在冻结风险
   sensors:
   - value: 0
     comparator: <
@@ -38,7 +38,7 @@ Linkages:
     value: 5
 - address: 2625
   level: error
-  message: 二次侧存在冻结风险
+  description: 二次侧存在冻结风险
   sensors:
   - value: 0
     comparator: <
@@ -62,64 +62,64 @@ single:
   - address: 2601
     comparator: '!='
     level: error
-    message: 设备漏液
+    description: 设备漏液
     value: 0
   LI1:
   - address: 2602
     comparator: '!='
     level: error
-    message: 二次侧缺水
+    description: 二次侧缺水
     value: 0
   LI2:
   - address: 2603
     comparator: '!='
     level: error
-    message: 二次侧液位低
+    description: 二次侧液位低
     value: 0
   P1:
   - address: 2604
     comparator: '>'
     decimal_places: 2
-    message: 二次侧水压过低
+    description: 二次侧水压过低
     value: 7.25
   - address: 2605
     comparator: <
     decimal_places: 2
-    message: 二次侧水压过高
+    description: 二次侧水压过高
     value: 36.25
   P3:
   - address: 2606
     comparator: '>'
     decimal_places: 2
-    message: 二次侧水压过低
+    description: 二次侧水压过低
     value: 14.5
   - address: 2607
     comparator: <
     decimal_places: 2
-    message: 二次侧水压过高
+    description: 二次侧水压过高
     value: 72.52
   P3-P1:
   - address: 2608
     comparator: '>'
     decimal_places: 2
-    message: 二次侧水力阻抗过高
+    description: 二次侧水力阻抗过高
     value: 4.35
   - address: 2609
     comparator: <
     decimal_places: 2
-    message: 二次侧接管有误
+    description: 二次侧接管有误
     level: error
     value: 36.25
   P5:
   - address: 2610
     comparator: '>'
     decimal_places: 2
-    message: 二次侧水压过低
+    description: 二次侧水压过低
     value: 14.5
   - address: 2611
     comparator: <
     decimal_places: 2
-    message: 二次侧水压过高
+    description: 二次侧水压过高
     value: 65.27
   P5-P3:
   - address: 2612
@@ -127,59 +127,59 @@ single:
     decimal_places: 1
     level: error
     value: 14.5
-    message: 滤网脏堵
+    description: 滤网脏堵
   PHT:
   - address: 2613
     comparator: '>'
     decimal_places: 1
     Temperature: 10
     key: Temperature
-    message: 环境温度低温告警
+    description: 环境温度低温告警
   - address: 2614
     comparator: <
     decimal_places: 1
     Temperature: 45
     key: Temperature
-    message: 环境温度高温告警
+    description: 环境温度高温告警
   - address: 2615
     comparator: '>'
     decimal_places: 1
     Humidity: 10
     key: Humidity
-    message: 环境干燥告警
+    description: 环境干燥告警
   - address: 2616
     comparator: <
     decimal_places: 1
     Humidity: 75
     key: Humidity
-    message: 环境高湿告警
+    description: 环境高湿告警
   - address: 2617
     comparator: <
     decimal_places: 1
     DewPoint: 35
     key: DewPoint
-    message: 环境露点温度过高
+    description: 环境露点温度过高
   T1:
   - address: 2618
     comparator: <
     decimal_places: 1
-    message: 二次侧回水高温告警
+    description: 二次侧回水高温告警
     value: 60
   T1-DewPoint:
   - address: 2619
     comparator: '>'
     decimal_places: 1
-    message: 二次侧回水温度低温告警
+    description: 二次侧回水温度低温告警
     value: 0
   T2-DewPoint:
   - address: 2620
     comparator: '>'
     decimal_places: 1
-    message: 二次侧供水温度低温告警
+    description: 二次侧供水温度低温告警
     value: 0
   T3:
   - address: 2621
     comparator: <
     decimal_places: 1
-    message: 二次侧供水温度高温告警
+    description: 二次侧供水温度高温告警
     value: 50
