@@ -101,29 +101,23 @@ def unit_convert(value, unit):
     elif unit == "MS":
         return value
 
-pid_dict: dict[str, PID] = {}
-
-def get_pid_object(config, name: str, target_value):
-    pid = pid_dict.get(name, None)
-    [Kp, Ki, Kd, Dt, min_value, max_value] = config
+def get_pid_object(config, target_value):
+    [Kp, Ki, Kd, Dt, *rest] = config
+    [min_value, max_value] = [0, 100]
+    if len(rest) == 2:
+        min_value = rest[0].get("value", 0)
+        max_value = rest[1].get("value", 100)
     option = {
         "Kp": Kp.get("value", 0),
         "Ki": Ki.get("value", 0),
         "Kd": Kd.get("value", 0),
-        # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
         "Dt": Dt.get("value", 0),
-        "min_value": min_value.get("value", 0),
-        "max_value": max_value.get("value", 100),
+        "min_value": min_value,
+        "max_value": max_value,
         "target_value": target_value,
     }
 
-    if pid is not None:
-        pid.change_option(option)
-        return pid
-
-    pid_dict[name] = PID(option)
-
-    return pid_dict[name]
+    return PID(option)
 
 def format_times(s: int) -> Tuple[list[int], list[str]]:
     """
@@ -523,6 +517,10 @@ def get_time_zone_offset(index):
         return TimerZone.UTC
 
 def set_registers_values(config):
+    if isinstance(config, list):
+        for cfg in config:
+            set_registers_values(cfg)
+        return
     address = config.get('address')
     decimal_places = config.get('decimal_places', 0)
     value = config.get('value', 0)
@@ -536,6 +534,10 @@ def set_registers_values(config):
     if 'children' in config and isinstance(config['children'], list):
         for child in config['children']:
             set_registers_values(child)
+
+def write_registers_by_config(config: dict):
+    for cfg in config.values():
+        set_registers_values(cfg)
 
 def calc_config_value(value, decimal_places: int = 0):
     """
