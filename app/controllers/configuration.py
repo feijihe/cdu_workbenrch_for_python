@@ -31,11 +31,11 @@ async def set_configuration():
 
     return jsonify({"code": 0, "message": "set config successful"}), 200, {"Content-Type": "application/json"}
 
-@configuration_bp.route("/configuration/default", methods=["GET"])
-def get_default_configuration():
-    from app import setting_object
+# @configuration_bp.route("/configuration/default", methods=["GET"])
+# def get_default_configuration():
+#     from app import setting_object
 
-    default_config = setting_object.get_default_config()
+#     default_config = setting_object.get_default_config()
 
-    return jsonify({"code": 0, "message": "", "data": default_config}), 200, {"Content-Type": "application/json"}
+#     return jsonify({"code": 0, "message": "", "data": default_config}), 200, {"Content-Type": "application/json"}
 

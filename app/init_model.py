@@ -383,8 +383,6 @@ def init_config():
     from .models import FileStore, PID
     from .utils import get_pid_object
 
-    setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
-    # setting_config = setting_object.config
     control_mode_config = FileStore("app/configuration/control_mode_config.yaml")
     run_config = init_run_config()
     pid_params_config = init_pid_params_config()
@@ -407,21 +405,6 @@ def init_config():
         if is_change:
             control_mode_config.save_config()
 
-    @emiter.on('change_backup_mode')
-    def change_backup_mode(value):
-        setting_object.config["BackupMode"]['HotMode'] = value
-        setting_object.save_config()
-
-    @emiter.on('change_run_pump')
-    def change_run_pump(value):
-        setting_object.config["BackupMode"]['RunPump'] = f'pump{value}'
-        setting_object.save_config()
-
-    @emiter.on('change_auto_switch_to_auto_mode')
-    def change_auto_switch_to_auto_mode(value):
-        setting_object.config['AutoSwitchToAutoMode'] = value
-        setting_object.save_config()
-    
     @pid_params_config.change()
     def on_pid_params_config_change(config, old_config):
         for key, value in config.items():
@@ -463,7 +446,7 @@ def init_config():
         pid_config = pid_params_config.config[pid_config_key]
         pid_objects[pid_config_key] = get_pid_object(pid_config["children"], key, cfg['value'])
     
-    return setting_object, run_config, control_mode_config, pid_params_config, pid_objects
+    return run_config, control_mode_config, pid_params_config, pid_objects
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""

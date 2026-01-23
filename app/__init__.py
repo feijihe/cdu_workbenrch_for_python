@@ -30,7 +30,7 @@ global buzzer
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
-setting_object, run_config, control_mode_config, pid_params_config, pid_objects = init_config()
+run_config, control_mode_config, pid_params_config, pid_objects = init_config()
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
