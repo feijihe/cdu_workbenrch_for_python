@@ -604,3 +604,25 @@ def init_pid_params_config():
         return True
 
     return pid_params_config
+
+def init_sensors_correction_config():
+    from .models import FileStore
+    from .utils import set_registers_values
+
+    sensors_correction_config = FileStore("app/configuration/sensors_correction_config/config.yaml", "app/configuration/sensors_correction_config/default.yaml")
+
+    @emiter.on('reset_sensors_correction_config')
+    def reset_sensors_correction_config():
+        sensors_correction_config.reset_config()
+        for item in sensors_correction_config.config.values():
+            set_registers_values(item)
+    
+    @emiter.on('change_sensors_correction_config_by_path')
+    def change_sensors_correction_config_by_path(path, value):
+        is_success = set_config_value_by_path(sensors_correction_config.config, path, value)
+        if not is_success:
+            return False
+        sensors_correction_config.save_config()
+        return True
+
+    return sensors_correction_config

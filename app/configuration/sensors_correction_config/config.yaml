@@ -1,0 +1,41 @@
+F1:
+  address: 2034
+  decimal_places: 1
+  description: 二次侧流量修正值
+  value: 0
+P1:
+  address: 2032
+  decimal_places: 1
+  description: 二次侧回水压力修正值
+  value: 0
+P3:
+  address: 2033
+  decimal_places: 1
+  description: 二次侧供水压力修正值
+  value: 0
+PHT1:
+- address: 2035
+  decimal_places: 1
+  description: 环境温度修正值
+  key: Temperature
+  value: 0
+- address: 2036
+  decimal_places: 1
+  description: 露点温度修正值
+  key: DewPoint
+  value: 0
+- address: 2037
+  decimal_places: 1
+  description: 相对湿度修正值
+  key: Humidity
+  value: 0
+T1:
+  address: 2030
+  decimal_places: 1
+  description: 二次侧回水温度修正值
+  value: 0
+T3:
+  address: 2031
+  decimal_places: 1
+  description: 二次侧供水温度修正值
+  value: 0
