@@ -100,7 +100,7 @@ single:
     value: 72.52
   P3-P1:
   - address: 2608
-    comparator: '>'
+    comparator: <
     decimal_places: 2
     description: 二次侧水力阻抗过高
     value: 4.35
@@ -123,7 +123,7 @@ single:
     value: 65.27
   P5-P3:
   - address: 2612
-    comparator: '>'
+    comparator: <
     decimal_places: 1
     level: error
     value: 14.5

@@ -142,7 +142,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, control_mode_config, alarm_config):
+def init_modbus_server(config, run_config, control_mode_config, alarm_config, sensors_conection_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp
     mb_server_app = MBServerApp(
@@ -158,6 +158,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config):
     control_mode_config_address = get_path_and_type_with_address(control_mode_config.config)
     alarm_config_address_map = get_path_and_type_with_address(alarm_config.config['single'])
     run_config_address_map = get_path_and_type_with_address(run_config.config['MB_server_config'])
+    sensors_conection_config_address_map = get_path_and_type_with_address(sensors_conection_config.config)
     # pid_params_config_address_map = get_path_and_type_with_address(pid_params_config.config)
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
@@ -303,6 +304,8 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config):
             return True
         if address in run_config_address_map:
             return True
+        if address in sensors_conection_config_address_map:
+            return True
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
     
@@ -325,6 +328,8 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config):
         for item in items:
             set_registers_values(item)
     
+    for item in sensors_conection_config.config.values():
+        set_registers_values(item)
     # for cfg in pid_params_config.config.values():
     #     set_registers_values(cfg)
     
@@ -385,6 +390,7 @@ def init_config():
 
     control_mode_config = FileStore("app/configuration/params_config.yaml")
     run_config = init_run_config()
+    sensors_conection_config = init_sensors_correction_config()
     # pid_params_config = init_pid_params_config()
     
     @emiter.on('change_control_mode_config')
@@ -452,7 +458,7 @@ def init_config():
         pid_key = pid_config.get('pid_key')
         pid_objects[pid_key] = get_pid_object(pid_config["children"], target_value)
     
-    return run_config, control_mode_config, pid_objects
+    return run_config, control_mode_config, sensors_conection_config, pid_objects
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""
