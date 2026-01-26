@@ -1,40 +1,46 @@
-F1_value:
-  address: 2034
-  decimal_places: 1
-  description: 二次侧流量修正值
-  value: 0
-P1_value:
-  address: 2032
-  decimal_places: 1
-  description: 二次侧回水压力修正值
-  value: 0
-P3_value:
-  address: 2033
-  decimal_places: 1
-  description: 二次侧供水压力修正值
-  value: 0
-PHT1_Temperature:
-  address: 2035
-  decimal_places: 1
-  description: 环境温度修正值
-  value: 0
-PHT1_DewPoint:
-  address: 2036
-  decimal_places: 1
-  description: 露点温度修正值
-  value: 0
-PHT1_Humidity:
-  address: 2037
-  decimal_places: 1
-  description: 相对湿度修正值
-  value: 0
-T1_value:
-  address: 2030
-  decimal_places: 1
-  description: 二次侧回水温度修正值
-  value: 0
-T3_value:
-  address: 2031
-  decimal_places: 1
-  description: 二次侧供水温度修正值
-  value: 2
+F1:
+  value:
+    address: 2034
+    decimal_places: 1
+    description: 二次侧流量修正值
+    value: 0
+P1:
+  value:
+    address: 2032
+    decimal_places: 1
+    description: 二次侧回水压力修正值
+    value: 0
+P3:
+  value: 
+    address: 2033
+    decimal_places: 1
+    description: 二次侧供水压力修正值
+    value: 0
+PHT1:
+  Temperature:
+    address: 2035
+    decimal_places: 1
+    description: 环境温度修正值
+    value: 0
+  DewPoint:
+    address: 2036
+    decimal_places: 1
+    description: 露点温度修正值
+    value: 0
+  Humidity:
+    address: 2037
+    decimal_places: 1
+    description: 相对湿度修正值
+    value: 0
+T1:
+  value:
+    address: 2030
+    decimal_places: 1
+    description: 二次侧回水温度修正
+    value: 0
+T3:
+  value:
+    address: 2031
+    decimal_places: 1
+    description: 二次侧供水温度修正值
+    value: 2

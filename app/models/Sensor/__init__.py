@@ -88,7 +88,7 @@ class Sensor(ABC):
         """格式化数据"""
         from app import sensors_conection_config
 
-        conection_value = sensors_conection_config.config.get(f'{self.name}_{key}', {}).get('value', 0)
+        conection_value = sensors_conection_config.config.get(self.name, {}).get(key, {}).get('value', 0)
         if data is not None:
             value = data.get(key, 0)
         else:

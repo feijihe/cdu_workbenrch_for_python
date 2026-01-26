@@ -332,8 +332,9 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
         for item in items:
             set_registers_values(item)
     
-    for item in sensors_conection_config.config.values():
-        set_registers_values(item)
+    for items in sensors_conection_config.config.values():
+        for item in items.values():
+            set_registers_values(item)
     # for cfg in pid_params_config.config.values():
     #     set_registers_values(cfg)
     
