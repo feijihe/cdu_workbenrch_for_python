@@ -157,7 +157,7 @@ plugins:
             value:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 / 16 * 595
-              # formula: ($value - 4000) / 16000 * 595
+              formula: ($value - 4000) / 160
               unit: L/min
               min: 0
               max: 1000
