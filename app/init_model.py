@@ -211,6 +211,10 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
             path = run_config_address_map[address].get('path')
             emiter.emit('change_run_config_mbs_by_path', path, values[0])
             return
+        if validate_address_in_config(address, sensors_conection_config_address_map):
+            path = sensors_conection_config_address_map[address].get('path')
+            emiter.emit('change_sensors_correction_config_by_path', path, values[0])
+            return
         # if validate_address_in_config(address, pid_params_config_address_map):
         #     path = pid_params_config_address_map[address].get('path')
         #     emiter.emit('change_pid_params_config_by_path', path, values[0])

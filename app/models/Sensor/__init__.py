@@ -86,6 +86,9 @@ class Sensor(ABC):
 
     def _format_data(self, key: str, data = None):
         """格式化数据"""
+        from app import sensors_conection_config
+
+        conection_value = sensors_conection_config.config.get(f'{self.name}_{key}', {}).get('value', 0)
         if data is not None:
             value = data.get(key, 0)
         else:
@@ -109,7 +112,7 @@ class Sensor(ABC):
         finally:
             param_config['decimal_places'] = decimal_places
         if formula is None:
-            return value
+            return value + conection_value
 
         def replace_variable(match):
             var_name = match.group(1)
