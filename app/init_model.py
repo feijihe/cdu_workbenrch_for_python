@@ -269,15 +269,19 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
     tcp_config = mb_server_config.get('tcp', {})
     serial_config = mb_server_config.get('serial', {})
 
-    def run_dual_servers():
-        if tcp_config['enable']:
+    if tcp_config['enable']:
+        def _run_tcp_server():
             mb_server_app.run_tcp_server(host=tcp_config['host'], port=tcp_config['port'])
-        elif serial_config['enable']:
+        
+        mb_server_thread = threading.Thread(target=_run_tcp_server, daemon=True, name='tcp_server')
+        mb_server_thread.start()
+
+    if serial_config['enable']:
+        def _run_serial_server():
             mb_server_app.run_serial_server(port=serial_config['port'], baudrate=serial_config['baudrate'], timeout=serial_config['timeout'])
-    
-    # 创建并启动Modbus双服务器应用线程
-    mb_server_thread = threading.Thread(target=run_dual_servers, daemon=True, name='MB-Dual-Servers')
-    mb_server_thread.start()
+        
+        mb_serial_server_thread = threading.Thread(target=_run_serial_server, daemon=True, name='serial_server')
+        mb_serial_server_thread.start()
     
     @emiter.on('mb_server_set_values')
     def on_set_values(data_type, address, values):
