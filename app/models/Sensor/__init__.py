@@ -74,6 +74,7 @@ class Sensor(ABC):
         for item in configs:
             key = item.get('key', 'value')
             if key not in self.data:
+                print('key "{key}" is not in data. {self.keys}')
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
             if not compare(value, item.get(key), item['comparator']):
