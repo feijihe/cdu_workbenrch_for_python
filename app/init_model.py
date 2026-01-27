@@ -142,7 +142,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, control_mode_config, alarm_config, pid_params_config):
+def init_modbus_server(config, run_config, control_mode_config, alarm_config, pid_params_config, sensors_conection_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp
     mb_server_app = MBServerApp(
@@ -158,6 +158,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
     control_mode_config_address = get_path_and_type_with_address(control_mode_config.config)
     alarm_config_address_map = get_path_and_type_with_address(alarm_config.config['single'])
     run_config_address_map = get_path_and_type_with_address(run_config.config['MB_server_config'])
+    sensors_conection_config_address_map = get_path_and_type_with_address(sensors_conection_config.config)
     pid_params_config_address_map = get_path_and_type_with_address(pid_params_config.config)
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
@@ -209,6 +210,10 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         if validate_address_in_config(address, run_config_address_map):
             path = run_config_address_map[address].get('path')
             emiter.emit('change_run_config_mbs_by_path', path, values[0])
+            return
+        if validate_address_in_config(address, sensors_conection_config_address_map):
+            path = sensors_conection_config_address_map[address].get('path')
+            emiter.emit('change_sensors_correction_config_by_path', path, values[0])
             return
         if validate_address_in_config(address, pid_params_config_address_map):
             path = pid_params_config_address_map[address].get('path')
@@ -304,6 +309,8 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
             return True
         if address in run_config_address_map:
             return True
+        if address in sensors_conection_config_address_map:
+            return True
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
     
@@ -325,6 +332,10 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, pi
         for item in items:
             set_registers_values(item)
     
+    for items in sensors_conection_config.config.values():
+        for item in items.values():
+            set_registers_values(item)
+
     for cfg in pid_params_config.config.values():
         set_registers_values(cfg)
     
@@ -386,6 +397,7 @@ def init_config():
     control_mode_config = FileStore("app/configuration/control_mode_config.yaml")
     run_config = init_run_config()
     pid_params_config = init_pid_params_config()
+    sensors_conection_config = init_sensors_correction_config()
     
     @emiter.on('change_control_mode_config')
     def change_control_mode_config(config: dict):
@@ -446,7 +458,7 @@ def init_config():
         pid_config = pid_params_config.config[pid_config_key]
         pid_objects[pid_config_key] = get_pid_object(pid_config["children"], key, cfg['value'])
     
-    return run_config, control_mode_config, pid_params_config, pid_objects
+    return run_config, control_mode_config, pid_params_config, sensors_conection_config, pid_objects
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""
@@ -598,3 +610,25 @@ def init_pid_params_config():
         return True
 
     return pid_params_config
+
+def init_sensors_correction_config():
+    from .models import FileStore
+    from .utils import set_registers_values
+
+    sensors_correction_config = FileStore("app/configuration/sensors_correction_config/config.yaml", "app/configuration/sensors_correction_config/default.yaml")
+
+    @emiter.on('reset_sensors_correction_config')
+    def reset_sensors_correction_config():
+        sensors_correction_config.reset_config()
+        for item in sensors_correction_config.config.values():
+            set_registers_values(item)
+    
+    @emiter.on('change_sensors_correction_config_by_path')
+    def change_sensors_correction_config_by_path(path, value):
+        is_success = set_config_value_by_path(sensors_correction_config.config, path, value)
+        if not is_success:
+            return False
+        sensors_correction_config.save_config()
+        return True
+
+    return sensors_correction_config

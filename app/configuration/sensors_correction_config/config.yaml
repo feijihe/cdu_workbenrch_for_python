@@ -1,0 +1,6 @@
+F1:
+  value:
+    address: 2034
+    decimal_places: 1
+    description: 二次侧流量修正值
+    value: 0
