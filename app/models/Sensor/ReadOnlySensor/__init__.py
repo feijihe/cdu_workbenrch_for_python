@@ -15,7 +15,8 @@ class ReadOnlySensor(Sensor):
         pass
 
     def calcul_state(self) -> int:
-        value = self.data.get('value')
+        key = self.keys[0]
+        value = self.data.get(key)
         if value is None:
             return sensor_state['no_work']
         value = to_i16(value)
