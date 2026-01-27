@@ -9,7 +9,7 @@ T3:
     address: 2031
     decimal_places: 1
     description: 二次侧供水温度修正值
-    value: 2
+    value: 0
 P1:
   value:
     address: 2032

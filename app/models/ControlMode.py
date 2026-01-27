@@ -171,12 +171,12 @@ class ControlMode:
         pass
 
     def SLT_diff_pressure(self):
-        # self._seek_diff_pressure()
+        self._seek_diff_pressure()
         self._seek_supply_liquid_temperature()
         pass
 
     def RLT_diff_pressure(self):
-        # self._seek_diff_pressure()
+        self._seek_diff_pressure()
         self._seek_return_liquid_temperature()
         pass
 
@@ -224,10 +224,13 @@ class ControlMode:
                 set_value = get_dict_value_by_path(self.control_mode_config.config, 'valve_params.critical.value')
                 target_value = get_dict_value_by_path(self.control_mode_config.config, 'flow_params.target_value.value')
                 current_value = self._get_current_flow()
-                if set_value >= target_value:
+                if target_value >= set_value:
                     """
                     调水泵
                     """
+                    emiter.emit('plugin_control_by_name', 'Pumps', {
+                        "DutyCycle": 0
+                    })
                     duty_cycle = flow_pid.calculate(current_value, self.last_pump_duty_cycle)
                     pump_duty_cycle = self._calculate_duty_cycle(duty_cycle, 'pump')
                     emiter.emit('plugin_control_by_name', 'Pumps', {
@@ -340,61 +343,7 @@ class ControlMode:
             return duty_cycle
         min_value = params.get("min", {}).get('value', 0)
         max_value = params.get("max", {}).get('value', 100)
-        return max(min(duty_cycle, min_value), max_value)
-
-    # def check_light_state(self):
-    #     if self._check_light_state_task is not None:
-    #         self._check_light_state_task.cancel()
-    #     flow_pid = self.pid_controllers.get('flow_pid')
-    #     temp_pid = self.pid_controllers.get('temp_pid')
-    #     pressure_pid = self.pid_controllers.get('pressure_pid')
-    #     if flow_pid is None or temp_pid is None or pressure_pid is None:
-    #         return
-
-    #     mode_types = {
-    #         1: ['flow'],
-    #         2: ['diff_pressure'],
-    #         3: ['flow', 'temp'],
-    #         4: ['diff_pressure', 'temp']
-    #     }
-
-    #     def light_control(type, current_value, target_value):
-    #         threshold = light_config.get(type, {}).get('threshold', 0)
-    #         if abs(current_value - target_value) > threshold:
-    #             return -1
-    #         else:
-    #             return 1
-
-    #     def _check_light_state():
-    #         if self.current_mode == 0:
-    #             emiter.emit('change_light_state', None, 0)
-    #             return
-    #         if self.system_running:
-    #             current_flow = self._get_current_flow()
-    #             current_diff_pressure = self._get_current_diff_pressure()
-    #             current_temp = self._get_current_RLT()
-                
-    #             state = 1
-    #             for type in mode_types[self.current_mode]:
-    #                 if type == 'flow':
-    #                     current_value = current_flow
-    #                     target_value = flow_pid.target_value
-    #                 elif type == 'diff_pressure':
-    #                     current_value = current_diff_pressure
-    #                     target_value = pressure_pid.target_value
-    #                 elif type == 'temp':
-    #                     current_value = current_temp
-    #                     target_value = temp_pid.target_value
-    #                 else:
-    #                     raise ValueError(f"Unknown sensor type: {type}")
-    #                 light_state = light_control(type, current_value, target_value)
-    #                 if light_state == -1:
-    #                     state = -1
-    #             emiter.emit('change_light_state', 'g', state)
-
-    #         self._check_light_state_task = set_timeout(_check_light_state, 2)
-        
-    #     self._check_light_state_task = set_timeout(_check_light_state, 2)
+        return min(max(duty_cycle, min_value), max_value)
 
     def _get_dew_point_temp(self):
         from app import alarm_config

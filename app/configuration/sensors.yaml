@@ -305,14 +305,14 @@ plugins:
           param_defaults:
             Temperature:
               read_method: read_holding_registers
-              formula: $Temperature / 10
+              formula: $Temperature / 100
               unit: '℃'
               min: -40
               max: 80
               decimal_places: 1
             Humidity:
               read_method: read_holding_registers
-              formula: $Humidity / 10
+              formula: $Humidity / 100
               unit: '%'
               min: 0
               max: 100
@@ -320,7 +320,7 @@ plugins:
             DewPoint:
               read_method: read_holding_registers
               # formula: $Temperature / 100 - (10000 - $Humidity) / 500
-              # formula
+              formula: $DewPoint / 100
               unit: '℃'
               min: -40
               max: 80
@@ -329,11 +329,11 @@ plugins:
           PHT1:
             attrs:
               Temperature:
-                address: 3332
+                address: 3344
               Humidity:
-                address: 3333
+                address: 3345
               DewPoint:
-                address: 3362
+                address: 3346
   - leakage: #漏液
       properties:
         name: Leakages

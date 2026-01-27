@@ -43,7 +43,7 @@ Linkages:
   - value: 0
     comparator: <
     plugin: Temperatures
-    sensor: T3
+    sensor: T1
   - comparator: <
     plugin: Flows
     sensor: F1
@@ -128,7 +128,7 @@ single:
     level: error
     value: 14.5
     description: 滤网脏堵
-  PHT:
+  PHT1:
   - address: 2613
     comparator: '>'
     decimal_places: 1
