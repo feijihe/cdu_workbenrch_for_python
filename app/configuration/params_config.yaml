@@ -31,6 +31,17 @@ diff_pressure_params:
     address: 2003
     decimal_places: 1
     value: 11.0
+fan_params:
+  max:
+    address: 2025
+    decimal_places: 1
+    description: 风扇转速上限
+    value: 100
+  min:
+    address: 2026
+    decimal_places: 1
+    description: 风扇转速下限
+    value: 20
 flow_params:
   max:
     address: 2012
@@ -42,28 +53,10 @@ flow_params:
     decimal_places: 1
     description: 流量可设置值的下限
     value: 10
-  pid_config:
-    children:
-    - address: 61
-      decimal_places: 2
-      param_key: Kp
-      value: 0.2
-    - address: 62
-      decimal_places: 2
-      param_key: Ki
-      value: 0.0
-    - address: 63
-      decimal_places: 2
-      param_key: Kd
-      value: 0.0
-    - address: 64
-      param_key: Dt
-      value: 2
-    pid_key: flow_pid
   target_value:
     address: 2002
     decimal_places: 1
-    value: 30
+    value: 30.0
 pump_params:
   critical:
     address: 2023
@@ -80,13 +73,31 @@ pump_params:
     decimal_places: 1
     description: 水泵转速下限
     value: 50
+  pid_config:
+    children:
+    - address: 61
+      decimal_places: 2
+      param_key: Kp
+      value: 0.05
+    - address: 62
+      decimal_places: 2
+      param_key: Ki
+      value: 0.0
+    - address: 63
+      decimal_places: 2
+      param_key: Kd
+      value: 0.03
+    - address: 64
+      param_key: Dt
+      value: 5
+    pid_key: pump_pid
 return_temp_params:
   pid_config:
     children:
     - address: 91
       decimal_places: 2
       param_key: Kp
-      value: 0.85
+      value: 0.5
     - address: 92
       decimal_places: 2
       param_key: Ki
@@ -97,13 +108,13 @@ return_temp_params:
       value: 0.0
     - address: 94
       param_key: Dt
-      value: 2
+      value: 5
     control: Fans
     pid_key: return_temp_pid
   target_value:
     address: 2001
     decimal_places: 1
-    value: 24.3
+    value: 40.0
 supply_temp_params:
   dewPoint:
     address: 2016
@@ -125,15 +136,15 @@ supply_temp_params:
     - address: 51
       decimal_places: 2
       param_key: Kp
-      value: 0.85
+      value: 0.65
     - address: 52
       decimal_places: 2
       param_key: Ki
-      value: 0.0
+      value: 0
     - address: 53
       decimal_places: 2
-      param_key: Dt
-      value: 0.05
+      param_key: Kd
+      value: 0.01
     - address: 54
       param_key: Dt
       value: 2
@@ -142,7 +153,7 @@ supply_temp_params:
   target_value:
     address: 2000
     decimal_places: 1
-    value: 40
+    value: 40.0
   tempDewPoiot:
     address: 2017
     decimal_places: 1
@@ -153,7 +164,7 @@ valve_params:
     address: 2020
     decimal_places: 1
     description: 比例阀动作临界值
-    value: 10
+    value: 77.0
   max:
     address: 2018
     decimal_places: 1
@@ -168,3 +179,21 @@ valve_params:
     address: 2024
     decimal_places: 1
     value: 0
+  pid_config:
+    children:
+    - address: 61
+      decimal_places: 2
+      param_key: Kp
+      value: 0.05
+    - address: 62
+      decimal_places: 2
+      param_key: Ki
+      value: 0.0
+    - address: 63
+      decimal_places: 2
+      param_key: Kd
+      value: 0.0
+    - address: 64
+      param_key: Dt
+      value: 2
+    pid_key: valve_pid
