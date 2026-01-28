@@ -61,8 +61,8 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              formula: $DutyCycle / 100
-              write_formula: $value * 100
+              formula: ($DutyCycle - 2000) / 80
+              write_formula: $value * 80 + 2000
               batch_address: 20
               unit: '%'
               min: 0
@@ -182,7 +182,7 @@ plugins:
             value:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 / 16 * 595
-              formula: ($value - 4000) / 16000 * 595
+              formula: ($value - 4000) / 16000 * 150
               unit: PSI
               min: 0
               max: 1000
@@ -270,7 +270,7 @@ plugins:
               - T3
               - T4
             name: T3
-  - fillPump:
+  - fillPump: 
       properties:
         name: FillPumps
         is_sensor: True
@@ -382,7 +382,7 @@ computed_devices:
     name: T1-T2
     address: 1601
     value:
-      expression: Temperatures.T1.value - Temperatures.T3.value
+      expression: Temperatures.T2.value - PHTs.PHT1.Temperature
   Cooling_Capacity:
     unit: kW
     type: other
@@ -390,7 +390,7 @@ computed_devices:
     name: CAP
     address: 1602
     value:
-      expression: (Temperatures.T1.value - Temperatures.T2.value) * Flows.F1.value * 4.2 / 60
+      expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * 4.2 / 60
   Differential_Pressure:
     unit: PSi
     type: pressure
@@ -398,7 +398,7 @@ computed_devices:
     name: P3-P1
     address: 1603
     value:
-      expression: Pressures.P2.value - Pressures.P1.value
+      expression: Pressures.P3.value - Pressures.P1.value
   Total_Flow:
     unit: L/Min
     type: flow
