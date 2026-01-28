@@ -9,7 +9,7 @@ modbus_client:
     port: 5000
     timeout: 4
   serial:
-    enable: False
+    enable: True
     port: /dev/com2
     baudrate: 115200
     timeout: 4
@@ -18,7 +18,7 @@ modbus_client:
     stop_bits: 1
 
 snmp:
-  enable: True
+  enable: False
   host: 0.0.0.0
   port: 1161
   community: public
