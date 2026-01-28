@@ -156,7 +156,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
     )
 
     control_mode_config_address = get_path_and_type_with_address(control_mode_config.config)
-    alarm_config_address_map = get_path_and_type_with_address(alarm_config.config['single'])
+    alarm_config_address_map = get_path_and_type_with_address(alarm_config.config)
     run_config_address_map = get_path_and_type_with_address(run_config.config['MB_server_config'])
     sensors_conection_config_address_map = get_path_and_type_with_address(sensors_conection_config.config)
     # pid_params_config_address_map = get_path_and_type_with_address(pid_params_config.config)
@@ -308,8 +308,8 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
             print('系统未运行，不允许写入')
             return False
 
-        if address == 200: # 比例阀不做限制
-            return True
+        # if address == 200: # 比例阀不做限制
+        #     return True
         if address in run_config_address_map:
             return True
         if address in sensors_conection_config_address_map:
@@ -335,6 +335,9 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
     for items in alarm_config.config['single'].values():
         for item in items:
             set_registers_values(item)
+    
+    for item in alarm_config.config['Linkages']:
+        set_registers_values(item, 'sensors')
     
     for items in sensors_conection_config.config.values():
         for item in items.values():
@@ -563,7 +566,7 @@ def init_alarm_config():
 
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
-        is_success = set_config_value_by_path(alarm_config.config['single'], path, value)
+        is_success = set_config_value_by_path(alarm_config.config, path, value)
         if not is_success:
             return False
         alarm_config.save_config()
