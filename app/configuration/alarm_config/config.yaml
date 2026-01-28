@@ -1,80 +1,64 @@
 Linkages:
 - address: 2622
+  description: 二次侧流量异常
   level: error
-  description: 二次侧流量异常
   sensors:
   - DutyCycle: 30
+    address: 2622
     comparator: '>'
     key: DutyCycle
     plugin: Pumps
-    sensor: Pump1
-  - comparator: <
-    plugin: Flows
-    sensor: F1
-    value: 10
-- address: 2623
-  description: 二次侧流量异常
-  sensors:
-  - DutyCycle: 30
-    comparator: '>'
-    key: DutyCycle
-    plugin: Pumps
-    sensor: Pump2
-  - comparator: <
+  - address: 2623
+    comparator: <
     plugin: Flows
     sensor: F1
     value: 10
 - address: 2624
-  level: error
   description: 二次侧存在冻结风险
-  sensors:
-  - value: 0
-    comparator: <
-    plugin: Temperatures
-    sensor: T3
-  - comparator: <
-    plugin: Flows
-    sensor: F1
-    value: 5
-- address: 2625
   level: error
-  description: 二次侧存在冻结风险
   sensors:
-  - value: 0
+  - address: 2624
     comparator: <
     plugin: Temperatures
     sensor: T1
-  - comparator: <
+    value: 0
+  - address: 2625
+    comparator: <
+    plugin: Flows
+    sensor: F1
+    value: 5
+- address: 2626
+  description: 二次侧存在冻结风险
+  level: error
+  sensors:
+  - address: 2626
+    comparator: <
+    plugin: Temperatures
+    sensor: T3
+    value: 0
+  - address: 2627
+    comparator: <
     plugin: Flows
     sensor: F1
     value: 5
 single:
-  # F1:
-  # - address: 2600
-  #   comparator: '>'
-  #   decimal_places: 1
-  #   value: 20
-  # - address: 2601
-  #   comparator: <
-  #   decimal_places: 1
-  #   value: 320
   LE1:
   - address: 2601
     comparator: '!='
-    level: error
     description: 设备漏液
+    level: error
     value: 0
   LI1:
   - address: 2602
     comparator: '!='
-    level: error
     description: 二次侧缺水
+    level: error
     value: 0
   LI2:
   - address: 2603
     comparator: '!='
-    level: error
     description: 二次侧液位低
+    level: error
     value: 0
   P1:
   - address: 2604
@@ -125,40 +109,40 @@ single:
   - address: 2612
     comparator: <
     decimal_places: 1
+    description: 滤网脏堵
     level: error
     value: 14.5
-    description: 滤网脏堵
   PHT1:
-  - address: 2613
+  - Temperature: 10
+    address: 2613
     comparator: '>'
     decimal_places: 1
-    Temperature: 10
-    key: Temperature
     description: 环境温度低温告警
-  - address: 2614
+    key: Temperature
+  - Temperature: 45
+    address: 2614
     comparator: <
     decimal_places: 1
-    Temperature: 45
-    key: Temperature
     description: 环境温度高温告警
-  - address: 2615
+    key: Temperature
+  - Humidity: 10
+    address: 2615
     comparator: '>'
     decimal_places: 1
-    Humidity: 10
-    key: Humidity
     description: 环境干燥告警
-  - address: 2616
-    comparator: <
-    decimal_places: 1
-    Humidity: 75
     key: Humidity
-    description: 环境高湿告警
-  - address: 2617
+  - Humidity: 75
+    address: 2616
     comparator: <
     decimal_places: 1
-    DewPoint: 35
-    key: DewPoint
+    description: 环境高湿告警
+    key: Humidity
+  - DewPoint: 35
+    address: 2617
+    comparator: <
+    decimal_places: 1
     description: 环境露点温度过高
+    key: DewPoint
   T1:
   - address: 2618
     comparator: <
