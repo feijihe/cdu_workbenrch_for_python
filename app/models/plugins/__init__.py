@@ -361,6 +361,9 @@ class Plugin():
         cur_run_sensor = self.sensors[current_sensor_name]
 
         def switch_sensor_run():
+             # 时间为0时不切换
+            if time_interval == 0:
+                return
             nonlocal cur_run_sensor
             next_sensor_name = self._get_next_valid_sensor_name(cur_run_sensor.name, sensor_name_list)
             if next_sensor_name is None:
