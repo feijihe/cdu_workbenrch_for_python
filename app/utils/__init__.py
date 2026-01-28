@@ -522,7 +522,11 @@ def get_time_zone_offset(index):
         print(f"无效的时区索引: {index}")
         return TimerZone.UTC
 
-def set_registers_values(config):
+def set_registers_values(config, child_key='children'):
+    if isinstance(config, list):
+        for cfg in config:
+            set_registers_values(cfg, child_key)
+        return
     address = config.get('address')
     decimal_places = config.get('decimal_places', 0)
     value = config.get('value', 0)
@@ -533,8 +537,8 @@ def set_registers_values(config):
     if address is not None:
         # mb_server_app.set_values(data_type, address, [write_value])
         emiter.emit('mb_server_set_values', data_type, address, [write_value])
-    if 'children' in config and isinstance(config['children'], list):
-        for child in config['children']:
+    if child_key in config and isinstance(config[child_key], list):
+        for child in config[child_key]:
             set_registers_values(child)
 
 def calc_config_value(value, decimal_places: int = 0):
