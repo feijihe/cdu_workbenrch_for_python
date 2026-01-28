@@ -125,9 +125,26 @@ class PluginManager:
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 else:
                     emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
-        Linkages = alarm_config.config.get('Linkages')
-        if Linkages is not None:
-            for config in Linkages:
+        linkages = alarm_config.config.get('Linkages')
+        if linkages is not None:
+            def _check_warn(plugin: Plugin, sensor_cfg):
+                def _fn(sensor):
+                    key = sensor_cfg.get('key', 'value')
+                    value = sensor.formula_value.get(key) or sensor._format_data(key)
+                    return compare(value, sensor_cfg.get(key), sensor_cfg['comparator'])
+                
+                if sensor_cfg.get('sensor') is None:
+                    for sensor in plugin.sensors.values():
+                        if _fn(sensor):
+                            return True
+                    return False
+                sensor = plugin.sensors[sensor_cfg['sensor']]
+                if sensor is None:
+                    return False
+
+                return _fn(sensor)
+
+            for config in linkages:
                 sensors = config.get('sensors', [])
                 address = config.get('address')
                 flag = False
@@ -135,12 +152,8 @@ class PluginManager:
                     plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
                     if plugin is None:
                         continue
-                    sensor = plugin.sensors[sensor_cfg['sensor']]
-                    if sensor is None:
-                        continue
-                    key = sensor_cfg.get('key', 'value')
-                    value = sensor.formula_value.get(key) or sensor._format_data(key)
-                    if not compare(value, sensor_cfg.get(key), sensor_cfg['comparator']):
+                    result = _check_warn(plugin, sensor_cfg)
+                    if not result:
                         flag = False
                         emiter.emit('mb_server_set_values', 'coils', address, [0])
                         break

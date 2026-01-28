@@ -68,8 +68,8 @@ async def switch_run_sensor(plugin_name, stop_sensor: Sensor, start_sensor: Sens
             if value != run_config.config['MB_server_config']['RunPump']['value']:
                 run_config.config['MB_server_config']['RunPump']['value'] = value
                 run_config.save_config()
-                target_duty = stop_sensor.data.get('DutyCycle', 0)
-                start_duty = start_sensor.data.get('DutyCycle', 0)
+                target_duty = stop_sensor._format_data('DutyCycle')
+                start_duty = start_sensor._format_data('DutyCycle')
                 end_duty = target_duty
                 emiter.emit('on_change_system_run_state', True)
                 while True:

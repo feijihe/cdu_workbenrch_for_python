@@ -323,7 +323,10 @@ class Plugin():
     def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor, delay_time: int=2):
         # start_sensor.open()
         # set_timeout(stop_sensor.close, delay_time)
-        emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
+        async def fn():
+            await emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
+        set_timeout(fn, 0)
+        # emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
     
     def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: Optional[list[str]]):
         """获取下一个可用的传感器ID"""
