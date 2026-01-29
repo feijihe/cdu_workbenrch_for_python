@@ -72,13 +72,13 @@ pump_params:
     address: 2022
     decimal_places: 1
     description: 水泵转速下限
-    value: 50
+    value: 0.0
   pid_config:
     children:
     - address: 61
       decimal_places: 2
       param_key: Kp
-      value: 0.05
+      value: 0.12
     - address: 62
       decimal_places: 2
       param_key: Ki
@@ -86,10 +86,10 @@ pump_params:
     - address: 63
       decimal_places: 2
       param_key: Kd
-      value: 0.03
+      value: 0
     - address: 64
       param_key: Dt
-      value: 5
+      value: 1
     pid_key: pump_pid
 return_temp_params:
   pid_config:
@@ -108,7 +108,7 @@ return_temp_params:
       value: 0.0
     - address: 94
       param_key: Dt
-      value: 5
+      value: 1
     control: Fans
     pid_key: return_temp_pid
   target_value:
@@ -136,7 +136,7 @@ supply_temp_params:
     - address: 51
       decimal_places: 2
       param_key: Kp
-      value: 0.65
+      value: 0.85
     - address: 52
       decimal_places: 2
       param_key: Ki
@@ -147,7 +147,7 @@ supply_temp_params:
       value: 0.01
     - address: 54
       param_key: Dt
-      value: 2
+      value: 1
     control: Fans
     pid_key: supply_temp_pid
   target_value:
@@ -164,7 +164,7 @@ valve_params:
     address: 2020
     decimal_places: 1
     description: 比例阀动作临界值
-    value: 77.0
+    value: 10.0
   max:
     address: 2018
     decimal_places: 1
@@ -184,7 +184,7 @@ valve_params:
     - address: 61
       decimal_places: 2
       param_key: Kp
-      value: 0.05
+      value: 0.3
     - address: 62
       decimal_places: 2
       param_key: Ki

@@ -42,15 +42,6 @@ Linkages:
     sensor: F1
     value: 5
 single:
-  # F1:
-  # - address: 2600
-  #   comparator: '>'
-  #   decimal_places: 1
-  #   value: 20
-  # - address: 2601
-  #   comparator: <
-  #   decimal_places: 1
-  #   value: 320
   LE1:
   - address: 2601
     comparator: '!='
@@ -72,48 +63,48 @@ single:
   P1:
   - address: 2604
     comparator: '>'
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧水压过低
-    value: 7.25
+    value: 7.3 # 7.25
   - address: 2605
     comparator: <
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧水压过高
-    value: 36.25
+    value: 36.3 # 36.25
   P3:
   - address: 2606
     comparator: '>'
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧水压过低
     value: 14.5
   - address: 2607
     comparator: <
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧水压过高
-    value: 72.52
+    value: 72.3 # 72.25
   P3-P1:
   - address: 2608
     comparator: <
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧水力阻抗过高
-    value: 4.35
+    value: 4.4
   - address: 2609
     comparator: <
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧接管有误
     level: error
-    value: 36.25
+    value: 36.3 # 36.3
   P5:
   - address: 2610
     comparator: '>'
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧水压过低
     value: 14.5
   - address: 2611
     comparator: <
-    decimal_places: 2
+    decimal_places: 1
     description: 二次侧水压过高
-    value: 65.27
+    value: 65.3 #
   P5-P3:
   - address: 2612
     comparator: <
