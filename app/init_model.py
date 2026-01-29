@@ -486,7 +486,7 @@ def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
 def init_run_config():
     from .models import FileStore
 
-    run_config = FileStore("app/configuration/run.config.yaml")
+    run_config = FileStore("app/configuration/run_config/config.yaml", "app/configuration/run_config/default.yaml")
 
     @emiter.on('change_run_config_mbc')
     def on_change_run_config_mbc(config: dict):
