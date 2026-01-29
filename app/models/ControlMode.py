@@ -242,7 +242,7 @@ class ControlMode:
                     """
                     if pump_pid is None:
                         return
-                    emiter.emit('plugin_control_by_name', 'Pumps', {
+                    emiter.emit('plugin_control_by_name', 'Valves', {
                         "DutyCycle": 0
                     })
                     duty_cycle = pump_pid.calculate(current_value, self.last_pump_duty_cycle, 1, target_value)
