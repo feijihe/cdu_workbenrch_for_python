@@ -21,7 +21,7 @@ MB_server_config:
   HotBackupMode:
     address: 10
     data_type: coils
-    value: true
+    value: false
   RunPump:
     address: 15
     children:

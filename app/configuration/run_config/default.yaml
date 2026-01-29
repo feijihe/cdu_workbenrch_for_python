@@ -1,4 +1,7 @@
 MB_client_config:
+  Fans.Fan1.DutyCycle: 0
+  Fans.Fan2.DutyCycle: 0
+  FillPumps.FP1.Status: false
   Pumps.Pump1.DutyCycle: 0
   Pumps.Pump2.DutyCycle: 0
   Valves.Valve1.DutyCycle: 0
@@ -18,7 +21,7 @@ MB_server_config:
   HotBackupMode:
     address: 10
     data_type: coils
-    value: true
+    value: false
   RunPump:
     address: 15
     children:
@@ -34,7 +37,7 @@ MB_server_config:
     address: 41
     value: 0
   control_mode:
-    address: 10
+    address: 11
     value: 0
   system_run:
     address: 1
