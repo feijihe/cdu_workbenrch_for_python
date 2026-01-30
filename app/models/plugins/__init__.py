@@ -36,7 +36,7 @@ class Plugin():
         self.sensors: dict[str, Sensor] = {}
         self.data = []
 
-        self._address_map: dict = {}
+        self._address_config_list: list = []
         self.group_manager_list: list[GroupManager] = []
         self.switch_sensor_task = None
 
@@ -115,12 +115,10 @@ class Plugin():
     def update_date_by_result(self, read_result: dict[int, Any]):
         """根据读取结果更新插件数据"""
         data = []
-        address_map_data = []
         devices = self.config["devices"]
         default_config = self.config['defaults']
         for device_id, device_config in devices.items():
             item = {}
-            address_map_data_item = {}
             item['Id'] = device_id
             for key, config in device_config['attrs'].items():
                 item[key] = read_result.get(config['address'], None)
@@ -128,29 +126,27 @@ class Plugin():
                 write_data['value'] = read_result.get(config['address'], None)
                 write_data['address'] = config['address']
                 write_data['write_method'] = default_config.get('param_defaults', {}).get(key, {}).get('write_method', None)
-                address_map_data_item[key] = write_data
             data.append(item)
-            address_map_data.append(address_map_data_item)
-        self.update_data(data, address_map_data)
+        self.update_data(data)
 
-    def update_data(self, data: list[Any], address_map_data):
+    def update_data(self, data: list[Any]):
         i = 0
         def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
             for key in sensor.keys:
                 value = item.get(key)
+                write_value = sensor._formate_hmi_data(key, item)
                 map_address = self.index + i
                 if len(self.data) == 0:
-                    write_value = sensor._formate_hmi_data(key, item)
                     emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
-                    config = address_map_data[index].get(key)
-                    self._address_map[map_address] = config and (config['address'], config['write_method'], sensor)
+                    self._address_config_list.append({
+                        "address": map_address,
+                        "description": f"{sensor.name} {key}"
+                    })
                 else:
                     if value is not None and value != self.data[index].get(key):
-                        write_value = sensor._formate_hmi_data(key, item)
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     elif value is None:
-                        write_value = sensor._formate_hmi_data(key, item)
                         if write_value is not None:
                             emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
