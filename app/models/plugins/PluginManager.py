@@ -90,6 +90,8 @@ class PluginManager:
         self.computed_sensors = self.get_computed_sensors(True)
 
         for computed_sensor in self.computed_sensors:
+            if computed_sensor is None:
+                continue
             address = computed_sensor['address']
             value = computed_sensor['value']
             value = to_u16(int(value))
@@ -112,6 +114,8 @@ class PluginManager:
                     has_warning = True
         
         for computed_sensor in self.computed_sensors:
+            if computed_sensor is None:
+                continue
             items = alarm_config.config['single'].get(computed_sensor['name'])
             if items is None:
                 continue
@@ -351,29 +355,34 @@ class PluginManager:
         ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.\']*' # 匹配变量名 包含下划线和点号
 
         for id, cfg in computed_devices.items():
-            expression: str = cfg.get('value', {}).get('expression', '')
+            value_confg = cfg.get('value', {})
+            expression: str = value_confg.get('expression', '')
             decimal_places: int = cfg.get('decimal_places', 0)
             if expression == '':
                 continue
-            _expression = expression
-            ex_tokens = re.findall(ex_pattern, expression)
-            is_valid = True
-            sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
-            for index,[plugin_name, sensor_id, key] in enumerate(sensor_ids_and_keys):
-                plugin = self.get_plugin_by_name(plugin_name)
-                if plugin is None:
-                    is_valid = False
-                    continue
-                sensor = plugin.get_sensor_by_name(sensor_id)
-                if sensor is None:
-                    is_valid = False
-                    continue
-                value = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key)
-                if value is None:
-                    is_valid = False
-                    continue
-                _expression = _expression.replace(ex_tokens[index], str(value))
-            if is_valid:
+            def replace_value(expression) -> str | None:
+                _expression = expression
+                ex_tokens = re.findall(ex_pattern, expression)
+                sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
+                for index,[plugin_name, sensor_id, key] in enumerate(sensor_ids_and_keys):
+                    plugin = self.get_plugin_by_name(plugin_name)
+                    if plugin is None:
+                        print('111', plugin_name)
+                        return None
+                    sensor = plugin.get_sensor_by_name(sensor_id)
+                    if sensor is None or sensor.is_error:
+                        print('2222')
+                        return None
+                    value = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key)
+                    if value is None:
+                        print('1233333')
+                        return None
+                    _expression = _expression.replace(ex_tokens[index], str(value))
+                return _expression
+            _expression = replace_value(expression)
+            if _expression is None and value_confg.get('expression_backup') is not None:
+                _expression = replace_value(value_confg.get('expression_backup'))
+            if _expression is not None:
                 try:
                     value = evaluate_expression(_expression)
                 except Exception as e:
@@ -395,6 +404,9 @@ class PluginManager:
                     'value': formula_value,
                     'is_sensor': 0
                 })
+            else:
+                print(f'computed sensor {id} expression error: {expression}')
+                result.append(None)
         return result
 
     def _save_data_2_file(self):
