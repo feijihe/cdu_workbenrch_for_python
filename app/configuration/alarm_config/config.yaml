@@ -155,7 +155,7 @@ single:
     decimal_places: 1
     description: 二次侧回水温度低温告警
     value: 0
-  T2-DewPoint:
+  T3-DewPoint:
   - address: 2620
     comparator: '>'
     decimal_places: 1

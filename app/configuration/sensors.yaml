@@ -398,7 +398,8 @@ computed_devices:
     name: P3-P1
     address: 1603
     value:
-      expression: Pressures.P3.value - Pressures.P1.value
+      expression: Pressures.P5.value - Pressures.P1.value
+      expression_backup: Pressures.P3.value - Pressures.P1.value
   Total_Flow:
     unit: L/Min
     type: flow
@@ -430,12 +431,12 @@ computed_devices:
     name: T1-DewPoint
     address: 1607
     value:
-      expression: Temperatures.T1.value - pht.PHT1.DewPoint
-  T2-DewPoint:
+      expression: Temperatures.T1.value - PHTs.PHT1.DewPoint
+  T3-DewPoint:
     unit: ℃
     type: temperature
     decimal_places: 1
-    name: T2-DewPoint
+    name: T3-DewPoint
     address: 1608
     value:
-      expression: Temperatures.T2.value - pht.PHT1.DewPoint
+      expression: Temperatures.T3.value - PHTs.PHT1.DewPoint
