@@ -58,6 +58,8 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
     返回:
     asyncio.Task: 任务对象，可用于取消任务
     """
+    if timeout < 0:
+        return None
     async def timeout_task():
         await asyncio.sleep(timeout)
         # 检测func是否为异步函数
