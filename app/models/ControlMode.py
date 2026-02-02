@@ -1,4 +1,4 @@
-from asyncio import Task
+# from asyncio import Task
 import logging
 from typing import TypedDict, Literal, Optional, Any, Callable
 from app.utils import set_timeout, calc_times, get_dict_value_by_path
@@ -74,7 +74,32 @@ class ControlMode:
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
         self.control_mode_config = control_mode_config
-        self._task_dict: dict[str, Optional[Task]] = {"valve": None, "pump": None, "fan": None}
+        self.control_config = {
+            'valve': {
+                "task": None,
+                "config_key": "valve_params",
+                "pid_name": "valve_pid",
+                "pid_flag": -1,
+                "plugin_name": "Valves",
+                "last_value": 0,
+            }, 
+            'pump': {
+                "task": None,
+                "config_key": "pump_params",
+                "pid_name": "pump_pid",
+                "plugin_name": "Pumps",
+                "pid_flag": 1,
+                "last_value": 0,
+            }, 
+            'fan': {
+                "task": None,
+                "config_key": "fan_params",
+                "pid_name": "fan_pid",
+                "plugin_name": "Fans",
+                "pid_flag": -1,
+                "last_value": 0,
+            }
+        }
         self._check_light_state_task = None
         self.switching = False
         # self._stop_event = threading.Event()  # 新增事件对象
@@ -141,10 +166,10 @@ class ControlMode:
         return True
     
     def _cancel_task(self):
-        for key, task in self._task_dict.items():
-            if task is not None:
-                task.cancel()
-                self._task_dict[key] = None
+        for cfg in self.control_config.values():
+            if cfg.get('task') is not None:
+                cfg['task'].cancel()
+                cfg['task'] = None
 
     def manual_mode(self):
         emiter.emit('plugin_control_by_name', 'Fans', {
@@ -190,124 +215,84 @@ class ControlMode:
         pass
 
     def _seek_supply_liquid_temperature(self):
-        self._seek_temp(self._get_current_SLT, "supply_temp_pid")
+        def get_target_supply_temp():
+            return get_dict_value_by_path(self.control_mode_config.config, 'supply_temp_params.target_value', )
+        self._seek_temp(self._get_current_SLT, get_target_supply_temp)
     
     def _seek_return_liquid_temperature(self):
-        self._seek_temp(self._get_current_RLT, "return_temp_pid")
+        def get_target_return_temp():
+            return get_dict_value_by_path(self.control_mode_config.config, 'return_temp_params.target_value')
+        self._seek_temp(self._get_current_RLT, get_target_return_temp)
 
-    def _seek_temp(self, get_current_temp: Callable, pid_name: str):
-        temp_pid = self.pid_controllers.get(pid_name)
-        if temp_pid is None:
-            return
-
-        if self._task_dict['fan']:
-            self._task_dict['fan'].cancel()
-
-        def _temp():
-            if self.system_running:
-                current_temp = get_current_temp()
-                duty_cycle = temp_pid.calculate(current_temp, self.last_fan_duty_cycle, -1, None)
-                fan_duty_cycle = self._calculate_duty_cycle(duty_cycle, 'fan')
-                emiter.emit('plugin_control_by_name', 'Fans', {
-                    "DutyCycle": int(fan_duty_cycle)
-                })
-                self.last_fan_duty_cycle = fan_duty_cycle
-
-            temp_task = set_timeout(_temp, temp_pid.dt)
-            self._task_dict['fan'] = temp_task
-
-            return temp_task
-        
-        set_timeout(_temp, temp_pid.dt)
+    def _seek_temp(self, get_current_temp: Callable, get_target_value: Callable):
+        self._seek_by_sensor(self.control_config['fan'], 'fan_id', get_current_temp, get_target_value)
 
     def _seek_flow(self):
-        valve_pid = self.pid_controllers.get('valve_pid')
-        pump_pid = self.pid_controllers.get('pump_pid')
+        self._seek_flow_or_diff_pressure(self._get_current_flow, 'flow_params.target_value.value')
 
-        if self._task_dict['pump']:
-            self._task_dict['pump'].cancel()
-        if self._task_dict['valve']:
-            self._task_dict['valve'].cancel()
-        _pump_critical_value = None
+    def _seek_diff_pressure(self):
+        self._seek_flow_or_diff_pressure(self._get_current_diff_pressure, 'diff_pressure_params.target_value.value')
 
+    def _seek_flow_or_diff_pressure(self, get_current_value: Callable, target_value_key: str):
+        pump_config = self.control_config['pump']
+        valve_config = self.control_config['valve']
+
+        pump_min_duty = get_dict_value_by_path(self.control_mode_config.config, 'pump_params.min.value')
+        emiter.emit('plugin_control_by_name', 'Pumps', {
+            "DutyCycle": pump_min_duty
+        }, get_run_pump_id())
+        pump_config['last_value'] = pump_min_duty
+        
         def _flow():
             flow_task = None
             if self.system_running and not self.switching:
-                set_value = get_dict_value_by_path(self.control_mode_config.config, 'valve_params.critical.value')
-                target_value = get_dict_value_by_path(self.control_mode_config.config, 'flow_params.target_value.value')
-                current_value = self._get_current_flow()
-                if target_value >= set_value:
+                target_value = get_dict_value_by_path(self.control_mode_config.config, target_value_key)
+                current_value = get_current_value()
+                if target_value >= current_value:
                     """
                     调水泵
                     """
-                    if pump_pid is None:
-                        return
-                    emiter.emit('plugin_control_by_name', 'Valves', {
-                        "DutyCycle": 0
-                    })
-                    duty_cycle = pump_pid.calculate(current_value, self.last_pump_duty_cycle, 1, target_value)
-                    pump_duty_cycle = self._calculate_duty_cycle(duty_cycle, 'pump')
-                    emiter.emit('plugin_control_by_name', 'Pumps', {
-                        "DutyCycle": pump_duty_cycle
-                    }, get_run_pump_id())
-                    self.last_pump_duty_cycle = pump_duty_cycle
-                    flow_task = set_timeout(_flow, pump_pid.dt)
-                    self._task_dict['valve'] = flow_task
+                    dt = self._seek(pump_config, 'pump_pid', current_value, target_value)
+                    flow_task = set_timeout(_flow, dt)
+                    pump_config['task'] = flow_task
                 else: 
                     """
                     调比例阀
                     """
-                    if valve_pid is None:
-                        return
-                    nonlocal _pump_critical_value
-                    pump_critical_value = get_dict_value_by_path(self.control_mode_config.config, 'pump_params.max.value')
-                    # if _pump_critical_value is None or _pump_critical_value != pump_critical_value:
-                        
-                    emiter.emit('plugin_control_by_name', 'Pumps', {
-                        "DutyCycle": pump_critical_value
-                    }, get_run_pump_id())
-                        # _pump_critical_value = pump_critical_value
-                    duty_cycle = valve_pid.calculate(current_value, self.last_valve_duty_cycle, -1, target_value)
-                    valve_duty_cycle = self._calculate_duty_cycle(duty_cycle, 'valve')
-                    emiter.emit('plugin_control_by_name', 'Valves', {
-                        "DutyCycle": valve_duty_cycle
-                    })
-                    self.last_valve_duty_cycle = valve_duty_cycle
-
-                    flow_task = set_timeout(_flow, valve_pid.dt)
-                    self._task_dict['valve'] = flow_task
+                    dt = self._seek(valve_config, 'valve_pid', current_value, target_value)
+                    flow_task = set_timeout(_flow, dt)
+                    valve_config['task'] = flow_task
 
             return flow_task
         set_timeout(_flow, 2)
+    
+    def _seek_by_sensor(self, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
+        task = config.get('task', None)
+        if task is not None:
+            task.cancel()
 
-    def _seek_diff_pressure(self):
-        pressure_pid = self.pid_controllers.get('pressure_pid')
-        if pressure_pid is None:
-            return
-        if self._task_dict['pump']:
-            self._task_dict['pump'].cancel()
-
-        # 压差模式关闭比例阀
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": 0
-        })
-
-        def _diff_pressure():
+        def _seek_task():
             if self.system_running and not self.switching:
-                current_diff_pressure = self._get_current_diff_pressure()
-                duty_cycle = pressure_pid.calculate(current_diff_pressure, self.last_pump_duty_cycle)
-                pump_duty_cycle = self._calculate_duty_cycle(duty_cycle, 'pump')
-                emiter.emit('plugin_control_by_name', 'Pumps', {
-                    "DutyCycle": pump_duty_cycle
-                })
+                current_value = get_current_value()
+                target_value = get_target_value() if get_target_value else None
+                dt = self._seek(config, pid_name, current_value, target_value)
+                _task = set_timeout(_seek_task, dt)
+                config['task'] = _task
+        set_timeout(_seek_task, 0)
 
-                self.last_pump_duty_cycle = pump_duty_cycle
+    def _seek(self, config, pid_name: str, current_value: float, target_value):
+        pid_obj = self.pid_controllers.get(pid_name)
+        plugin_name = config.get('plugin_name', '')
+        if pid_obj is None:
+            print(f"pid_obj is None, plugin_name: {plugin_name}")
+            return -1
+        duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
+        emiter.emit('plugin_control_by_name', plugin_name, {
+            "DutyCycle": duty_cycle
+        }, get_run_pump_id() if plugin_name == 'Pumps' else None)
 
-            dp_task = set_timeout(_diff_pressure, pressure_pid.dt)
-            self._task_dict['pump'] = dp_task
-
-            return dp_task
-        set_timeout(_diff_pressure, pressure_pid.dt)
+        config['last_value'] = duty_cycle
+        return pid_obj.dt
 
     # 获取当前供液温度
     def _get_current_SLT(self):
@@ -356,18 +341,6 @@ class ControlMode:
         P1_value = P1.get_cdu_data()["value"]
         current_diff_pressure = P_value - P1_value
         return current_diff_pressure
-
-    def _calculate_duty_cycle(self, duty_cycle, type):
-        type_params = {"fan": "fan_params", "pump": "pump_params", "valve": "valve_params"}
-        config_key = type_params.get(type, None)
-        if config_key is None:
-            return duty_cycle
-        params = self.control_mode_config.config.get(config_key)
-        if params is None:
-            return duty_cycle
-        min_value = params.get("min", {}).get('value', 0)
-        max_value = params.get("max", {}).get('value', 100)
-        return min(max(duty_cycle, min_value), max_value)
 
     def _get_dew_point_temp(self):
         from app import alarm_config
