@@ -52,8 +52,8 @@ class Sensor(ABC):
         pass
 
     @property
-    def is_error(self):
-        return self.state == sensor_state['error']
+    def is_error(self) -> bool:
+        return False
 
     # def state(self) -> int:
     #     """

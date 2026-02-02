@@ -1,14 +1,14 @@
 flow_pid:
   children:
   - address: 61
+    decimal_places: 2
     value: 0.1
-    decimal_places: 2
   - address: 62
-    value: 0.0
     decimal_places: 2
+    value: 0.0
   - address: 63
-    value: 0.0
     decimal_places: 2
+    value: 0.0
   - address: 64
     value: 2
   - address: 65
@@ -21,11 +21,12 @@ supply_temp_pid:
     value: 0.85
     decimal_places: 2
   - address: 52
-    value: 0.0
     decimal_places: 2
+    value: 0.0
   - address: 53
     value: 0.05
     decimal_places: 2
+    value: 0
   - address: 54
     value: 2
   - address: 55
