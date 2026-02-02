@@ -42,6 +42,25 @@ fan_params:
     decimal_places: 1
     description: 风扇转速下限
     value: 20
+  pid_config:
+    children:
+    - address: 51
+      decimal_places: 2
+      param_key: Kp
+      value: 0.85
+    - address: 52
+      decimal_places: 2
+      param_key: Ki
+      value: 0
+    - address: 53
+      decimal_places: 2
+      param_key: Kd
+      value: 0.01
+    - address: 54
+      param_key: Dt
+      value: 1
+    control: Fans
+    pid_key: fan_pid
 flow_params:
   max:
     address: 2012
@@ -53,26 +72,6 @@ flow_params:
     decimal_places: 1
     description: 流量可设置值的下限
     value: 10
-  target_value:
-    address: 2002
-    decimal_places: 1
-    value: 30.0
-pump_params:
-  critical:
-    address: 2023
-    decimal_places: 1
-    description: 比例阀动作临界值
-    value: 80
-  max:
-    address: 2021
-    decimal_places: 1
-    description: 水泵转速上限
-    value: 100
-  min:
-    address: 2022
-    decimal_places: 1
-    description: 水泵转速下限
-    value: 0.0
   pid_config:
     children:
     - address: 61
@@ -90,27 +89,28 @@ pump_params:
     - address: 64
       param_key: Dt
       value: 1
-    pid_key: pump_pid
+    pid_key: flow_pid
+  target_value:
+    address: 2002
+    decimal_places: 1
+    value: 30.0
+pump_params:
+  # critical:
+  #   address: 2023
+  #   decimal_places: 1
+  #   description: 比例阀动作临界值
+  #   value: 80
+  max:
+    address: 2021
+    decimal_places: 1
+    description: 水泵转速上限
+    value: 100
+  min:
+    address: 2022
+    decimal_places: 1
+    description: 水泵转速下限
+    value: 50
 return_temp_params:
-  pid_config:
-    children:
-    - address: 91
-      decimal_places: 2
-      param_key: Kp
-      value: 0.5
-    - address: 92
-      decimal_places: 2
-      param_key: Ki
-      value: 0.0
-    - address: 93
-      decimal_places: 2
-      param_key: Kd
-      value: 0.0
-    - address: 94
-      param_key: Dt
-      value: 1
-    control: Fans
-    pid_key: return_temp_pid
   target_value:
     address: 2001
     decimal_places: 1
@@ -131,25 +131,6 @@ supply_temp_params:
     decimal_places: 1
     description: 二次侧供水温度设定点范围下限
     value: 0
-  pid_config:
-    children:
-    - address: 51
-      decimal_places: 2
-      param_key: Kp
-      value: 0.85
-    - address: 52
-      decimal_places: 2
-      param_key: Ki
-      value: 0
-    - address: 53
-      decimal_places: 2
-      param_key: Kd
-      value: 0.01
-    - address: 54
-      param_key: Dt
-      value: 1
-    control: Fans
-    pid_key: supply_temp_pid
   target_value:
     address: 2000
     decimal_places: 1
@@ -160,11 +141,11 @@ supply_temp_params:
     description: 露点温度T露临时替代值
     value: 35
 valve_params:
-  critical:
-    address: 2020
-    decimal_places: 1
-    description: 比例阀动作临界值
-    value: 10.0
+  # critical:
+  #   address: 2020
+  #   decimal_places: 1
+  #   description: 比例阀动作临界值
+  #   value: 10.0
   max:
     address: 2018
     decimal_places: 1
@@ -179,6 +160,7 @@ valve_params:
     address: 2024
     decimal_places: 1
     value: 0
+    description: 待机时默认开度
   pid_config:
     children:
     - address: 61

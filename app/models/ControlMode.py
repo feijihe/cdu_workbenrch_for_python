@@ -77,24 +77,18 @@ class ControlMode:
         self.control_config = {
             'valve': {
                 "task": None,
-                "config_key": "valve_params",
-                "pid_name": "valve_pid",
                 "pid_flag": -1,
                 "plugin_name": "Valves",
                 "last_value": 0,
             }, 
             'pump': {
                 "task": None,
-                "config_key": "pump_params",
-                "pid_name": "pump_pid",
                 "plugin_name": "Pumps",
                 "pid_flag": 1,
                 "last_value": 0,
             }, 
             'fan': {
                 "task": None,
-                "config_key": "fan_params",
-                "pid_name": "fan_pid",
                 "plugin_name": "Fans",
                 "pid_flag": -1,
                 "last_value": 0,
@@ -228,12 +222,12 @@ class ControlMode:
         self._seek_by_sensor(self.control_config['fan'], 'fan_id', get_current_temp, get_target_value)
 
     def _seek_flow(self):
-        self._seek_flow_or_diff_pressure(self._get_current_flow, 'flow_params.target_value.value')
+        self._seek_flow_or_diff_pressure(True, self._get_current_flow, 'flow_params.target_value.value')
 
     def _seek_diff_pressure(self):
-        self._seek_flow_or_diff_pressure(self._get_current_diff_pressure, 'diff_pressure_params.target_value.value')
+        self._seek_flow_or_diff_pressure(False, self._get_current_diff_pressure, 'diff_pressure_params.target_value.value')
 
-    def _seek_flow_or_diff_pressure(self, get_current_value: Callable, target_value_key: str):
+    def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str):
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
 
@@ -252,7 +246,7 @@ class ControlMode:
                     """
                     调水泵
                     """
-                    dt = self._seek(pump_config, 'pump_pid', current_value, target_value)
+                    dt = self._seek(pump_config, 'flow_pid' if is_flow else 'pressure_pid', current_value, target_value)
                     flow_task = set_timeout(_flow, dt)
                     pump_config['task'] = flow_task
                 else: 

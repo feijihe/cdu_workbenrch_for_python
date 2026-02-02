@@ -142,7 +142,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, control_mode_config, alarm_config, sensors_conection_config):
+def init_modbus_server(config, run_config, params_config, alarm_config, sensors_conection_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp
     mb_server_app = MBServerApp(
@@ -155,7 +155,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
         },
     )
 
-    control_mode_config_address = get_path_and_type_with_address(control_mode_config.config)
+    params_config_address = get_path_and_type_with_address(params_config.config)
     alarm_config_address_map = get_path_and_type_with_address(alarm_config.config)
     run_config_address_map = get_path_and_type_with_address(run_config.config['MB_server_config'])
     sensors_conection_config_address_map = get_path_and_type_with_address(sensors_conection_config.config)
@@ -199,8 +199,8 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
             return address in config and config[address].get('data_type') == 'holding_registers'
         
         # 检查控制模式配置地址
-        if validate_address_in_config(address, control_mode_config_address):
-            emiter.emit('change_control_mode_config', control_mode_config_address[address]["path"], values[0])
+        if validate_address_in_config(address, params_config_address):
+            emiter.emit('change_control_mode_config', params_config_address[address]["path"], values[0])
             return
         
         if validate_address_in_config(address, alarm_config_address_map):
@@ -297,7 +297,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
             return True
         if address in [SYSTEM_RUN_STATE_ADDRESS, RUN_PUMP_ADDRESS, CONTROL_MODE_ADDRESS, TIME_ZONE_ADDRESS]:
             return True
-        if  address in control_mode_config_address:
+        if  address in params_config_address:
             return True
         if address in alarm_config_address_map:
             return True
@@ -324,7 +324,7 @@ def init_modbus_server(config, run_config, control_mode_config, alarm_config, se
 
     from .utils import set_registers_values
 
-    for config in control_mode_config.config.values():
+    for config in params_config.config.values():
         for cfg in config.values():
             set_registers_values(cfg)
 
@@ -400,20 +400,20 @@ def init_config():
     from .models import FileStore, PID
     from .utils import get_pid_object
 
-    control_mode_config = FileStore("app/configuration/params_config.yaml")
+    params_config = FileStore("app/configuration/params_config/config.yaml", "app/configuration/params_config/default.yaml")
     run_config = init_run_config()
     sensors_conection_config = init_sensors_correction_config()
     # pid_params_config = init_pid_params_config()
     
     @emiter.on('change_control_mode_config')
     def change_control_mode_config(path: str, value):
-        is_success = set_config_value_by_path(control_mode_config.config, path, value)
+        is_success = set_config_value_by_path(params_config.config, path, value)
         if not is_success:
             return
-        control_mode_config.save_config()
+        params_config.save_config()
         if 'children' in path:
             pid_config_key = path.split('.children')[0]
-            pid_config = get_dict_value_by_path(control_mode_config.config, pid_config_key)
+            pid_config = get_dict_value_by_path(params_config.config, pid_config_key)
             pid_key = pid_config.get('pid_key')
             if pid_key is None:
                 return
@@ -422,7 +422,7 @@ def init_config():
                 print(f'pid_key "{pid_key}" is not found.')
                 return
 
-            new_config = get_dict_value_by_path(control_mode_config.config, path)
+            new_config = get_dict_value_by_path(params_config.config, path)
             new_value = new_config.get("value")
             param_key = new_config.get('param_key', '')
             pid_obj.change_option({param_key: new_value})
@@ -443,7 +443,7 @@ def init_config():
         # if is_change:
         #     control_mode_config.save_config()
 
-    @control_mode_config.change()
+    @params_config.change()
     def on_change_control_mode_config(config: dict, old_config: dict):
         for key, cfg in config.items():
             pid_config = cfg.get('pid_config')
@@ -462,7 +462,7 @@ def init_config():
                 pid_obj.change_option({"target_value": new_target_value})
     
     pid_objects: dict[str, PID] = {}
-    for cfg in control_mode_config.config.values():
+    for cfg in params_config.config.values():
         pid_config = cfg.get("pid_config")
         if pid_config is None:
             continue
@@ -470,7 +470,7 @@ def init_config():
         pid_key = pid_config.get('pid_key')
         pid_objects[pid_key] = get_pid_object(pid_config["children"], target_value)
     
-    return run_config, control_mode_config, sensors_conection_config, pid_objects
+    return run_config, params_config, sensors_conection_config, pid_objects
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""
