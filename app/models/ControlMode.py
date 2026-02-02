@@ -210,16 +210,16 @@ class ControlMode:
 
     def _seek_supply_liquid_temperature(self):
         def get_target_supply_temp():
-            return get_dict_value_by_path(self.control_mode_config.config, 'supply_temp_params.target_value', )
+            return get_dict_value_by_path(self.control_mode_config.config, 'supply_temp_params.target_value.value', )
         self._seek_temp(self._get_current_SLT, get_target_supply_temp)
     
     def _seek_return_liquid_temperature(self):
         def get_target_return_temp():
-            return get_dict_value_by_path(self.control_mode_config.config, 'return_temp_params.target_value')
+            return get_dict_value_by_path(self.control_mode_config.config, 'return_temp_params.target_value.value')
         self._seek_temp(self._get_current_RLT, get_target_return_temp)
 
     def _seek_temp(self, get_current_temp: Callable, get_target_value: Callable):
-        self._seek_by_sensor(self.control_config['fan'], 'fan_id', get_current_temp, get_target_value)
+        self._seek_by_sensor(self.control_config['fan'], 'fan_pid', get_current_temp, get_target_value)
 
     def _seek_flow(self):
         self._seek_flow_or_diff_pressure(True, self._get_current_flow, 'flow_params.target_value.value')
@@ -242,10 +242,12 @@ class ControlMode:
             if self.system_running and not self.switching:
                 target_value = get_dict_value_by_path(self.control_mode_config.config, target_value_key)
                 current_value = get_current_value()
+                print(f'target_value: {target_value}, current_value: {current_value}')
                 if target_value >= current_value:
                     """
                     调水泵
                     """
+                    print('调水泵')
                     dt = self._seek(pump_config, 'flow_pid' if is_flow else 'pressure_pid', current_value, target_value)
                     flow_task = set_timeout(_flow, dt)
                     pump_config['task'] = flow_task
@@ -253,6 +255,7 @@ class ControlMode:
                     """
                     调比例阀
                     """
+                    print('调比例阀')
                     dt = self._seek(valve_config, 'valve_pid', current_value, target_value)
                     flow_task = set_timeout(_flow, dt)
                     valve_config['task'] = flow_task
@@ -278,7 +281,7 @@ class ControlMode:
         pid_obj = self.pid_controllers.get(pid_name)
         plugin_name = config.get('plugin_name', '')
         if pid_obj is None:
-            print(f"pid_obj is None, plugin_name: {plugin_name}")
+            print(f"pid_obj is None, pid_name: {pid_name}, plugin_name: {plugin_name}")
             return -1
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
         emiter.emit('plugin_control_by_name', plugin_name, {
