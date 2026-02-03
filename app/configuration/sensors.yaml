@@ -133,6 +133,8 @@ plugins:
               min: 0
               max: 1000
               decimal_places: 2
+            original_value: 
+              formula: $value + 0
         devices:
           F1:
             attrs:
@@ -437,7 +439,7 @@ computed_devices:
     name: CAP
     address: 1602
     value:
-      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
+      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.original_value * $SpecificHeat / 60000
   Differential_Pressure:
     unit: PSi
     type: pressure
