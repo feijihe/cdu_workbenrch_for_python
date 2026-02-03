@@ -1,0 +1,175 @@
+from typing import TypedDict, Callable, Literal
+from app.models import FileStore
+from app.models.Emiter import emiter
+from app.utils import get_path_and_type_with_address, get_dict_value_by_path, calc_config_value, set_config_value_by_path
+
+
+RegishtersType = Literal['holding_registers', 'coils', 'input_registers', 'discrete_inputs']
+
+class StoreConfig(TypedDict):
+    store: FileStore
+    config: dict
+    address_map: dict[int, dict]
+    key: str | None
+
+class AddressConfig(TypedDict):
+    index: int
+    data_type: RegishtersType
+
+class ModbusConfigStore():
+    def __init__(self):
+        self._first_write = True
+        self.datas: list[StoreConfig] = []
+        self.address_config: dict[RegishtersType, dict[int, int]] = {
+            'holding_registers': {},
+            'coils': {},
+            'input_registers': {},
+            'discrete_inputs': {},
+        }
+        self._after_write_callback: Callable | None = None
+    
+    def add_store(self, store: FileStore, key: str | None = None):
+        config = self._get_store_config(store, key)
+        self.datas.append({
+            'store': store,
+            'config': config,
+            'address_map': get_path_and_type_with_address(config),
+            'key': key
+        })
+        
+
+    def _get_store_config(self, store: FileStore, key: str | None = None):
+        if key is None:
+            return store.config
+        if key not in store.config:
+            return {}
+        return store.config[key]
+
+
+    def after_write(self):
+        def decorator(func):
+            self._after_write_callback = func
+        return decorator
+
+    def _update_config(self, index: int, path: str, value):
+        data = self.datas[index]
+        config = data['config']
+        set_config_value_by_path(config, path, value)
+        data['store'].save_config()
+        if self._after_write_callback:
+            self._after_write_callback(data['config'])
+
+    def _write_config(self, data_type, address: int, value: int):
+        if not self.address_in_config(data_type, address):
+            return
+        index = self.address_config[data_type][address]
+        # config_item = self.configs[index]
+        data = self.datas[index]
+        path = data['address_map'][address]['path']
+        self._update_config(index, path, value)
+
+    def write_register(self, config, index: int):
+        if isinstance(config, list):
+            for cfg in config:
+                self.write_register(cfg, index)
+            return
+        if isinstance(config, dict) and 'address' not in config:
+            for child in config.values():
+                if isinstance(child, dict):
+                    self.write_register(child, index)
+        address = config.get('address')
+
+        data_type = config.get('data_type', 'holding_registers')
+        if address is not None:
+            if self._first_write:
+                if address in self.address_config[data_type]:
+                    print(f'address is {address} already in store, data_type is {data_type}')
+                else:
+                    self.address_config[data_type][address] = index
+            decimal_places = config.get('decimal_places', 0)
+            value = config.get('value', 0)
+            if decimal_places > 0:
+                value = value * (10 ** decimal_places)
+            from app.utils import to_u16
+            write_value = to_u16(int(value))
+            emiter.emit('mb_server_set_values', data_type, address, [write_value])
+        if 'children' in config and isinstance(config['children'], list):
+            for child in config['children']:
+                self.write_register(child, index)
+
+    def write_register_all(self):
+        for index, data in enumerate(self.datas):
+            for item in data['config'].values():
+                self.write_register(item, index)
+        self._first_write = False
+    
+    def address_in_config(self, data_type: RegishtersType, address: int):
+        return address in self.address_config[data_type]
+
+    def write_interceptors(self, data_type: RegishtersType, address, values) -> bool:
+        if not self.address_in_config(data_type, address):
+            return True
+        index = self.address_config[data_type][address]
+        # config_item = self.configs[index]
+        data = self.datas[index]
+        path = data['address_map'][address].get('path')
+        if path is None:
+            print(f'address is {address} not found in config')
+            return False
+        config = get_dict_value_by_path(data['config'], path)
+        value = values[0]
+        calc_value = self.calc_value(config, values[0])
+        if data_type == 'coils':
+            return True
+        if 'min' in path:
+            max_config_path = path.replace('min', 'max')
+            max_config = get_dict_value_by_path(config, max_config_path)
+            if max_config is not None:
+                max_value = max_config.get('value', calc_value)
+                if calc_value > max_value:
+                    print(f'address=[{address}], value is {value} can not more than {max_value}')
+                    return False
+        if 'max' in path:
+            min_config_path = path.replace('max', 'min')
+            min_config = get_dict_value_by_path(config, min_config_path)
+            if min_config is not None:
+                min_value = min_config.get('value', calc_value)
+                if calc_value < min_value:
+                    print(f'address=[{address}], value is {calc_value} can not less than {min_value}')
+                    return False
+        if "range" in config:
+            if calc_value < config["range"].get("from", float('-inf')):
+                print(f'address=[{address}], value is {calc_value} can not less than {config["range"].get("from")}.')
+                return False
+            if calc_value > config["range"].get("to", float('inf')):
+                print(f'address=[{address}], value is {calc_value} can not more than {config["range"].get("to")}')
+                return False
+        if "min" in config or "max" in config:
+            min_value = config.get("min", calc_value)
+            max_value = config.get("max", calc_value)
+            if calc_value < min_value or calc_value > max_value:
+                print(f'address is {address}, value is {calc_value} not in range {min_value} to {max_value}')
+                return False
+        if "special_rules" in config:
+            special_rules = config["special_rules"]
+            if isinstance(special_rules, list):
+                if calc_value not in special_rules:
+                    print(f'address is {address} value is {calc_value} not in special rules {special_rules}')
+                    return False
+        return True
+
+    def register_custom_interceptors(self, interceptors: list):
+        self.custom_interceptors = interceptors
+
+    def calc_value(self, config, value=None):
+        if value is None:
+            value = config.get('value', 0)
+        decimal_places = config.get('decimal_places', 0)
+        
+        return calc_config_value(value, decimal_places)
+
+    def reset_register_config(self):
+        for data in self.datas:
+            data['store'].reset_config()
+            data['config'] = self._get_store_config(data['store'], data['key'])
+        self.write_register_all()

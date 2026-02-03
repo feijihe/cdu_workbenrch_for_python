@@ -12,7 +12,8 @@ __all__ = [
     'AlarmLog',
     'SerialPortMonitor',
     'TimeZoneClock',
-    'IpControl'
+    'IpControl',
+    'ModbusConfigStore'
 ]
 
 from .ModbusClient.ModbusTcpClient import ModbusTcpClient
@@ -29,3 +30,4 @@ from .AlarmLog import AlarmLog
 from .SerialPortMonitor import SerialPortMonitor
 from .TimeZoneClock import TimeZoneClock
 from .Ip_ctl import IpControl
+from .ModbusConfigStore import ModbusConfigStore

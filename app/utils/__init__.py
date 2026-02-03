@@ -103,29 +103,23 @@ def unit_convert(value, unit):
     elif unit == "MS":
         return value
 
-pid_dict: dict[str, PID] = {}
-
-def get_pid_object(config, name: str, target_value):
-    pid = pid_dict.get(name, None)
-    [Kp, Ki, Kd, Dt, min_value, max_value] = config
+def get_pid_object(config, target_value):
+    [Kp, Ki, Kd, Dt, *rest] = config
+    [min_value, max_value] = [0, 100]
+    if len(rest) == 2:
+        min_value = rest[0].get("value", 0)
+        max_value = rest[1].get("value", 100)
     option = {
         "Kp": Kp.get("value", 0),
         "Ki": Ki.get("value", 0),
         "Kd": Kd.get("value", 0),
-        # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
         "Dt": Dt.get("value", 0),
-        "min_value": min_value.get("value", 0),
-        "max_value": max_value.get("value", 100),
+        "min_value": min_value,
+        "max_value": max_value,
         "target_value": target_value,
     }
 
-    if pid is not None:
-        pid.change_option(option)
-        return pid
-
-    pid_dict[name] = PID(option)
-
-    return pid_dict[name]
+    return PID(option)
 
 def format_times(s: int) -> Tuple[list[int], list[str]]:
     """
@@ -464,7 +458,7 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     search_path(dict_data, default_path)
     return res
 
-def get_path_and_type_with_address(dict_data: dict) -> dict[str, dict]:
+def get_path_and_type_with_address(dict_data: dict) -> dict[int, dict]:
     res = {}
     address_path = get_key_map_path(dict_data, 'address')
     for address, path in address_path.items():
