@@ -143,7 +143,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, params_setting_config, alarm_config):
+def init_modbus_server(config, run_config, params_setting_config, alarm_config, sensor_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp
     from .models import ModbusConfigStore
@@ -160,6 +160,7 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config):
     params_setting_config_store = ModbusConfigStore(params_setting_config)
     run_config_store = ModbusConfigStore(run_config, 'MB_server_config')
     alarm_config_store = ModbusConfigStore(alarm_config, 'single')
+    sensor_config_store = ModbusConfigStore(sensor_config.config)
     # control_mode_config_address = get_path_and_type_with_address(control_mode_config.config)
     # alarm_config_address_map = get_path_and_type_with_address(alarm_config.config['single'])
     # run_config_address_map = get_path_and_type_with_address(run_config.config['MB_server_config'])
@@ -215,6 +216,10 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config):
         #     path = run_config_address_map[address].get('path')
         #     emiter.emit('change_run_config_mbs_by_path', path, values[0])
         #     return
+        # if validate_address_in_config(address, sensor_config_address_map):
+        #     path = sensor_config_address_map[address].get('path')
+        #     emiter.emit('change_sensors_config_by_path', path, values[0])
+        #     return
         # if validate_address_in_config(address, pid_params_config_address_map):
         #     path = pid_params_config_address_map[address].get('path')
         #     emiter.emit('change_pid_params_config_by_path', path, values[0])
@@ -269,15 +274,19 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config):
     tcp_config = mb_server_config.get('tcp', {})
     serial_config = mb_server_config.get('serial', {})
 
-    def run_dual_servers():
-        if tcp_config['enable']:
+    if tcp_config['enable']:
+        def _run_tcp_server():
             mb_server_app.run_tcp_server(host=tcp_config['host'], port=tcp_config['port'])
-        elif serial_config['enable']:
+        
+        mb_server_thread = threading.Thread(target=_run_tcp_server, daemon=True, name='tcp_server')
+        mb_server_thread.start()
+
+    if serial_config['enable']:
+        def _run_serial_server():
             mb_server_app.run_serial_server(port=serial_config['port'], baudrate=serial_config['baudrate'], timeout=serial_config['timeout'])
-    
-    # 创建并启动Modbus双服务器应用线程
-    mb_server_thread = threading.Thread(target=run_dual_servers, daemon=True, name='MB-Dual-Servers')
-    mb_server_thread.start()
+        
+        mb_serial_server_thread = threading.Thread(target=_run_serial_server, daemon=True, name='serial_server')
+        mb_serial_server_thread.start()
     
     @emiter.on('mb_server_set_values')
     def on_set_values(data_type, address, values):
@@ -306,7 +315,10 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config):
 
         if address == 200: # 比例阀不做限制
             return True
+        
         # if address in run_config_address_map:
+        #     return True
+        # if address in sensor_config_address_map:
         #     return True
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
@@ -388,11 +400,12 @@ def init_config():
     from .models import FileStore, PID
     from .utils import get_pid_object
 
-    setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
+    # setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
     # setting_config = setting_object.config
     # control_mode_config = FileStore("app/configuration/control_mode_config.yaml")
     params_setting_config = FileStore("app/configuration/params_settings.yaml")
     run_config = init_run_config()
+    sensor_config = init_sensors_config()
     # pid_params_config = init_pid_params_config()
     
     @emiter.on('change_params_setting_config')
@@ -417,21 +430,6 @@ def init_config():
             param_key = new_config.get('param_key', '')
             pid_obj.change_option({param_key: new_value})
 
-    @emiter.on('change_backup_mode')
-    def change_backup_mode(value):
-        setting_object.config["BackupMode"]['HotMode'] = value
-        setting_object.save_config()
-
-    @emiter.on('change_run_pump')
-    def change_run_pump(value):
-        setting_object.config["BackupMode"]['RunPump'] = f'pump{value}'
-        setting_object.save_config()
-
-    @emiter.on('change_auto_switch_to_auto_mode')
-    def change_auto_switch_to_auto_mode(value):
-        setting_object.config['AutoSwitchToAutoMode'] = value
-        setting_object.save_config()
-    
     @params_setting_config.change()
     def on_pid_params_config_change(config, old_config):
         for key, value in config.items():
@@ -479,7 +477,7 @@ def init_config():
         pid_key = pid_config.get('pid_key')
         pid_objects[pid_key] = get_pid_object(pid_config["children"], target_value)
     
-    return setting_object, run_config, params_setting_config, pid_objects
+    return run_config, params_setting_config, sensor_config, pid_objects
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""
@@ -503,7 +501,7 @@ def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
 def init_run_config():
     from .models import FileStore
 
-    run_config = FileStore("app/configuration/run.config.yaml")
+    run_config = FileStore("app/configuration/run_config/config.yaml", "app/configuration/run_config/default.yaml")
 
     @emiter.on('change_run_config_mbc')
     def on_change_run_config_mbc(config: dict):
@@ -631,3 +629,31 @@ def init_pid_params_config():
         return True
 
     return pid_params_config
+
+def init_sensors_config():
+    from .models import FileStore
+    from .utils import set_registers_values
+
+    sensor_config = FileStore("app/configuration/sensor_config/config.yaml", "app/configuration/sensor_config/default.yaml")
+
+    @emiter.on('reset_sensors_config')
+    def reset_sensors_config():
+        sensor_config.reset_config()
+        for item in sensor_config.config.values():
+            set_registers_values(item)
+    
+    @emiter.on('change_sensors_config_by_path')
+    def change_sensors_config_by_path(path, value):
+        is_success = set_config_value_by_path(sensor_config.config, path, value)
+        # if 'unit_config' in path:
+        #     pass
+        # if 'correction' in path:
+        #     pass
+        # if 'variables' in path:
+        #     pass
+        if not is_success:
+            return False
+        sensor_config.save_config()
+        return True
+
+    return sensor_config

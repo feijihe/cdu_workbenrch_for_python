@@ -30,7 +30,7 @@ global buzzer
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
-setting_object, run_config, params_setting_config, pid_objects = init_config()
+run_config, params_setting_config, sensor_config, pid_objects = init_config()
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
@@ -68,8 +68,8 @@ async def switch_run_sensor(plugin_name, stop_sensor: Sensor, start_sensor: Sens
             if value != run_config.config['MB_server_config']['RunPump']['value']:
                 run_config.config['MB_server_config']['RunPump']['value'] = value
                 run_config.save_config()
-                target_duty = stop_sensor.data.get('DutyCycle', 0)
-                start_duty = start_sensor.data.get('DutyCycle', 0)
+                target_duty = stop_sensor._format_data('DutyCycle')
+                start_duty = start_sensor._format_data('DutyCycle')
                 end_duty = target_duty
                 emiter.emit('on_change_system_run_state', True)
                 while True:
@@ -263,7 +263,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化SNMP服务器
             init_snmp_server(config)
             # 初始化Modbus服务器
-            init_modbus_server(config, run_config, params_setting_config, alarm_config)
+            init_modbus_server(config, run_config, params_setting_config, alarm_config, sensor_config)
             
             # 初始化控制模式
             control_mode = ControlMode(

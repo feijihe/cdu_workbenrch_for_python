@@ -52,7 +52,7 @@ class Sensor(ABC):
         pass
 
     @property
-    def is_error(self):
+    def is_error(self) -> bool:
         return self.state == sensor_state['error']
 
     # def state(self) -> int:
@@ -74,6 +74,7 @@ class Sensor(ABC):
         for item in configs:
             key = item.get('key', 'value')
             if key not in self.data:
+                print('key "{key}" is not in data. {self.keys}')
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
             if not compare(value, item.get(key), item['comparator']):
@@ -86,6 +87,9 @@ class Sensor(ABC):
 
     def _format_data(self, key: str, data = None):
         """格式化数据"""
+        from app import sensor_config
+
+        conection_value = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {}).get('value', 0)
         if data is not None:
             value = data.get(key, 0)
         else:
@@ -109,7 +113,7 @@ class Sensor(ABC):
         finally:
             param_config['decimal_places'] = decimal_places
         if formula is None:
-            return value
+            return value + conection_value
 
         def replace_variable(match):
             var_name = match.group(1)
@@ -124,13 +128,13 @@ class Sensor(ABC):
             _value = evaluate_expression(expression)
             value = round(_value, decimal_places)
             self.formula_value[key] = value
-            return value
+            return value + conection_value
         except Exception as e:
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
             self.formula_value[key] = None
-            return value
+            return value + conection_value
         
     def _formate_hmi_data(self, key: str, data = None):
         """格式化HMI数据"""
