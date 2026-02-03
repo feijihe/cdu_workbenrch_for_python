@@ -13,6 +13,7 @@ from app.models import PID
     2: "Return Liquid Temperature & Flow", # 回液温度-流量 模式
     3: "Supply liquid temperature & DiffPressure", # 供液温度-压差 模式
     4: "Return Liquid Temperature & Temperature", # 回液温度-温度 模式
+    5: "Error Mode" # 错误模式
 }
 """
 
@@ -106,7 +107,8 @@ class ControlMode:
             1: self.SLT_flow,
             2: self.RLT_flow,
             3: self.SLT_diff_pressure,
-            4: self.RLT_diff_pressure
+            4: self.RLT_diff_pressure,
+            5: self.error_mode,
         }
         self.current_mode = 0
         self.set_current_mode(option["mode"])
@@ -205,6 +207,19 @@ class ControlMode:
         self._seek_return_liquid_temperature()
         pass
 
+    def error_mode(self):
+        """
+        错误模式
+        水泵切换到最大转速，二通阀全开
+        """
+        pump_max_duty = get_dict_value_by_path(self.params_setting_config.config, 'pump_params.max.value')
+        emiter.emit('plugin_control_by_name', 'Pumps', {
+            "DutyCycle": pump_max_duty
+        })
+        emiter.emit('plugin_control_by_name', 'Valves', {
+            "DutyCycle": 100
+        })
+
     def _seek_supply_liquid_temperature(self):
         def get_target_supply_temp():
             return get_dict_value_by_path(self.params_setting_config.config, 'supply_temp_params.target_value.value', )
@@ -294,26 +309,12 @@ class ControlMode:
     # 获取当前回液温度
     def _get_current_RLT(self):
         return self._get_current_temperature('T1')
-    
+
     def _get_current_temperature(self, sensor_name: str):
-        temp_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
-        if temp_plugin is None:
-            return 0
-        sensor = temp_plugin.get_sensor_by_name(sensor_name)
-        if sensor is None:
-            return 0
-        current_temp = sensor.get_cdu_data()["value"]
-        return current_temp
+        return self._get_sensor_value('Temperatures', sensor_name)
 
     def _get_current_flow(self):
-        flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
-        if flow_plugin is None:
-            return 0
-        sensor = flow_plugin.get_sensor_by_name('F1')
-        if sensor is None:
-            return 0
-        current_flow = sensor.get_cdu_data()["value"]
-        return current_flow
+        return self._get_sensor_value('Flows', 'F1')
     
     def _get_current_diff_pressure(self):
         diff_pressure_plugin = self.plugin_manager.get_computed_sensor_by_name("diff_pressure")
@@ -330,6 +331,19 @@ class ControlMode:
         max_value = params.get("max", {}).get('value', 100)
         return min(max(duty_cycle, min_value), max_value)
     
+    def _get_sensor_value(self, plugin_name, sensor_name):
+        plugin = self.plugin_manager.get_plugin_by_name(plugin_name)
+        if plugin is None:
+            return 0
+        sensor = plugin.get_sensor_by_name(sensor_name)
+        if sensor is None:
+            return 0
+        if sensor.is_error:
+            print(f"Sensor {sensor_name} is error, switch to error mode")
+            self.set_current_mode(5)
+            return 0
+        return sensor.get_cdu_data()["value"]
+
     def _get_dew_point_temp(self):
         from app import alarm_config
 
