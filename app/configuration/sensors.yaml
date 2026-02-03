@@ -395,7 +395,7 @@ computed_devices:
     unit: PSi
     type: pressure
     decimal_places: 1
-    name: P3-P1
+    name: diff_pressure
     address: 1603
     value:
       expression: Pressures.P5.value - Pressures.P1.value

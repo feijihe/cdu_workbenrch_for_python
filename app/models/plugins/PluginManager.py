@@ -99,7 +99,7 @@ class PluginManager:
         
         self.check_sensor_state()
 
-    def check_sensor_state(self, ):
+    def check_sensor_state(self):
         from app import alarm_config
         from app.models.Sensor import sensor_state
         from app.models.utils import compare
@@ -211,7 +211,13 @@ class PluginManager:
                         emiter.emit('mb_server_set_values', 'coils', address, [1])
                     else:
                         emiter.emit('mb_server_set_values', 'coils', address, [0])
-                
+    
+    def get_computed_sensor_by_name(self, name):
+        for computed_sensor in self.computed_sensors:
+            if computed_sensor['name'] == name:
+                return computed_sensor
+        return None
+
     # 获取所有插件数据
     def get_all_plugin_data(self) -> dict[str, dict]:
         data = {}
@@ -367,15 +373,12 @@ class PluginManager:
                 for index,[plugin_name, sensor_id, key] in enumerate(sensor_ids_and_keys):
                     plugin = self.get_plugin_by_name(plugin_name)
                     if plugin is None:
-                        print('111', plugin_name)
                         return None
                     sensor = plugin.get_sensor_by_name(sensor_id)
                     if sensor is None or sensor.is_error:
-                        print('2222')
                         return None
                     value = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key)
                     if value is None:
-                        print('1233333')
                         return None
                     _expression = _expression.replace(ex_tokens[index], str(value))
                 return _expression
