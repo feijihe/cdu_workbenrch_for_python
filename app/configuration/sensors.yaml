@@ -162,6 +162,8 @@ plugins:
               min: 0
               max: 1000
               decimal_places: 1
+            original_value: 
+              formula: $value + 0
         devices:
           F1:
             attrs:
@@ -378,6 +380,7 @@ computed_devices:
   Apporach_Temperature:
     unit: ℃
     type: temperature
+    label: 'Approach Temperature'
     decimal_places: 1
     name: T1-T2
     address: 1601
@@ -386,14 +389,16 @@ computed_devices:
   Cooling_Capacity:
     unit: kW
     type: other
+    label: 'Cooling Capacity'
     decimal_places: 1
     name: CAP
     address: 1602
     value:
-      expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * 4.2 / 60
+      expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.original_value * 4.2 / 60
   Differential_Pressure:
     unit: PSi
     type: pressure
+    label: 'Differential Pressure'
     decimal_places: 1
     name: diff_pressure
     address: 1603
@@ -403,6 +408,7 @@ computed_devices:
   Total_Flow:
     unit: L/Min
     type: flow
+    label: 'Total Flow'
     decimal_places: 1
     name: F1
     address: 1604

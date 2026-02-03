@@ -48,7 +48,7 @@ class ControlMode:
                  app,
                  plugin_manager: PluginManager,
                  pid_controllers: dict[str, PID],
-                 control_mode_config: FileStore,
+                 params_setting_config: FileStore,
                  run_config: FileStore,
                  option: Option = {"mode": 0}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
@@ -73,7 +73,7 @@ class ControlMode:
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
-        self.control_mode_config = control_mode_config
+        self.params_setting_config = params_setting_config
         self.control_config = {
             'valve': {
                 "task": None,
@@ -207,12 +207,12 @@ class ControlMode:
 
     def _seek_supply_liquid_temperature(self):
         def get_target_supply_temp():
-            return get_dict_value_by_path(self.control_mode_config.config, 'supply_temp_params.target_value.value', )
+            return get_dict_value_by_path(self.params_setting_config.config, 'supply_temp_params.target_value.value', )
         self._seek_temp(self._get_current_SLT, get_target_supply_temp)
     
     def _seek_return_liquid_temperature(self):
         def get_target_return_temp():
-            return get_dict_value_by_path(self.control_mode_config.config, 'return_temp_params.target_value.value')
+            return get_dict_value_by_path(self.params_setting_config.config, 'return_temp_params.target_value.value')
         self._seek_temp(self._get_current_RLT, get_target_return_temp)
 
     def _seek_temp(self, get_current_temp: Callable, get_target_value: Callable):
@@ -228,7 +228,7 @@ class ControlMode:
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
 
-        pump_min_duty = get_dict_value_by_path(self.control_mode_config.config, 'pump_params.min.value')
+        pump_min_duty = get_dict_value_by_path(self.params_setting_config.config, 'pump_params.min.value')
         emiter.emit('plugin_control_by_name', 'Pumps', {
             "DutyCycle": pump_min_duty
         }, get_run_pump_id())
@@ -237,7 +237,7 @@ class ControlMode:
         def _flow():
             flow_task = None
             if self.system_running and not self.switching:
-                target_value = get_dict_value_by_path(self.control_mode_config.config, target_value_key)
+                target_value = get_dict_value_by_path(self.params_setting_config.config, target_value_key)
                 current_value = get_current_value()
                 if target_value >= current_value:
                     """
@@ -323,7 +323,7 @@ class ControlMode:
         return current_diff_pressure
 
     def _calculate_duty_cycle(self, duty_cycle, config_key):
-        params = self.control_mode_config.config.get(config_key)
+        params = self.params_setting_config.config.get(config_key)
         if params is None:
             return duty_cycle
         min_value = params.get("min", {}).get('value', 0)

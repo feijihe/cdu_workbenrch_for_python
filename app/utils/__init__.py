@@ -458,7 +458,7 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     search_path(dict_data, default_path)
     return res
 
-def get_path_and_type_with_address(dict_data: dict) -> dict[str, dict]:
+def get_path_and_type_with_address(dict_data: dict) -> dict[int, dict]:
     res = {}
     address_path = get_key_map_path(dict_data, 'address')
     for address, path in address_path.items():

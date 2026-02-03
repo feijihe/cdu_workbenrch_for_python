@@ -222,3 +222,19 @@ def get_write_value(value, config):
         except Exception as e:
             raise ValueError(f"写入公式计算失败: {str(e)}") from e
     return write_value
+
+def get_variable_value(var_name):
+    from app import sensor_config
+
+    var_config= sensor_config.config.get('variables', {}).get(var_name)
+    if var_config is None:
+        print(f'Variable {var_name} not found')
+        return None
+    try:
+        val = var_config.get('value', 0)
+        value_list = var_config.get('values', [])
+        value_dict = {"value": item.get('value', 0) for item in value_list if item.get('id') == val}
+        return value_dict.get('value')
+    except Exception as e:
+        print(f"获取变量值失败: {str(e)}")
+        return None

@@ -5,6 +5,7 @@ from app.models.utils import merge_contiguous_addresses
 from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils.save_data_2_csv import save_data_2_csv
+from app.models.plugins.utils import get_variable_value
 import yaml
 import re
 
@@ -234,7 +235,7 @@ class PluginManager:
                 data.extend(_data)
 
         computed_data = self.get_computed_sensors()
-        data.extend(computed_data)
+        data.extend(computed_data[:4])
 
         return data
 
@@ -358,7 +359,7 @@ class PluginManager:
         """获取计算传感器值"""
         result = []
         computed_devices = self.sensors_config.get('computed_devices', {})
-        ex_pattern = r'[a-zA-Z_][a-zA-Z0-9_.\']*' # 匹配变量名 包含下划线和点号
+        ex_pattern = r'[a-zA-Z_\$][a-zA-Z0-9_.\']*' # 匹配变量名 包含下划线和点号
 
         for id, cfg in computed_devices.items():
             value_confg = cfg.get('value', {})
@@ -369,7 +370,8 @@ class PluginManager:
             def replace_value(expression) -> str | None:
                 _expression = expression
                 ex_tokens = re.findall(ex_pattern, expression)
-                sensor_ids_and_keys = [token.split('.') for token in ex_tokens]
+                variables = [token for token in ex_tokens if token.startswith('$')]
+                sensor_ids_and_keys = [token.split('.') for token in ex_tokens if token not in variables]
                 for index,[plugin_name, sensor_id, key] in enumerate(sensor_ids_and_keys):
                     plugin = self.get_plugin_by_name(plugin_name)
                     if plugin is None:
@@ -381,6 +383,12 @@ class PluginManager:
                     if value is None:
                         return None
                     _expression = _expression.replace(ex_tokens[index], str(value))
+                for var in variables:
+                    var_value = get_variable_value(var[1:])
+                    if var_value is None:
+                        continue
+                    _expression = _expression.replace(var, str(var_value))
+                
                 return _expression
             _expression = replace_value(expression)
             if _expression is None and value_confg.get('expression_backup') is not None:
@@ -399,7 +407,7 @@ class PluginManager:
                 result.append({
                     'Id': id, 
                     'name': cfg.get('name', ''), 
-                    'label': id, 
+                    'label': cfg.get('label', ''), 
                     'address': cfg.get('address', 0),
                     'type': cfg.get('type', 'other'), 
                     'unit': cfg.get('unit', ''), 
