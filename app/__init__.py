@@ -111,9 +111,6 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         if system_info['run'] == run_state:
             return False
             
-        # 更新并保存配置
-        run_config.config['MB_server_config']['system_run']['value'] = run_state
-        run_config.save_config()
         if write2mbs:
             address = run_config.config['MB_server_config']['system_run']['address']
             
@@ -285,8 +282,6 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                 try:
                     from app.models.MBServerApp.address import CONTROL_MODE_ADDRESS
                     control_mode.set_current_mode(mode)
-                    run_config.config['MB_server_config']['control_mode']['value'] = mode
-                    run_config.save_config()
                     if write2mbs:
                         emiter.emit('mb_server_set_values', 'holding_registers', CONTROL_MODE_ADDRESS, mode)
                 except Exception as e:

@@ -4,7 +4,7 @@ from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import set_timeout, get_path_and_type_with_address, get_time_zone_offset, set_config_value_by_path, calc_config_value
+from app.utils import set_timeout, get_time_zone_offset, set_config_value_by_path
 from app.models.MBServerApp.address import *
 
 
@@ -156,15 +156,11 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
             'ProductName': "CDU-20U",
         },
     )
-
-    params_setting_config_store = ModbusConfigStore(params_setting_config)
-    run_config_store = ModbusConfigStore(run_config, 'MB_server_config')
-    alarm_config_store = ModbusConfigStore(alarm_config, 'single')
-    sensor_config_store = ModbusConfigStore(sensor_config.config)
-    # control_mode_config_address = get_path_and_type_with_address(control_mode_config.config)
-    # alarm_config_address_map = get_path_and_type_with_address(alarm_config.config['single'])
-    # run_config_address_map = get_path_and_type_with_address(run_config.config['MB_server_config'])
-    # pid_params_config_address_map = get_path_and_type_with_address(pid_params_config.config)
+    mb_config_store = ModbusConfigStore()
+    mb_config_store.add_store(params_setting_config)
+    mb_config_store.add_store(run_config, 'MB_server_config')
+    mb_config_store.add_store(alarm_config, 'single')
+    mb_config_store.add_store(sensor_config)
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -183,7 +179,6 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
             values: 写入的值列表
         """
         def change_RUN_PUMP_ADDRESS(value):
-            emiter.emit('change_run_config_mbs', {'RunPump': value})
             # 冷备模式关闭另一个水杯
             if not run_config.config['MB_server_config']['HotBackupMode']['value']:
                 emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(value))
@@ -198,33 +193,14 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
         # 先检查普通地址处理器
         if address in address_handlers:
             address_handlers[address]()
+        
+        if mb_config_store.address_in_config('holding_registers', address):
+            mb_config_store._write_config('holding_registers', address, values[0])
             return
     
-        def validate_address_in_config(address, config: dict) -> bool:
-            return address in config and config[address].get('data_type') == 'holding_registers'
+        # def validate_address_in_config(address, config: dict) -> bool:
+        #     return address in config and config[address].get('data_type') == 'holding_registers'
         
-        # # 检查控制模式配置地址
-        # if validate_address_in_config(address, control_mode_config_address):
-        #     emiter.emit('change_control_mode_config', {control_mode_config_address[address]["path"]: values[0]})
-        #     return
-        
-        # if validate_address_in_config(address, alarm_config_address_map):
-        #     path = alarm_config_address_map[address].get('path')
-        #     emiter.emit('change_alarm_config', path, values[0])
-        #     return
-        # if validate_address_in_config(address, run_config_address_map):
-        #     path = run_config_address_map[address].get('path')
-        #     emiter.emit('change_run_config_mbs_by_path', path, values[0])
-        #     return
-        # if validate_address_in_config(address, sensor_config_address_map):
-        #     path = sensor_config_address_map[address].get('path')
-        #     emiter.emit('change_sensors_config_by_path', path, values[0])
-        #     return
-        # if validate_address_in_config(address, pid_params_config_address_map):
-        #     path = pid_params_config_address_map[address].get('path')
-        #     emiter.emit('change_pid_params_config_by_path', path, values[0])
-        #     return
-        # 处理插件控制
         emiter.emit('plugin_control_by_address', address, values)
     
     @mb_server_app.add_event_listener('write', 'coils')
@@ -245,21 +221,18 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
                 emiter.emit('reset_pid_params_config')
 
         def change_BACKUP_MODE(value):
-            emiter.emit('change_run_config_mbs', {'HotBackupMode': value})
             if not value:
                 cur_pump = run_config.config['MB_server_config']['RunPump'].get('value', '0')
                 # 冷备模式关闭另一个水杯
                 emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(cur_pump))
             emiter.emit('on_backup_mode_change', value)
 
-        coil_handlers = {
-            BACKUP_MODE_ADDRESS: lambda: change_BACKUP_MODE(bool(values[0])),
-            AUTO_SWITCH_TO_AUTO_MODE_ADDRESS: lambda: emiter.emit('change_run_config_mbs', {'AutoSwitchToAutoMode': bool(values[0])}),
-        }
-        
         # 执行对应的处理函数
-        if address in coil_handlers:
-            coil_handlers[address]()
+        if address == BACKUP_MODE_ADDRESS:
+            change_BACKUP_MODE(bool(values[0]))
+        
+        if mb_config_store.address_in_config('coils', address):
+            mb_config_store._write_config('coils', address, values[0])
             return
         # 处理插件控制
         emiter.emit('plugin_control_by_address', address, values)
@@ -302,12 +275,8 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
             return True
         if address in [SYSTEM_RUN_STATE_ADDRESS, RUN_PUMP_ADDRESS, CONTROL_MODE_ADDRESS, TIME_ZONE_ADDRESS]:
             return True
-        # if address in control_mode_config_address:
-        #     return True
-        # if address in alarm_config_address_map:
-        #     return True
-        # if address in pid_params_config_address_map:
-        #     return True
+        if mb_config_store.address_in_config(name, address):
+            return mb_config_store.write_interceptors(name, address, values)
 
         if not system_info['run']:
             print('系统未运行，不允许写入')
@@ -316,10 +285,6 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
         if address == 200: # 比例阀不做限制
             return True
         
-        # if address in run_config_address_map:
-        #     return True
-        # if address in sensor_config_address_map:
-        #     return True
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
     
@@ -328,23 +293,9 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
         'special_rules': {1: [0, 1], 10: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
 
-    # from .utils import set_registers_values
-
-    # for config in control_mode_config.config.values():
-    #     set_registers_values(config)
-    
+    mb_config_store.write_register_all()
 
     mbs_cfg = run_config.config['MB_server_config']
-    # for cfg in mbs_cfg.values():
-    #     set_registers_values(cfg)
-
-    # for items in alarm_config.config['single'].values():
-    #     for item in items:
-    #         set_registers_values(item)
-    
-    # for cfg in pid_params_config.config.values():
-    #     set_registers_values(cfg)
-    
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
     from app import on_backup_mode_change
     on_backup_mode_change(is_hot_backup_mode)
@@ -400,35 +351,9 @@ def init_config():
     from .models import FileStore, PID
     from .utils import get_pid_object
 
-    # setting_object = FileStore("app/configuration/settings.json", "app/configuration/default.json")
-    # setting_config = setting_object.config
-    # control_mode_config = FileStore("app/configuration/control_mode_config.yaml")
     params_setting_config = FileStore("app/configuration/params_settings.yaml")
     run_config = init_run_config()
     sensor_config = init_sensors_config()
-    # pid_params_config = init_pid_params_config()
-    
-    @emiter.on('change_params_setting_config')
-    def change_params_setting_config(path: str, value):
-        is_success = set_config_value_by_path(params_setting_config.config, path, value)
-        if not is_success:
-            return
-        params_setting_config.save_config()
-        if 'children' in path:
-            pid_config_key = path.split('.children')[0]
-            pid_config = get_dict_value_by_path(params_setting_config.config, pid_config_key)
-            pid_key = pid_config.get('pid_key')
-            if pid_key is None:
-                return
-            pid_obj = pid_objects.get(pid_key)
-            if pid_obj is None:
-                print(f'pid_key "{pid_key}" is not found.')
-                return
-
-            new_config = get_dict_value_by_path(params_setting_config.config, path)
-            new_value = new_config.get("value")
-            param_key = new_config.get('param_key', '')
-            pid_obj.change_option({param_key: new_value})
 
     @params_setting_config.change()
     def on_pid_params_config_change(config, old_config):
@@ -437,6 +362,11 @@ def init_config():
                 continue
             cfg = value.get('children')
             [Kp, Ki, Kd, Dt, min, max] = cfg
+            pid_obj = pid_objects.get(key)
+            if pid_obj is None:
+                print(f'pid_key "{key}" is not found.')
+                continue
+            new_target_value = get_dict_value_by_path(config, 'target_value.value')
             option = {
                 "Kp": Kp.get("value", 0),
                 "Ki": Ki.get("value", 0),
@@ -444,29 +374,10 @@ def init_config():
                 "Dt": Dt.get("value", 0),
                 "min_value": min.get("value", 0),
                 "max_value": max.get("value", 100),
+                "target_value": new_target_value,
             }
-            pid_obj = pid_objects.get(key)
-            if pid_obj is None:
-                continue
+            
             pid_obj.change_option(option)
-
-    @params_setting_config.change()
-    def params_setting_config_change(config: dict, old_config: dict):
-        for key, cfg in config.items():
-            pid_config = cfg.get('pid_config')
-            if pid_config is None:
-                continue
-            pid_key = pid_config.get('pid_key')
-            if pid_key is None:
-                continue
-            pid_obj = pid_objects.get(pid_key)
-            if pid_obj is None:
-                print(f'pid_key "{pid_key}" is not found.')
-                continue
-            old_cfg = old_config[key]
-            [new_target_value, old_target_value] = [get_dict_value_by_path(config, 'target_value.value') for config in [cfg, old_cfg]]
-            if new_target_value != old_target_value:
-                pid_obj.change_option({"target_value": new_target_value})
     
     pid_objects: dict[str, PID] = {}
     for cfg in params_setting_config.config.values():
@@ -514,25 +425,6 @@ def init_run_config():
             if value != cfg[key] and value != None:
                 is_changed = True
                 cfg[key] = value
-        if is_changed:
-            run_config.save_config()
-        return is_changed
-
-    @emiter.on('change_run_config_mbs')
-    def on_change_run_config_mbs(config: dict):
-        is_changed = False
-        for key, value in config.items():
-            cfg = run_config.config['MB_server_config']
-            if key not in cfg:
-                print(f"警告: 配置项 {key} 不存在于当前配置中")
-                continue
-            decimal_places = cfg[key].get('decimal_places', 0)
-            if decimal_places > 0:
-                value = calc_config_value(value, decimal_places)
-            if value != cfg[key]['value'] and value != None:
-                is_changed = True
-                cfg[key]['value'] = value
-                # @emiter.emit('mb_server_set_values', cfg['data_type'], cfg['address'], value)
         if is_changed:
             run_config.save_config()
         return is_changed
@@ -611,49 +503,14 @@ def init_ip_ctl():
 
 def init_pid_params_config():
     from .models import FileStore
-    from .utils import set_registers_values
 
     pid_params_config = FileStore("app/configuration/pid_params_config/config.yaml", "app/configuration/pid_params_config/default.yaml")
-    @emiter.on('reset_pid_params_config')
-    def reset_pid_params_config():
-        pid_params_config.reset_config()
-        for item in pid_params_config.config.values():
-            set_registers_values(item)
-
-    @emiter.on('change_pid_params_config_by_path')
-    def change_pid_params_config_by_path(path, value):
-        is_success = set_config_value_by_path(pid_params_config.config, path, value)
-        if not is_success:
-            return False
-        pid_params_config.save_config()
-        return True
 
     return pid_params_config
 
 def init_sensors_config():
     from .models import FileStore
-    from .utils import set_registers_values
 
     sensor_config = FileStore("app/configuration/sensor_config/config.yaml", "app/configuration/sensor_config/default.yaml")
-
-    @emiter.on('reset_sensors_config')
-    def reset_sensors_config():
-        sensor_config.reset_config()
-        for item in sensor_config.config.values():
-            set_registers_values(item)
-    
-    @emiter.on('change_sensors_config_by_path')
-    def change_sensors_config_by_path(path, value):
-        is_success = set_config_value_by_path(sensor_config.config, path, value)
-        # if 'unit_config' in path:
-        #     pass
-        # if 'correction' in path:
-        #     pass
-        # if 'variables' in path:
-        #     pass
-        if not is_success:
-            return False
-        sensor_config.save_config()
-        return True
 
     return sensor_config
