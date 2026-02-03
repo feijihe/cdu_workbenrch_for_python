@@ -12,7 +12,17 @@ class PumpSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        return self.open(0)
+        from app.utils import set_timeout
+
+        current_duty_cycle = self.data.get('DutyCycle', 0)
+
+        def close_pump(duty):
+            if duty <= 0:
+                self.open(0)
+                return 0
+            self.open(duty)
+            set_timeout(close_pump, 0.5, duty - 5)
+        close_pump(current_duty_cycle - 5)
     
     def open(self, duty_cycle: int = 20):
         emiter.emit('plugin_control_by_name', 'Pumps', {
