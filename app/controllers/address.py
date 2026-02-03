@@ -5,7 +5,7 @@ address_bp = Blueprint("address", __name__)
 
 @address_bp.route('/modbus/address', methods=["get"])
 def get_address_type():
-    from app import plugin_manager, alarm_config, run_config, pid_params_config, sensors_conection_config
+    from app import plugin_manager, alarm_config, run_config, pid_params_config, sensor_config
     
     sensor_address_list = []
     for plugin in plugin_manager.plugin_dict.values():

@@ -87,9 +87,9 @@ class Sensor(ABC):
 
     def _format_data(self, key: str, data = None):
         """格式化数据"""
-        from app import sensors_conection_config
+        from app import sensor_config
 
-        conection_value = sensors_conection_config.config.get(self.name, {}).get(key, {}).get('value', 0)
+        conection_value = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {}).get('value', 0)
         if data is not None:
             value = data.get(key, 0)
         else:
