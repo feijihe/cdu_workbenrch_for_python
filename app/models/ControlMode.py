@@ -79,18 +79,21 @@ class ControlMode:
                 "task": None,
                 "pid_flag": -1,
                 "plugin_name": "Valves",
+                "config_key": "valve_params",
                 "last_value": 0,
             }, 
             'pump': {
                 "task": None,
                 "plugin_name": "Pumps",
                 "pid_flag": 1,
+                "config_key": "pump_params",
                 "last_value": 0,
             }, 
             'fan': {
                 "task": None,
                 "plugin_name": "Fans",
                 "pid_flag": -1,
+                "config_key": "fan_params",
                 "last_value": 0,
             }
         }
@@ -271,15 +274,17 @@ class ControlMode:
     def _seek(self, config, pid_name: str, current_value: float, target_value):
         pid_obj = self.pid_controllers.get(pid_name)
         plugin_name = config.get('plugin_name', '')
+        config_key = config.get('config_key', '')
         if pid_obj is None:
             print(f"pid_obj is None, pid_name: {pid_name}, plugin_name: {plugin_name}")
             return -1
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
+        _duty_cycle = self._calculate_duty_cycle(duty_cycle, config_key)
         emiter.emit('plugin_control_by_name', plugin_name, {
-            "DutyCycle": duty_cycle
+            "DutyCycle": _duty_cycle
         }, get_run_pump_id() if plugin_name == 'Pumps' else None)
 
-        config['last_value'] = duty_cycle
+        config['last_value'] = _duty_cycle
         return pid_obj.dt
 
     # 获取当前供液温度
@@ -317,6 +322,14 @@ class ControlMode:
         current_diff_pressure = diff_pressure_plugin['original_value']
         return current_diff_pressure
 
+    def _calculate_duty_cycle(self, duty_cycle, config_key):
+        params = self.control_mode_config.config.get(config_key)
+        if params is None:
+            return duty_cycle
+        min_value = params.get("min", {}).get('value', 0)
+        max_value = params.get("max", {}).get('value', 100)
+        return min(max(duty_cycle, min_value), max_value)
+    
     def _get_dew_point_temp(self):
         from app import alarm_config
 
