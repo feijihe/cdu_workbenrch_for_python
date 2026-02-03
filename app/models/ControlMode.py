@@ -271,7 +271,7 @@ class ControlMode:
     def _get_target_temp(self):
         _target_temp = get_dict_value_by_path(self.control_mode_config.config, 'target_temp.value')
         dew_point_temp = self._get_dew_point_temp()
-        target_temp = max(dew_point_temp, _target_temp.target_value)
+        target_temp = max(dew_point_temp, _target_temp)
         return target_temp
     
     def check_light_state(self):
