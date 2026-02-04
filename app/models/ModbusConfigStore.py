@@ -56,6 +56,9 @@ class ModbusConfigStore():
         config = data['config']
         set_config_value_by_path(config, path, value)
         data['store'].save_config()
+
+        emiter.emit('on_modbus_config_change', path, value)
+        
         if self._after_write_callback:
             self._after_write_callback(data['config'])
 

@@ -175,6 +175,16 @@ def on_backup_mode_time_change():
     if not is_hot_backup_mode:
         pump_start_auto_switch()
 
+@emiter.on('on_modbus_config_change')
+def on_modbus_config_change(path, value):
+    if 'RunPump.children' in path:
+        emiter.emit('on_backup_mode_time_change')
+    if 'TimeZone' in path:
+        emiter.emit('change_time_zone', value)
+    if 'pid' in path:
+        emiter.emit('on_pid_change', path)
+    return True
+
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
