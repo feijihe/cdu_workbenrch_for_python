@@ -133,11 +133,12 @@ class Plugin():
         i = 0
         def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
+            is_init = len(self.data) == 0
             for key in sensor.keys:
                 value = item.get(key)
                 write_value = sensor._formate_hmi_data(key, item)
                 map_address = self.index + i
-                if len(self.data) == 0:
+                if is_init:
                     emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     self._address_config_list.append({
                         "address": map_address,
@@ -151,6 +152,11 @@ class Plugin():
                             emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
             state_address = self.index + i
+            if is_init:
+                self._address_config_list.append({
+                    "address": state_address,
+                    "description": f"{sensor.name} State"
+                })
             state = sensor.state
             emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
             i += 1
@@ -200,8 +206,11 @@ class Plugin():
                             # 处理返回None的情况
                             if result is None:
                                 data.append(None)
-                            else:
+                            elif isinstance(result, list):
                                 data.extend(result)
+                            else:
+                                # 异步结果或其他类型，暂时跳过
+                                data.append(None)
                         result_list.append(data)
                 else:
                     data = emiter.emit('modbus_client_read', cfg['read_method'], cfg['address'], cfg['count'], cfg['slave'])
@@ -322,7 +331,9 @@ class Plugin():
         # start_sensor.open()
         # set_timeout(stop_sensor.close, delay_time)
         async def fn():
-            await emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
+            result = emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
+            if not isinstance(result, list):
+                await result
         set_timeout(fn, 0)
         # emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
     

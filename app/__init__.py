@@ -30,7 +30,7 @@ global buzzer
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
-run_config, params_setting_config, sensor_config, pid_objects = init_config()
+run_config, params_config, sensor_config, pid_objects = init_config()
 # run_config = init_run_config()
 # light_manager = init_light_manager()
 alarm_config = init_alarm_config()
@@ -176,6 +176,16 @@ def on_backup_mode_time_change():
     if not is_hot_backup_mode:
         pump_start_auto_switch()
 
+@emiter.on('on_modbus_config_change')
+def on_modbus_config_change(path, value):
+    if 'RunPump.children' in path:
+        emiter.emit('on_backup_mode_time_change')
+    if 'TimeZone' in path:
+        emiter.emit('change_time_zone', value)
+    if 'pid' in path:
+        emiter.emit('on_pid_change', path)
+    return True
+
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
@@ -262,14 +272,14 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化SNMP服务器
             init_snmp_server(config)
             # 初始化Modbus服务器
-            init_modbus_server(config, run_config, params_setting_config, alarm_config, sensor_config)
+            init_modbus_server(config, run_config, params_config, alarm_config, sensor_config)
             
             # 初始化控制模式
             control_mode = ControlMode(
                 app, 
                 plugin_manager=plugin_manager, 
                 pid_controllers=pid_objects,
-                params_setting_config=params_setting_config,
+                params_config=params_config,
                 run_config=run_config,
                 option={
                     "mode": run_config.config.get('MB_server_config', {})['control_mode']['value'],
