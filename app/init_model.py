@@ -195,7 +195,7 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
             address_handlers[address]()
         
         if mb_config_store.address_in_config('holding_registers', address):
-            mb_config_store._write_config('holding_registers', address, values[0])
+            mb_config_store.write_config('holding_registers', address, values[0])
             return
     
         # def validate_address_in_config(address, config: dict) -> bool:
@@ -232,7 +232,7 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
             change_BACKUP_MODE(bool(values[0]))
         
         if mb_config_store.address_in_config('coils', address):
-            mb_config_store._write_config('coils', address, values[0])
+            mb_config_store.write_config('coils', address, values[0])
             return
         # 处理插件控制
         emiter.emit('plugin_control_by_address', address, values)
@@ -355,9 +355,11 @@ def init_config():
     sensor_config = FileStore("app/configuration/sensor_config/config.yaml", "app/configuration/sensor_config/default.yaml")
 
     @params_config.change()
-    def on_pid_params_config_change(config, old_config):
+    def on_params_config_change(config, old_config):
         for key, value in config.items():
             if key not in old_config:
+                continue
+            if 'children' not in value:
                 continue
             cfg = value.get('children')
             [Kp, Ki, Kd, Dt, min, max] = cfg

@@ -55,7 +55,8 @@ class ModbusConfigStore():
     def _update_config(self, index: int, path: str, value):
         data = self.datas[index]
         config = data['config']
-        set_config_value_by_path(config, path, value)
+        if not set_config_value_by_path(config, path, value):
+            return
         data['store'].save_config()
 
         emiter.emit('on_modbus_config_change', path, value)
@@ -63,7 +64,7 @@ class ModbusConfigStore():
         if self._after_write_callback:
             self._after_write_callback(data['config'])
 
-    def _write_config(self, data_type, address: int, value: int):
+    def write_config(self, data_type, address: int, value: int):
         if not self.address_in_config(data_type, address):
             return
         index = self.address_config[address]['index']
@@ -102,6 +103,10 @@ class ModbusConfigStore():
             from app.utils import to_u16
             write_value = to_u16(int(value))
             emiter.emit('mb_server_set_values', data_type, address, [write_value])
+            if 'max' in config and isinstance(config['max'], dict):
+                self.write_register(config['max'], index)
+            if 'min' in config and isinstance(config['min'], dict):
+                self.write_register(config['min'], index)
         if 'children' in config and isinstance(config['children'], list):
             for child in config['children']:
                 self.write_register(child, index)
@@ -132,38 +137,58 @@ class ModbusConfigStore():
             return True
         if 'min' in path:
             max_config_path = path.replace('min', 'max')
-            max_config = get_dict_value_by_path(config, max_config_path)
+            max_config = get_dict_value_by_path(data['config'], max_config_path)
             if max_config is not None:
                 max_value = max_config.get('value', calc_value)
-                if calc_value > max_value:
+                if calc_value >= max_value:
                     print(f'address=[{address}], value is {value} can not more than {max_value}')
                     return False
         if 'max' in path:
             min_config_path = path.replace('max', 'min')
-            min_config = get_dict_value_by_path(config, min_config_path)
+            min_config = get_dict_value_by_path(data['config'], min_config_path)
             if min_config is not None:
                 min_value = min_config.get('value', calc_value)
-                if calc_value < min_value:
+                if calc_value <= min_value:
                     print(f'address=[{address}], value is {calc_value} can not less than {min_value}')
                     return False
+        if not self._range_valid(config, calc_value):
+            return False
+        if not self._threshold_valid(config, calc_value):
+            return False
+        if not self._special_rules_valid(config, calc_value):
+            return False
+        return True
+
+    def _range_valid(self, config, value):
         if "range" in config:
-            if calc_value < config["range"].get("from", float('-inf')):
-                print(f'address=[{address}], value is {calc_value} can not less than {config["range"].get("from")}.')
+            range_config = config["range"]
+            if value < range_config.get("from", float('-inf')):
+                print(f'address is {config["address"]} value is {value} can not less than {range_config.get("from")}.')
                 return False
-            if calc_value > config["range"].get("to", float('inf')):
-                print(f'address=[{address}], value is {calc_value} can not more than {config["range"].get("to")}')
+            if value > range_config.get("to", float('inf')):
+                print(f'address is {config["address"]} value is {value} can not more than {range_config.get("to")}')
                 return False
+        return True
+    
+    def _threshold_valid(self, config, value):
         if "min" in config or "max" in config:
-            min_value = config.get("min", calc_value)
-            max_value = config.get("max", calc_value)
-            if calc_value < min_value or calc_value > max_value:
-                print(f'address is {address}, value is {calc_value} not in range {min_value} to {max_value}')
+            min_value = config.get("min", value)
+            if isinstance(min_value, dict):
+                min_value = min_value.get('value', value)
+            max_value = config.get("max", value)
+            if isinstance(max_value, dict):
+                max_value = max_value.get('value', value)
+            if value < min_value or value > max_value:
+                print(f'address is {config["address"]}, value is {value} not in range {min_value} to {max_value}')
                 return False
+        return True
+
+    def _special_rules_valid(self, config, value):
         if "special_rules" in config:
             special_rules = config["special_rules"]
             if isinstance(special_rules, list):
-                if calc_value not in special_rules:
-                    print(f'address is {address} value is {calc_value} not in special rules {special_rules}')
+                if value not in special_rules:
+                    print(f'address is {config["address"]} value is {value} not in special rules {special_rules}')
                     return False
         return True
 
