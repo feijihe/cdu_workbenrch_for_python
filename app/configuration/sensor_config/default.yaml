@@ -1,10 +1,66 @@
 correction: 
+  T1:
+    value:
+      address: 2030
+      description: 二次侧回水温度修正值
+      value: 0
+      range: 
+        from: 0
+        to: 30
+  T3:
+    value:
+      address: 2031
+      description: 二次侧供水温度修正值
+      value: 0
+      range: 
+        from: 0
+        to: 30
+  P1:
+    value:
+      address: 2032
+      description: 二次侧回水压力修正值
+      value: 0
+      range: 
+        from: 0
+        to: 145
+  P3:
+    value:
+      address: 2033
+      description: 二次侧供水压力修正值
+      value: 0
+      range: 
+        from: 0
+        to: 145
   F1:
     value:
       address: 2034
-      decimal_places: 1
       description: 二次侧流量修正值
       value: 0
+      range: 
+        from: 0
+        to: 100
+  PHT1:
+    Temperature:
+      address: 2035
+      description: 环境温度修正值
+      value: 0
+      range: 
+        from: 0
+        to: 50
+    dew_point:
+      address: 2036
+      description: 露点温度修正值
+      value: 0
+      range: 
+        from: 0
+        to: 50
+    Humidity:
+      address: 2037
+      description: 相对湿度修正值
+      value: 0
+      range: 
+        from: 0
+        to: 100
 unit_config:
   Flows:
     description: 流量单位

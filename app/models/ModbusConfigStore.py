@@ -97,7 +97,8 @@ class ModbusConfigStore():
                         'description': config.get('description', '')
                     }
             decimal_places = config.get('decimal_places', 0)
-            value = config.get('value', 0)
+            key = config.get('key', 'value')
+            value = config.get(key, 0)
             if decimal_places > 0:
                 value = value * (10 ** decimal_places)
             from app.utils import to_u16

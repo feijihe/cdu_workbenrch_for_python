@@ -1,14 +1,4 @@
 diff_pressure_params:
-  max:
-    address: 2010
-    decimal_places: 1
-    description: 压力可设置值的上限
-    value: 45
-  min:
-    address: 2011
-    decimal_places: 1
-    description: 压力可设置值的下限
-    value: 5
   pid_config:
     children:
     - address: 71
@@ -30,7 +20,19 @@ diff_pressure_params:
   target_value:
     address: 2003
     decimal_places: 1
-    value: 11.0
+    description: 目标压差
+    value: 44.0
+    max:
+      address: 2010
+      decimal_places: 1
+      description: 压力可设置值的上限
+      value: 45
+    min:
+      address: 2011
+      decimal_places: 1
+      description: 压力可设置值的下限
+      value: 4.0
+    value: 44.0
 fan_params:
   max:
     address: 2025
@@ -62,16 +64,6 @@ fan_params:
     control: Fans
     pid_key: fan_pid
 flow_params:
-  max:
-    address: 2012
-    decimal_places: 1
-    description: 流量可设置值的上限
-    value: 60
-  min:
-    address: 2013
-    decimal_places: 1
-    description: 流量可设置值的下限
-    value: 10
   pid_config:
     children:
     - address: 61
@@ -93,13 +85,19 @@ flow_params:
   target_value:
     address: 2002
     decimal_places: 1
+    description: 目标流量
+    max:
+      address: 2012
+      decimal_places: 1
+      description: 流量可设置值的上限
+      value: 60
+    min:
+      address: 2013
+      decimal_places: 1
+      description: 流量可设置值的下限
+      value: 10
     value: 30.0
 pump_params:
-  # critical:
-  #   address: 2023
-  #   decimal_places: 1
-  #   description: 比例阀动作临界值
-  #   value: 80
   max:
     address: 2021
     decimal_places: 1
@@ -114,55 +112,57 @@ return_temp_params:
   target_value:
     address: 2001
     decimal_places: 1
-    description: 目标返回温度
+    description: 目标回水温度
     value: 40.0
 supply_temp_params:
   dewPoint:
     address: 2016
     decimal_places: 1
     description: 防凝露安全值ΔT露
+    max: 10
     value: 3
-  max:
-    address: 2014
-    decimal_places: 1
-    description: 二次侧供水温度设定点范围上限
-    value: 45
-  min:
-    address: 2015
-    decimal_places: 1
-    description: 二次侧供水温度设定点范围下限
-    value: 0
   target_value:
     address: 2000
     decimal_places: 1
-    description: 二次侧供水目标温度
+    description: 目标供应温度
+    max:
+      address: 2014
+      decimal_places: 1
+      description: 二次侧供水温度设定点范围上限
+      max: 100
+      value: 45
+    min:
+      address: 2015
+      decimal_places: 1
+      description: 二次侧供水温度设定点范围下限
+      max: 100
+      value: 0
     value: 40.0
   tempDewPoiot:
     address: 2017
     decimal_places: 1
     description: 露点温度T露临时替代值
+    max: 50
     value: 35
 valve_params:
-  # critical:
-  #   address: 2020
-  #   decimal_places: 1
-  #   description: 比例阀动作临界值
-  #   value: 10.0
   max:
     address: 2018
     decimal_places: 1
     description: 运行时最大开度
+    max: 100
     value: 100
   min:
     address: 2019
     decimal_places: 1
     description: 运行时最小开度
+    max: 100
     value: 0
   opening:
     address: 2024
     decimal_places: 1
-    value: 0
     description: 待机时默认开度
+    max: 100
+    value: 0
   pid_config:
     children:
     - address: 65
