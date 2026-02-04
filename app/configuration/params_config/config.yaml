@@ -114,6 +114,7 @@ return_temp_params:
   target_value:
     address: 2001
     decimal_places: 1
+    description: 目标返回温度
     value: 40.0
 supply_temp_params:
   dewPoint:
@@ -134,6 +135,7 @@ supply_temp_params:
   target_value:
     address: 2000
     decimal_places: 1
+    description: 目标供应温度
     value: 40.0
   tempDewPoiot:
     address: 2017
@@ -163,19 +165,19 @@ valve_params:
     description: 待机时默认开度
   pid_config:
     children:
-    - address: 61
+    - address: 65
       decimal_places: 2
       param_key: Kp
       value: 0.3
-    - address: 62
+    - address: 66
       decimal_places: 2
       param_key: Ki
       value: 0.0
-    - address: 63
+    - address: 67
       decimal_places: 2
       param_key: Kd
       value: 0.0
-    - address: 64
+    - address: 68
       param_key: Dt
       value: 2
     pid_key: valve_pid

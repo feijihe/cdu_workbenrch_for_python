@@ -10,36 +10,47 @@ MB_server_config:
     address: 11
     children:
     - address: 31
+      description: 自动切换到自动模式时间间隔(h)
       value: 0
     - address: 32
+      description: 自动切换到自动模式时间间隔(m)
       value: 2
     - address: 33
+      description: 自动切换到自动模式时间间隔(s)
       value: 0
     data_type: coils
-    delay: 60
+    description: 自动切换到自动模式
     value: false
   HotBackupMode:
     address: 10
     data_type: coils
+    description: 热备份模式
     value: false
   RunPump:
     address: 15
     children:
     - address: 34
+      description: 冷备模式水泵轮询时间间隔(h)
       value: 0
     - address: 35
+      description: 冷备模式水泵轮询时间间隔(m)
       value: 0
     - address: 36
+      description: 冷备模式水泵轮询时间间隔(s)
       value: 0
     data_type: holding_registers
+    description: 冷不模式运行的水泵
     value: 1
   TimeZone:
     address: 41
+    description: 时区设置
     value: 0
   control_mode:
     address: 11
+    description: 控制模式
     value: 0
   system_run:
     address: 1
     data_type: holding_registers
+    description: 系统是否运行
     value: true
