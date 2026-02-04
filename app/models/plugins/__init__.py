@@ -200,8 +200,11 @@ class Plugin():
                             # 处理返回None的情况
                             if result is None:
                                 data.append(None)
-                            else:
+                            elif isinstance(result, list):
                                 data.extend(result)
+                            else:
+                                # 异步结果或其他类型，暂时跳过
+                                data.append(None)
                         result_list.append(data)
                 else:
                     data = emiter.emit('modbus_client_read', cfg['read_method'], cfg['address'], cfg['count'], cfg['slave'])
@@ -322,7 +325,9 @@ class Plugin():
         # start_sensor.open()
         # set_timeout(stop_sensor.close, delay_time)
         async def fn():
-            await emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
+            result = emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
+            if not isinstance(result, list):
+                await result
         set_timeout(fn, 0)
         # emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
     
