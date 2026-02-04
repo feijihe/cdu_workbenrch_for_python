@@ -351,11 +351,11 @@ def init_config():
     from .models import FileStore, PID
     from .utils import get_pid_object
 
-    params_setting_config = FileStore("app/configuration/params_settings.yaml")
+    params_config = FileStore("app/configuration/params_config/config.yaml", "app/configuration/params_config/default.yaml")
     run_config = init_run_config()
-    sensor_config = init_sensors_config()
+    sensor_config = FileStore("app/configuration/sensor_config/config.yaml", "app/configuration/sensor_config/default.yaml")
 
-    @params_setting_config.change()
+    @params_config.change()
     def on_pid_params_config_change(config, old_config):
         for key, value in config.items():
             if key not in old_config:
@@ -380,7 +380,7 @@ def init_config():
             pid_obj.change_option(option)
     
     pid_objects: dict[str, PID] = {}
-    for cfg in params_setting_config.config.values():
+    for cfg in params_config.config.values():
         pid_config = cfg.get("pid_config")
         if pid_config is None:
             continue
@@ -388,7 +388,7 @@ def init_config():
         pid_key = pid_config.get('pid_key')
         pid_objects[pid_key] = get_pid_object(pid_config["children"], target_value)
     
-    return run_config, params_setting_config, sensor_config, pid_objects
+    return run_config, params_config, sensor_config, pid_objects
 
 def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
     """初始化Modbus客户端"""
@@ -428,21 +428,6 @@ def init_run_config():
         if is_changed:
             run_config.save_config()
         return is_changed
-
-    @emiter.on('change_run_config_mbs_by_path')
-    def change_run_config_mbs_by_path(path, value):
-        is_success = set_config_value_by_path(run_config.config['MB_server_config'], path, value)
-        if not is_success:
-            return
-        run_config.save_config()
-        if 'RunPump.children' in path:
-            emiter.emit('on_backup_mode_time_change')
-        if 'TimeZone' in path:
-            time_zone = get_time_zone_offset(value)
-            emiter.emit('change_time_zone', time_zone)
-        if 'pid' in path:
-            emiter.emit('on_pid_change', path)
-        return True
 
     return run_config
 
@@ -489,7 +474,8 @@ def init_time_zone_clock(run_config):
     # clock.start()
 
     @emiter.on('change_time_zone')
-    def change_time_zone(time_zone):
+    def change_time_zone(value):
+        time_zone = get_time_zone_offset(value)
         clock.set_timezone(time_zone)
         return clock.timezone
 
@@ -500,17 +486,3 @@ def init_ip_ctl():
 
     ip_ctl = IpControl()
     return ip_ctl
-
-def init_pid_params_config():
-    from .models import FileStore
-
-    pid_params_config = FileStore("app/configuration/pid_params_config/config.yaml", "app/configuration/pid_params_config/default.yaml")
-
-    return pid_params_config
-
-def init_sensors_config():
-    from .models import FileStore
-
-    sensor_config = FileStore("app/configuration/sensor_config/config.yaml", "app/configuration/sensor_config/default.yaml")
-
-    return sensor_config

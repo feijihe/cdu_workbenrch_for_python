@@ -48,7 +48,7 @@ class ControlMode:
                  app,
                  plugin_manager: PluginManager,
                  pid_controllers: dict[str, PID],
-                 params_setting_config: FileStore,
+                 params_config: FileStore,
                  run_config: FileStore,
                  option: Option = {"mode": 0}):
         if option["mode"] not in [0, 1, 2, 3, 4]:
@@ -73,7 +73,7 @@ class ControlMode:
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
-        self.params_setting_config = params_setting_config
+        self.params_config = params_config
         self.control_config = {
             'valve': {
                 "task": None,
@@ -172,14 +172,14 @@ class ControlMode:
         set_timeout(__switch_auto_mode, timeout_interval)
 
     def flow_valve(self):
-        valve_duty = self.params_setting_config.config['valve_params']['target_value']['value']
+        valve_duty = self.params_config.config['valve_params']['target_value']['value']
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })
         self._seek_flow()
 
     def diff_pressure_valve(self):
-        valve_duty = self.params_setting_config.config['valve_params']['target_value']['value']
+        valve_duty = self.params_config.config['valve_params']['target_value']['value']
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })
@@ -194,15 +194,15 @@ class ControlMode:
         self._seek_diff_pressure()
     
     def _seek_temp(self):
-        pid_key = get_dict_value_by_path(self.params_setting_config.config, 'target_temp.pid_key')
+        pid_key = get_dict_value_by_path(self.params_config.config, 'target_temp.pid_key')
         self._seek_by_sensor(self.control_config['valve'], pid_key, self._get_current_temperature, self._get_target_temp)
 
     def _seek_flow(self):
-        pid_key = get_dict_value_by_path(self.params_setting_config.config, 'target_flow.pid_key')
+        pid_key = get_dict_value_by_path(self.params_config.config, 'target_flow.pid_key')
         self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_flow)
 
     def _seek_diff_pressure(self):
-        pid_key = get_dict_value_by_path(self.params_setting_config.config, 'diff_pressure.pid_key')
+        pid_key = get_dict_value_by_path(self.params_config.config, 'diff_pressure.pid_key')
         self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_diff_pressure)
     
     def _seek_by_sensor(self, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
@@ -269,7 +269,7 @@ class ControlMode:
         return current_temperature
 
     def _get_target_temp(self):
-        _target_temp = get_dict_value_by_path(self.params_setting_config.config, 'target_temp.value')
+        _target_temp = get_dict_value_by_path(self.params_config.config, 'target_temp.value')
         dew_point_temp = self._get_dew_point_temp()
         target_temp = max(dew_point_temp, _target_temp)
         return target_temp
