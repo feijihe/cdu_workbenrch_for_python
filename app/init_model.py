@@ -146,7 +146,7 @@ def init_modbus_client_manager():
 def init_modbus_server(config, run_config, params_setting_config, alarm_config, sensor_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp
-    from .models import ModbusConfigStore
+    from .models.ModbusConfigStore import mb_config_store
     mb_server_app = MBServerApp(
         address_length=65535,
         identity_info_name={
@@ -156,7 +156,7 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
             'ProductName': "CDU-20U",
         },
     )
-    mb_config_store = ModbusConfigStore()
+    
     mb_config_store.add_store(params_setting_config)
     mb_config_store.add_store(run_config, 'MB_server_config')
     mb_config_store.add_store(alarm_config, 'single')
@@ -347,7 +347,6 @@ def init_snmp_server(config):
     return snmp_app
 
 def init_config():
-    """初始化PID控制器"""
     from .models import FileStore, PID
     from .utils import get_pid_object
 

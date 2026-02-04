@@ -1,22 +1,22 @@
-from quart import Blueprint, request, jsonify
+from quart import Blueprint, jsonify
 from app.controllers.utils import get_response_data
 
 address_bp = Blueprint("address", __name__)
 
 @address_bp.route('/modbus/address', methods=["get"])
 def get_address_type():
-    from app import plugin_manager, alarm_config, run_config, pid_params_config, sensor_config
+    from app import plugin_manager
+    from app.models.ModbusConfigStore import mb_config_store
     
     sensor_address_list = []
     for plugin in plugin_manager.plugin_dict.values():
         sensor_address_list.extend(plugin._address_config_list)
-    
-    for config in alarm_config.config['single'].values():
-        for cfg in config:
-            sensor_address_list.append({
-                "address": cfg['address'],
-                "description": cfg.get('description', '')
-            })
 
+    for item in mb_config_store.address_config.values():
+        sensor_address_list.append({
+            "address": item['address'],
+            "data_type": item['data_type'],
+            "description": item.get('description', '')
+        })
 
     return jsonify(get_response_data(sensor_address_list)), 200

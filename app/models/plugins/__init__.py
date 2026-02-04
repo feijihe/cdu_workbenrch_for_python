@@ -133,11 +133,12 @@ class Plugin():
         i = 0
         def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
+            is_init = len(self.data) == 0
             for key in sensor.keys:
                 value = item.get(key)
                 write_value = sensor._formate_hmi_data(key, item)
                 map_address = self.index + i
-                if len(self.data) == 0:
+                if is_init:
                     emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     self._address_config_list.append({
                         "address": map_address,
@@ -151,6 +152,11 @@ class Plugin():
                             emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
             state_address = self.index + i
+            if is_init:
+                self._address_config_list.append({
+                    "address": state_address,
+                    "description": f"{sensor.name} State"
+                })
             state = sensor.state
             emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
             i += 1
