@@ -250,14 +250,14 @@ class PluginManager:
 
     # 插件注册完成后调用
     def register_finish(self):
-        with open('app/configuration/data_store.config.yaml', 'r', encoding='utf-8') as file:
-            data_store_config = yaml.safe_load(file)
+        from app import global_config
 
         with open('app/configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
             self.error_backup_sensor_config = yaml.safe_load(file)
         
-        if data_store_config['enable']:
-            schedule_cron_job(self._save_data_2_file, data_store_config['cron'])
+        data_storage = global_config['data_storage']
+        if data_storage['enable']:
+            schedule_cron_job(self._save_data_2_file, data_storage['cron'], path=data_storage['path'])
 
     @property
     def data(self):
@@ -413,8 +413,8 @@ class PluginManager:
                 result.append(None)
         return result
 
-    def _save_data_2_file(self):
+    def _save_data_2_file(self, path: str):
         data = self.data
         if data is None:
             return
-        save_data_2_csv(data)
+        save_data_2_csv(data, path)
