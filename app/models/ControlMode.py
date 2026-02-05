@@ -297,7 +297,7 @@ class ControlMode:
         _duty_cycle = self._calculate_duty_cycle(duty_cycle, config_key)
         emiter.emit('plugin_control_by_name', plugin_name, {
             "DutyCycle": _duty_cycle
-        }, get_run_pump_id() if plugin_name == 'Pumps' else None)
+        }, get_run_pump_id() if plugin_name == 'Pumps' else None, False)
 
         config['last_value'] = _duty_cycle
         return pid_obj.dt
