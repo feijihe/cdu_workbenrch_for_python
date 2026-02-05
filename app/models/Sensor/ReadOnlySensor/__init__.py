@@ -22,7 +22,7 @@ class ReadOnlySensor(Sensor):
         value = to_i16(value)
         if self.name == 'LE1' or self.name == 'LI1':
             return sensor_state['work']
-        if abs(value - 0) < 5 or abs(value + 2000) < 5:
+        if abs(value - 0) < 30 or abs(value + 2000) < 30:
             return sensor_state['error']
     
         return super().calcul_state()

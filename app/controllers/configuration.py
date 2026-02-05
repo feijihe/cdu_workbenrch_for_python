@@ -4,10 +4,10 @@ configuration_bp = Blueprint("configuration", __name__)
 
 @configuration_bp.route("/configuration", methods=["GET"])
 async def get_configuration():
-    from app import params_setting_config
+    from app import params_config
     from app import plugin_manager
 
-    config = params_setting_config.config
+    config = params_config.config
     valve_plugin = plugin_manager.get_plugin_by_name('Valves')
     res = {}
     for key, value in config.items():
@@ -18,14 +18,14 @@ async def get_configuration():
 
 @configuration_bp.route("/configuration", methods=["POST"])
 async def set_configuration():
-    from app import params_setting_config
+    from app import params_config
 
     json_data = await request.json
     # 遍历请求字段替换原配置
     for key, value in json_data.items():
-        params_setting_config.config[key]['value'] = value
+        params_config.config[key]['value'] = value
 
-    result = params_setting_config.save_config()
+    result = params_config.save_config()
     if not result:
         return jsonify({"code": 1, "message": "set config failed"}), 200, {"Content-Type": "application/json"}
 
