@@ -220,11 +220,11 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
                 return
         if address == RESET_THRESHOLD_SETTINGS_ADDRESS:
             if values[0]:
-                emiter.emit(alarm_config_key)
+                mb_config_store.reset_register_config_by_key(alarm_config_key)
                 return
         if address == RESET_PARAMS_SETTINGS_ADDRESS:
             if values[0]:
-                emiter.emit(params_config_key)
+                mb_config_store.reset_register_config_by_key(params_config_key)
                 return
 
         def change_BACKUP_MODE(value):
