@@ -308,8 +308,11 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     from app import on_backup_mode_change
     on_backup_mode_change(is_hot_backup_mode)
 
-    clock = init_time_zone_clock(run_config)
+    clock = init_time_zone_clock()
     clock.start()
+    time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
+    clock.set_timezone(time_zone)
+    
     ip_ctl = init_ip_ctl()
     try:
         eth1_ip_addr = ip_ctl.get_interface_ip("eth1")
@@ -474,12 +477,10 @@ def init_alarm_config():
 
     return alarm_config
 
-def init_time_zone_clock(run_config):
+def init_time_zone_clock():
     from .models.TimeZoneClock import clock
 
     # clock = TimeZoneClock()
-    time_zone = get_time_zone_offset(run_config.config['MB_server_config']['TimeZone']['value'])
-    clock.set_timezone(time_zone)
     # clock.start()
 
     @emiter.on('change_time_zone')

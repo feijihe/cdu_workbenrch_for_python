@@ -101,14 +101,12 @@ class TimeZoneClock:
         self.registers = RegisterBank()
         self._running = False
         self._lock = threading.Lock()
-
-        self._update_from_system_time()
-        logger.info(f"Initialized clock with timezone {self.timezone.value:+d}")
         
     def _update_from_system_time(self):
         utc_now = datetime.datetime.now(datetime.timezone.utc)
         target_time = utc_now + datetime.timedelta(hours=self.timezone.value)
         self._update_registers(target_time)
+        logger.info(f"Initialized clock with timezone {self.timezone.value:+d}")
 
     def set_datetime(self, year: int, month: int, day: int, hour: int, minute: int, second: int):
         dt = datetime.datetime(year, month, day, hour, minute, second)
@@ -169,6 +167,7 @@ class TimeZoneClock:
             time.sleep(1)
 
     def start(self):
+        self._update_from_system_time()
         if not self._running:
             self._running = True
             self._thread = threading.Thread(target=self._clock_loop, daemon=True)
