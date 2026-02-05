@@ -65,12 +65,12 @@ single:
     comparator: '>'
     decimal_places: 1
     description: 二次侧水压过低
-    value: 7.3 # 7.25
+    value: 7.3
   - address: 2605
     comparator: <
     decimal_places: 1
     description: 二次侧水压过高
-    value: 36.3 # 36.25
+    value: 36.3
   P3:
   - address: 2606
     comparator: '>'
@@ -81,7 +81,7 @@ single:
     comparator: <
     decimal_places: 1
     description: 二次侧水压过高
-    value: 72.3 # 72.25
+    value: 72.3
   P3-P1:
   - address: 2608
     comparator: <
@@ -93,7 +93,7 @@ single:
     decimal_places: 1
     description: 二次侧接管有误
     level: error
-    value: 36.3 # 36.3
+    value: 36.3
   P5:
   - address: 2610
     comparator: '>'
@@ -104,7 +104,7 @@ single:
     comparator: <
     decimal_places: 1
     description: 二次侧水压过高
-    value: 65.3 #
+    value: 65.3
   P5-P3:
   - address: 2612
     comparator: <
@@ -155,15 +155,15 @@ single:
     decimal_places: 1
     description: 二次侧回水温度低温告警
     value: 0
-  T3-DewPoint:
-  - address: 2620
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧供水温度低温告警
-    value: 0
   T3:
   - address: 2621
     comparator: <
     decimal_places: 1
     description: 二次侧供水温度高温告警
     value: 50
+  T3-DewPoint:
+  - address: 2620
+    comparator: '>'
+    decimal_places: 1
+    description: 二次侧供水温度低温告警
+    value: 0

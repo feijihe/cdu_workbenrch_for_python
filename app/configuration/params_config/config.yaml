@@ -21,7 +21,6 @@ diff_pressure_params:
     address: 2003
     decimal_places: 1
     description: 目标压差
-    value: 44.0
     max:
       address: 2010
       decimal_places: 1

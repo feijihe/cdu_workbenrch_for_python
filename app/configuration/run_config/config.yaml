@@ -2,8 +2,8 @@ MB_client_config:
   Fans.Fan1.DutyCycle: 0
   Fans.Fan2.DutyCycle: 0
   FillPumps.FP1.Status: false
-  Pumps.Pump1.DutyCycle: 30
-  Pumps.Pump2.DutyCycle: 30
+  Pumps.Pump1.DutyCycle: 0
+  Pumps.Pump2.DutyCycle: 0
   Valves.Valve1.DutyCycle: 0
 MB_server_config:
   AutoSwitchToAutoMode:
