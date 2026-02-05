@@ -1,5 +1,5 @@
 from . import Sensor, sensor_state
-from app.models.Emiter import emiter
+# from app.models.Emiter import emiter
 
 class FillPumpSensor(Sensor):
     name: str = ''
@@ -11,13 +11,13 @@ class FillPumpSensor(Sensor):
         self.count = 0
         self.param_defaults = self.default_config.get('param_defaults', {})
 
-    def close(self):
-        return self.open(False)
+    # def close(self):
+    #     return self.open(False)
     
-    def open(self, Status: bool = True):
-        emiter.emit('plugin_control_by_name', 'FillPumps', {
-            'Status': Status
-        }, self.name)
+    # def open(self, Status: bool = True):
+    #     emiter.emit('plugin_control_by_name', 'FillPumps', {
+    #         'Status': Status
+    #     }, self.name)
     
     def calcul_state(self) -> int:
         return super().calcul_state()

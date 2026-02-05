@@ -33,7 +33,8 @@ class Sensor(ABC):
         pass
 
     @abstractmethod
-    def open(self):
+    def open(self, duty_cycle: int = 100):
+        """打开传感器"""
         pass
 
     # @abstractmethod

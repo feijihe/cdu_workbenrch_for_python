@@ -348,11 +348,16 @@ class PluginManager:
 
     def system_stop(self):
         for plugin in self.plugin_dict.values():
-            # if plugin.can_write:
-            #     plugin.write_modbus({'DutyCycle': 0})
-            if plugin.name == 'Valves':
-                continue
             for sensor in plugin.sensors.values():
+                if plugin.name == 'Valves':
+                    from app import params_config
+                    from app.utils import get_dict_value_by_path
+
+                    default_duty = get_dict_value_by_path(params_config.config, 'valve_params.opening.value')
+                    if default_duty is not None:
+                        sensor.open(default_duty)
+                        continue
+                    
                 sensor.close()
 
     def get_computed_sensors(self, calculate_decimal_places: bool = False) -> list[dict]:
@@ -416,7 +421,7 @@ class PluginManager:
                     'is_sensor': 0
                 })
             else:
-                print(f'computed sensor {id} expression error: {expression}')
+                # print(f'computed sensor {id} expression error: {expression}')
                 result.append(None)
         return result
 
