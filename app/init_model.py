@@ -143,7 +143,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, params_setting_config, alarm_config, sensor_config):
+def init_modbus_server(config, run_config, params_config, alarm_config, sensor_config):
     """初始化Modbus服务器"""
     from .models import MBServerApp
     from .models.ModbusConfigStore import mb_config_store
@@ -157,10 +157,11 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
         },
     )
     
-    mb_config_store.add_store(params_setting_config)
-    mb_config_store.add_store(run_config, 'MB_server_config')
-    mb_config_store.add_store(alarm_config, 'single')
-    mb_config_store.add_store(sensor_config)
+    (params_config_key, run_config_key, alarm_config_key, sensor_config_key) = ('params_config', 'run_config', 'alarm_config', 'sensor_config')
+    mb_config_store.add_store(params_config_key, params_config)
+    mb_config_store.add_store(run_config_key, run_config)
+    mb_config_store.add_store(alarm_config_key, alarm_config, 'single')
+    mb_config_store.add_store(sensor_config_key, sensor_config)
 
     @mb_server_app.add_event_listener('read', 'holding_registers')
     def on_read(address, result):
@@ -213,12 +214,18 @@ def init_modbus_server(config, run_config, params_setting_config, alarm_config, 
             address: 线圈地址
             values: 写入的布尔值列表
         """
+        if address == RESET_ALL_SETTINGS_ADDRESS:
+            if values[0]:
+                mb_config_store.reset_register_config()
+                return
         if address == RESET_THRESHOLD_SETTINGS_ADDRESS:
             if values[0]:
-                emiter.emit('reset_alarm_config')
-        if address == RESET_PID_PARAMS_SETTINGS_ADDRESS:
+                emiter.emit(alarm_config_key)
+                return
+        if address == RESET_PARAMS_SETTINGS_ADDRESS:
             if values[0]:
-                emiter.emit('reset_pid_params_config')
+                emiter.emit(params_config_key)
+                return
 
         def change_BACKUP_MODE(value):
             if not value:

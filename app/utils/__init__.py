@@ -205,51 +205,12 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
     return cron_scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
 
 def get_global_config():
-    # 默认配置模板
-    default_config = {
-        'http': {
-            'host': '0.0.0.0',
-            'port': 5000
-        },
-        'modbus_client': {
-            'tcp': {
-                'enable': True,
-                'host': '127.0.0.1',
-                'port': 502,
-                'timeout': 2
-            },
-            'serial': {
-                'enable': True,
-                'port': 'COM1',
-                'baudrate': 9600,
-                'timeout': 2
-            }
-        },
-        'snmp': {
-            'enable': False,
-            'host': '0.0.0.0',
-            'port': 161,
-            'community': 'public',
-            'version': '2c'
-        },
-        'modbus_server': {
-            'tcp': {
-                'enable': False,
-                'host': '0.0.0.0',
-                'port': 502,
-                'timeout': 2
-            },
-            'serial': {
-                'enable': False,
-                'port': 'auto',
-                'baudrate': 9600,
-                'timeout': 2
-            }
-        }
-    }
-    
+    default_config, global_config = {}, {}
     try:
-        with open('app/configuration/global.config.yaml', 'r') as file:
+        with open('app/configuration/global_config/default.yaml', 'r') as file:
+            default_config = yaml.safe_load(file) or {}
+        
+        with open('app/configuration/global_config/config.yaml', 'r') as file:
             global_config = yaml.safe_load(file) or {}
         
         # 递归合并默认配置和实际配置

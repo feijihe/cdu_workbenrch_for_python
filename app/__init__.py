@@ -9,7 +9,7 @@ from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import run_async_scheduler, async_scheduler, calc_times
+from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -27,6 +27,7 @@ from .init_model import (
 # alarm_log = AlarmLog()
 global buzzer
 
+global_config = get_global_config()
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()

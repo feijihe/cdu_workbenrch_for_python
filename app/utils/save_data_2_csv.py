@@ -1,12 +1,13 @@
 import os
 from datetime import datetime
 
-def save_data_2_csv(data, file_path=None):
+def save_data_2_csv(data, path: str, file_path=None):
     from app.models.TimeZoneClock import clock
     if file_path is None:
         file_path = datetime.now().strftime("%Y-%m-%d") + "_data_log.csv"
     # 确保logs/datas目录存在
-    logs_dir = 'logs/datas'
+    # logs_dir = 'logs/datas'
+    logs_dir = path
     os.makedirs(logs_dir, exist_ok=True)
     
     # 构建完整的文件路径

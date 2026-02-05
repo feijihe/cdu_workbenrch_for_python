@@ -10,7 +10,7 @@ class StoreConfig(TypedDict):
     store: FileStore
     config: dict
     address_map: dict[int, dict]
-    key: str | None
+    path_key: str | None
 
 class AddressConfig(TypedDict):
     index: int
@@ -19,24 +19,24 @@ class AddressConfig(TypedDict):
 class AddressItem(TypedDict):
     address: int
     data_type: RegishtersType
-    index: int
+    key: str
     description: str | None
 
 class ModbusConfigStore():
     def __init__(self):
         self._first_write = True
-        self.datas: list[StoreConfig] = []
+        self.datas: dict[str, StoreConfig] = {}
         self.address_config: dict[int, AddressItem] = {}
         self._after_write_callback: Callable | None = None
     
-    def add_store(self, store: FileStore, key: str | None = None):
-        config = self._get_store_config(store, key)
-        self.datas.append({
+    def add_store(self, key: str, store: FileStore, path_key: str | None = None):
+        config = self._get_store_config(store, path_key)
+        self.datas[key] = {
             'store': store,
             'config': config,
             'address_map': get_path_and_type_with_address(config),
-            'key': key
-        })
+            'path_key': path_key
+        }
         
 
     def _get_store_config(self, store: FileStore, key: str | None = None):
@@ -52,8 +52,8 @@ class ModbusConfigStore():
             self._after_write_callback = func
         return decorator
 
-    def _update_config(self, index: int, path: str, value):
-        data = self.datas[index]
+    def _update_config(self, key: str, path: str, value):
+        data = self.datas[key]
         config = data['config']
         if not set_config_value_by_path(config, path, value):
             return
@@ -67,21 +67,21 @@ class ModbusConfigStore():
     def write_config(self, data_type, address: int, value: int):
         if not self.address_in_config(data_type, address):
             return
-        index = self.address_config[address]['index']
+        key = self.address_config[address]['key']
         # config_item = self.configs[index]
-        data = self.datas[index]
+        data = self.datas[key]
         path = data['address_map'][address]['path']
-        self._update_config(index, path, value)
+        self._update_config(key, path, value)
 
-    def write_register(self, config, index: int):
+    def write_register(self, config, key: str):
         if isinstance(config, list):
             for cfg in config:
-                self.write_register(cfg, index)
+                self.write_register(cfg, key)
             return
         if isinstance(config, dict) and 'address' not in config:
             for child in config.values():
                 if isinstance(child, dict):
-                    self.write_register(child, index)
+                    self.write_register(child, key)
         address = config.get('address')
 
         data_type = config.get('data_type', 'holding_registers')
@@ -93,29 +93,29 @@ class ModbusConfigStore():
                     self.address_config[address] = {
                         'address': address,
                         'data_type': data_type,
-                        'index': index,
+                        'key': key,
                         'description': config.get('description', '')
                     }
             decimal_places = config.get('decimal_places', 0)
-            key = config.get('key', 'value')
-            value = config.get(key, 0)
+            config_key = config.get('key', 'value')
+            value = config.get(config_key, 0)
             if decimal_places > 0:
                 value = value * (10 ** decimal_places)
             from app.utils import to_u16
             write_value = to_u16(int(value))
             emiter.emit('mb_server_set_values', data_type, address, [write_value])
             if 'max' in config and isinstance(config['max'], dict):
-                self.write_register(config['max'], index)
+                self.write_register(config['max'], key)
             if 'min' in config and isinstance(config['min'], dict):
-                self.write_register(config['min'], index)
+                self.write_register(config['min'], key)
         if 'children' in config and isinstance(config['children'], list):
             for child in config['children']:
-                self.write_register(child, index)
+                self.write_register(child, key)
 
     def write_register_all(self):
-        for index, data in enumerate(self.datas):
+        for key, data in self.datas.items():
             for item in data['config'].values():
-                self.write_register(item, index)
+                self.write_register(item, key)
         self._first_write = False
     
     def address_in_config(self, data_type: RegishtersType, address: int):
@@ -124,9 +124,8 @@ class ModbusConfigStore():
     def write_interceptors(self, data_type: RegishtersType, address, values) -> bool:
         if not self.address_in_config(data_type, address):
             return True
-        index = self.address_config[address]['index']
-        # config_item = self.configs[index]
-        data = self.datas[index]
+        key = self.address_config[address]['key']
+        data = self.datas[key]
         path = data['address_map'][address].get('path')
         if path is None:
             print(f'address is {address} not found in config')
@@ -204,9 +203,13 @@ class ModbusConfigStore():
         return calc_config_value(value, decimal_places)
 
     def reset_register_config(self):
-        for data in self.datas:
-            data['store'].reset_config()
-            data['config'] = self._get_store_config(data['store'], data['key'])
-        self.write_register_all()
+        for key in self.datas.keys():
+            self.reset_register_config_by_key(key)
+    
+    def reset_register_config_by_key(self, key: str):
+        data = self.datas[key]
+        data['store'].reset_config()
+        data['config'] = self._get_store_config(data['store'], data['path_key'])
+        self.write_register(data['config'], key)
 
 mb_config_store = ModbusConfigStore()
