@@ -16,7 +16,7 @@ class FanSensor(Sensor):
     def open(self, duty_cycle: int = 20):
         emiter.emit('plugin_control_by_name', 'Fans', {
             'DutyCycle': duty_cycle
-        }, self.name)
+        }, self.name, False)
 
     def calcul_state(self) -> int:
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:

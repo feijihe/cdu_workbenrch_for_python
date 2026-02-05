@@ -222,7 +222,7 @@ class Plugin():
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body: dict, id=None) -> tuple[bool, str]:
+    def write_modbus(self, body: dict, id=None, is_save=True) -> tuple[bool, str]:
         config = []
         write_values = []
 
@@ -256,19 +256,21 @@ class Plugin():
                 write_value = get_write_value(write_value, address_config)
                 write_values.append({key: write_value})
         
-        write_config = {}
-        if id == None:
-            for sensor in self.sensors.values():
+        if is_save:
+            write_config = {}
+            if id == None:
+                for sensor in self.sensors.values():
+                    for key, value in body.items():
+                        if self.name == 'Valves':
+                            continue
+                        write_config[f'{self.name}.{sensor.name}.{key}'] = value
+            else:
                 for key, value in body.items():
                     if self.name == 'Valves':
                         continue
-                    write_config[f'{self.name}.{sensor.name}.{key}'] = value
-        else:
-            for key, value in body.items():
-                if self.name == 'Valves':
-                    continue
-                write_config[f'{self.name}.{id}.{key}'] = value
-        emiter.emit('change_run_config_mbc', write_config)
+                    write_config[f'{self.name}.{id}.{key}'] = value
+            emiter.emit('change_run_config_mbc', write_config)
+        
         return self.write_modbus_by_config(config, write_values)
 
     def write_modbus_by_config(
@@ -312,7 +314,7 @@ class Plugin():
             # if not isinstance(duty_cycle, int):
             #     return False, "DutyCycle must be an integer",
             if duty_cycle < 0 or duty_cycle > 100:
-                return False, "DutyCycle must be between 0 and 100",
+                return False, f"DutyCycle must be between 0 and 100, DutyCycle is {duty_cycle}",
         if 'Power' not in values and 'DutyCycle' not in values:
             return False, "Invalid body"
 

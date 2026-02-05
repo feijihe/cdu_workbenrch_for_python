@@ -4,7 +4,7 @@ from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import set_timeout, get_time_zone_offset, set_config_value_by_path
+from app.utils import get_time_zone_offset, set_config_value_by_path
 from app.models.MBServerApp.address import *
 
 
@@ -19,7 +19,7 @@ def init_plugin_manager():
     plugin_manager = PluginManager()
 
     @emiter.on('plugin_control_by_name')
-    def plugin_control_by_name(name: str, values: dict, id: Optional[str] = None, is_close_other: bool = False):
+    def plugin_control_by_name(name: str, values: dict, id: Optional[str] = None, is_save: bool = True):
         """处理插件控制事件
         
         Args:
@@ -47,10 +47,10 @@ def init_plugin_manager():
                 print(f"插件{name}参数校验失败: {result}")
                 return result
             
-            if id is not None and is_close_other:
-                set_timeout(lambda: close_other_pumps(name, id), 2)
+            # if id is not None and is_close_other:
+            #     set_timeout(lambda: close_other_pumps(name, id), 2)
             
-            success, res = plugin.write_modbus(values, id)
+            success, res = plugin.write_modbus(values, id, is_save)
             if not success:
                 print(f"插件{name}写入失败: {res}")
                 return res
@@ -194,6 +194,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         # 先检查普通地址处理器
         if address in address_handlers:
             address_handlers[address]()
+            return
         
         if mb_config_store.address_in_config('holding_registers', address):
             mb_config_store.write_config('holding_registers', address, values[0])
@@ -217,15 +218,15 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         if address == RESET_ALL_SETTINGS_ADDRESS:
             if values[0]:
                 mb_config_store.reset_register_config()
-                return
+            return
         if address == RESET_THRESHOLD_SETTINGS_ADDRESS:
             if values[0]:
                 mb_config_store.reset_register_config_by_key(alarm_config_key)
-                return
+            return
         if address == RESET_PARAMS_SETTINGS_ADDRESS:
             if values[0]:
                 mb_config_store.reset_register_config_by_key(params_config_key)
-                return
+            return
 
         def change_BACKUP_MODE(value):
             if not value:
