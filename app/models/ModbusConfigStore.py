@@ -26,7 +26,12 @@ class ModbusConfigStore():
     def __init__(self):
         self._first_write = True
         self.datas: dict[str, StoreConfig] = {}
-        self.address_config: dict[int, AddressItem] = {}
+        self.address_config: dict[RegishtersType, dict[int, AddressItem]] = {
+            'holding_registers': {},
+            'coils': {},
+            'input_registers': {},
+            'discrete_inputs': {},
+        }
         self._after_write_callback: Callable | None = None
     
     def add_store(self, key: str, store: FileStore, path_key: str | None = None):
@@ -56,23 +61,26 @@ class ModbusConfigStore():
         data = self.datas[key]
         config = data['config']
         if not set_config_value_by_path(config, path, value):
-            return
-        data['store'].save_config()
-
-        emiter.emit('on_modbus_config_change', path, value)
+            return False
+        res = data['store'].save_config()
         
-        if self._after_write_callback:
-            self._after_write_callback(data['config'])
+        return res
 
-    def write_config(self, data_type, address: int, value: int):
+    def write_config(self, data_type: RegishtersType, address: int, value: int) -> bool:
         if not self.address_in_config(data_type, address):
-            return
-        key = self.address_config[address]['key']
+            return False
+        key = self.address_config[data_type][address]['key']
         # config_item = self.configs[index]
         data = self.datas[key]
-        path = data['address_map'][address]['path']
-        self._update_config(key, path, value)
-
+        path = data['address_map'][address][data_type]
+        res = self._update_config(key, path, value)
+        if res:
+            emiter.emit('on_modbus_config_change', data_type, address, path, value)
+            if self._after_write_callback:
+                self._after_write_callback(data['config'])
+        
+        return res
+        
     def write_register(self, config, key: str):
         if isinstance(config, list):
             for cfg in config:
@@ -90,7 +98,7 @@ class ModbusConfigStore():
                 if self.address_in_config(data_type, address):
                     print(f'address is {address} already in store, data_type is {data_type}')
                 else:
-                    self.address_config[address] = {
+                    self.address_config[data_type][address] = {
                         'address': address,
                         'data_type': data_type,
                         'key': key,
@@ -119,14 +127,14 @@ class ModbusConfigStore():
         self._first_write = False
     
     def address_in_config(self, data_type: RegishtersType, address: int):
-        return address in self.address_config and self.address_config[address]['data_type'] == data_type
+        return address in self.address_config[data_type]
 
-    def write_interceptors(self, data_type: RegishtersType, address, values) -> bool:
+    def write_interceptors(self, data_type: RegishtersType, address: int, values: list[int]) -> bool:
         if not self.address_in_config(data_type, address):
             return True
-        key = self.address_config[address]['key']
+        key = self.address_config[data_type][address]['key']
         data = self.datas[key]
-        path = data['address_map'][address].get('path')
+        path = data['address_map'][address].get(data_type)
         if path is None:
             print(f'address is {address} not found in config')
             return False

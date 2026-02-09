@@ -400,7 +400,11 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
         if isinstance(current_data, dict):
             # 检查当前字典是否包含目标键
             if key in current_data:
-                res[current_data[key]] = current_path
+                current_key = current_data[key]
+                if current_key in res:
+                    res[current_key].append(current_path)
+                else:
+                    res[current_key] = [current_path]
             
             # 递归搜索字典的所有值
             for k, v in current_data.items():
@@ -419,18 +423,18 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     search_path(dict_data, default_path)
     return res
 
-def get_path_and_type_with_address(dict_data: dict) -> dict[int, dict]:
+def get_path_and_type_with_address(dict_data: dict) -> dict[int, dict[str, str]]:
     res = {}
     address_path = get_key_map_path(dict_data, 'address')
-    for address, path in address_path.items():
-        _dict = {}
-        config = get_dict_value_by_path(dict_data, path)
-        if config is None:
-            continue
-        data_type = config.get('data_type', 'holding_registers')
-        _dict['path'] = path
-        _dict['data_type'] = data_type
-        res[address] = _dict
+    for address, path_list in address_path.items():
+        for path in path_list:
+            config = get_dict_value_by_path(dict_data, path)
+            if config is None:
+                continue
+            if address not in res:
+                res[address] = {}
+            data_type = config.get('data_type', 'holding_registers')
+            res[address][data_type] = path
     return res
 
 def calc_times(hour: int, minute: int, second: int) -> int:
