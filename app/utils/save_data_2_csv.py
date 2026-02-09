@@ -1,19 +1,21 @@
 import os
 from datetime import datetime
 
-def save_data_2_csv(data, file_path=None):
+def save_data_2_csv(data, path: str, file_path=None):
+    from app.models.TimeZoneClock import clock
     if file_path is None:
         file_path = datetime.now().strftime("%Y-%m-%d") + "_data_log.csv"
-    
     # 确保logs/datas目录存在
-    logs_dir = 'logs/datas'
+    # logs_dir = 'logs/datas'
+    logs_dir = path
     os.makedirs(logs_dir, exist_ok=True)
     
     # 构建完整的文件路径
     full_file_path = os.path.join(logs_dir, file_path)
     
     # 获取当前时间
-    current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    # current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    current_time = clock.get_formatted_time()
     
     if os.path.exists(full_file_path):
         # 文件存在，追加数据行

@@ -4,17 +4,19 @@ from app.controllers.redfish.thermal import create_thermal_routes
 from app.controllers.configuration import configuration_bp
 from app.controllers.control_mode import control_mode_bp
 from app.controllers.cdu import create_components_routes
+from app.controllers.address import address_bp
 from app.models import SnmpAPP
 from app.models.plugins import Plugin
 
 def create_routes(app: Quart):
     # 使用绝对路径来配置静态文件服务，确保路径的准确性
     import os
-    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../static_resources')
+    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../static_resources')
 
     # 先注册蓝图，确保API路由优先匹配
     app.register_blueprint(configuration_bp, url_prefix='/cdu')
     app.register_blueprint(control_mode_bp, url_prefix='/cdu')
+    app.register_blueprint(address_bp, url_prefix='')
     # app.register_blueprint(cdu_bp, url_prefix='/cdu')
     create_components_routes(app, '/cdu')
     create_thermal_routes(app, '/redfish/v1/Chassis/1/Thermal')

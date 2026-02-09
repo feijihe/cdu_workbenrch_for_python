@@ -58,6 +58,8 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
     返回:
     asyncio.Task: 任务对象，可用于取消任务
     """
+    if timeout < 0:
+        return None
     async def timeout_task():
         await asyncio.sleep(timeout)
         # 检测func是否为异步函数
@@ -101,29 +103,23 @@ def unit_convert(value, unit):
     elif unit == "MS":
         return value
 
-pid_dict: dict[str, PID] = {}
-
-def get_pid_object(config, name: str, target_value, min_value=0, max_value=100):
-    pid = pid_dict.get(name, None)
-    [Kp, Ki, Kd, Dt] = config
+def get_pid_object(config, target_value):
+    [Kp, Ki, Kd, Dt, *rest] = config
+    [min_value, max_value] = [0, 100]
+    if len(rest) == 2:
+        min_value = rest[0].get("value", 0)
+        max_value = rest[1].get("value", 100)
     option = {
         "Kp": Kp.get("value", 0),
         "Ki": Ki.get("value", 0),
         "Kd": Kd.get("value", 0),
-        # "Dt": unit_convert(config['Dt']['value'], config['Dt']['unit']),
         "Dt": Dt.get("value", 0),
         "min_value": min_value,
         "max_value": max_value,
         "target_value": target_value,
     }
 
-    if pid is not None:
-        pid.change_option(option)
-        return pid
-
-    pid_dict[name] = PID(option)
-
-    return pid_dict[name]
+    return PID(option)
 
 def format_times(s: int) -> Tuple[list[int], list[str]]:
     """
@@ -209,51 +205,12 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
     return cron_scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
 
 def get_global_config():
-    # 默认配置模板
-    default_config = {
-        'http': {
-            'host': '0.0.0.0',
-            'port': 5000
-        },
-        'modbus_client': {
-            'tcp': {
-                'enable': True,
-                'host': '127.0.0.1',
-                'port': 502,
-                'timeout': 2
-            },
-            'serial': {
-                'enable': True,
-                'port': 'COM1',
-                'baudrate': 9600,
-                'timeout': 2
-            }
-        },
-        'snmp': {
-            'enable': False,
-            'host': '0.0.0.0',
-            'port': 161,
-            'community': 'public',
-            'version': '2c'
-        },
-        'modbus_server': {
-            'tcp': {
-                'enable': False,
-                'host': '0.0.0.0',
-                'port': 502,
-                'timeout': 2
-            },
-            'serial': {
-                'enable': False,
-                'port': 'auto',
-                'baudrate': 9600,
-                'timeout': 2
-            }
-        }
-    }
-    
+    default_config, global_config = {}, {}
     try:
-        with open('app/configuration/global.config.yaml', 'r') as file:
+        with open('app/configuration/global_config/default.yaml', 'r') as file:
+            default_config = yaml.safe_load(file) or {}
+        
+        with open('app/configuration/global_config/config.yaml', 'r') as file:
             global_config = yaml.safe_load(file) or {}
         
         # 递归合并默认配置和实际配置
@@ -443,7 +400,11 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
         if isinstance(current_data, dict):
             # 检查当前字典是否包含目标键
             if key in current_data:
-                res[current_data[key]] = current_path
+                current_key = current_data[key]
+                if current_key in res:
+                    res[current_key].append(current_path)
+                else:
+                    res[current_key] = [current_path]
             
             # 递归搜索字典的所有值
             for k, v in current_data.items():
@@ -460,6 +421,20 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
                 search_path(item, new_path)
     
     search_path(dict_data, default_path)
+    return res
+
+def get_path_and_type_with_address(dict_data: dict) -> dict[int, dict[str, str]]:
+    res = {}
+    address_path = get_key_map_path(dict_data, 'address')
+    for address, path_list in address_path.items():
+        for path in path_list:
+            config = get_dict_value_by_path(dict_data, path)
+            if config is None:
+                continue
+            if address not in res:
+                res[address] = {}
+            data_type = config.get('data_type', 'holding_registers')
+            res[address][data_type] = path
     return res
 
 def calc_times(hour: int, minute: int, second: int) -> int:
@@ -508,7 +483,11 @@ def get_time_zone_offset(index):
         print(f"无效的时区索引: {index}")
         return TimerZone.UTC
 
-def set_registers_values(config):
+def set_registers_values(config, child_key='children'):
+    if isinstance(config, list):
+        for cfg in config:
+            set_registers_values(cfg, child_key)
+        return
     address = config.get('address')
     decimal_places = config.get('decimal_places', 0)
     value = config.get('value', 0)
@@ -519,6 +498,36 @@ def set_registers_values(config):
     if address is not None:
         # mb_server_app.set_values(data_type, address, [write_value])
         emiter.emit('mb_server_set_values', data_type, address, [write_value])
-    if 'children' in config and isinstance(config['children'], list):
-        for child in config['children']:
+    if child_key in config and isinstance(config[child_key], list):
+        for child in config[child_key]:
             set_registers_values(child)
+
+def calc_config_value(value, decimal_places: int = 0):
+    """
+    计算寄存器值
+    """
+    if decimal_places > 0:
+        value = round(value / (10 ** decimal_places), decimal_places)
+    return value
+
+def set_config_value_by_path(config: dict, path: str, new_value) -> bool:
+    """
+    根据路径设置寄存器值
+    """
+    _config = get_dict_value_by_path(config, path)
+    if _config is None:
+        print(f'{path} not exit.')
+        return False
+    key = config.get('key', 'value')
+    decimal_places = _config.get('decimal_places', 0)
+    if decimal_places > 0:
+        new_value = calc_config_value(new_value, decimal_places)
+    old_value = _config.get(key)
+    if old_value is None:
+        print(f'{path} not exit.')
+        return False
+    if old_value == new_value:
+        print(f'{path} value not change.')
+        return False
+    set_dict_value_by_path(config, f"{path}.{key}", new_value)
+    return True

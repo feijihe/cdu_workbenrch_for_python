@@ -101,14 +101,12 @@ class TimeZoneClock:
         self.registers = RegisterBank()
         self._running = False
         self._lock = threading.Lock()
-
-        self._update_from_system_time()
-        logger.info(f"Initialized clock with timezone {self.timezone.value:+d}")
         
     def _update_from_system_time(self):
         utc_now = datetime.datetime.now(datetime.timezone.utc)
         target_time = utc_now + datetime.timedelta(hours=self.timezone.value)
         self._update_registers(target_time)
+        logger.info(f"Initialized clock with timezone {self.timezone.value:+d}")
 
     def set_datetime(self, year: int, month: int, day: int, hour: int, minute: int, second: int):
         dt = datetime.datetime(year, month, day, hour, minute, second)
@@ -129,7 +127,7 @@ class TimeZoneClock:
     def get_formatted_time(self) -> str:
         dt = self.get_datetime()
         
-        return dt.strftime(f"%Y-%m-%d %H:%M:%S UTC{self.timezone.value:+d}")
+        return dt.strftime(f"%Y-%m-%d %H:%M:%S")
         
     def update_time(self):
         dt = self._get_registers_dt()
@@ -169,6 +167,7 @@ class TimeZoneClock:
             time.sleep(1)
 
     def start(self):
+        self._update_from_system_time()
         if not self._running:
             self._running = True
             self._thread = threading.Thread(target=self._clock_loop, daemon=True)
@@ -190,6 +189,8 @@ class TimeZoneClock:
         logger.info(f"Register {addresses} set to {value}")
         if all(self.registers.read(i) != 0 for i in range(1,7)):
             logger.info("All time registers set, updating internal time.")
+
+clock = TimeZoneClock(TimerZone.UTC_PLUS_8)
 
 # code for testing
 if __name__ == "__main__":
