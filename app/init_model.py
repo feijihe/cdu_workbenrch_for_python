@@ -188,13 +188,13 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         address_handlers = {
             SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0]), False),
             RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
-            CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False)
+            # CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False)
         }
         
         # 先检查普通地址处理器
         if address in address_handlers:
             address_handlers[address]()
-            return
+            # return
         
         if mb_config_store.address_in_config('holding_registers', address):
             mb_config_store.write_config('holding_registers', address, values[0])

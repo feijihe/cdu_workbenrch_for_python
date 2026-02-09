@@ -178,14 +178,18 @@ def on_backup_mode_time_change():
         pump_start_auto_switch()
 
 @emiter.on('on_modbus_config_change')
-def on_modbus_config_change(path, value):
+def on_modbus_config_change(data_type, address: int, path: str, value: int):
+    if 'control_mode' in path:
+        emiter.emit('change_control_mode', value, False)
+        return
     if 'RunPump.children' in path:
         emiter.emit('on_backup_mode_time_change')
+        return 
     if 'TimeZone' in path:
         emiter.emit('change_time_zone', value)
+        return
     if 'pid' in path:
         emiter.emit('on_pid_change', path)
-    return True
 
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
@@ -293,9 +297,10 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             def change_control_mode(mode: int, write2mbs: bool = True):
                 """处理控制模式变更"""
                 try:
-                    from app.models.MBServerApp.address import CONTROL_MODE_ADDRESS
                     control_mode.set_current_mode(mode)
                     if write2mbs:
+                        from app.models.MBServerApp.address import CONTROL_MODE_ADDRESS
+                        
                         emiter.emit('mb_server_set_values', 'holding_registers', CONTROL_MODE_ADDRESS, mode)
                 except Exception as e:
                     print(f'切换控制模式失败: {str(e)}')
