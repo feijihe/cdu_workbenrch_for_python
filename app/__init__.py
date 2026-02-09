@@ -1,3 +1,5 @@
+from app.models.Sensor import Sensor
+import asyncio
 import logging
 import logging.handlers
 import threading
@@ -7,7 +9,7 @@ from quart import Quart
 
 # 项目内导入
 from .controllers import create_routes
-from .utils import run_async_scheduler, async_scheduler, calc_times
+from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
 from .models import ControlMode
 from .models.Emiter import emiter
 from .init_model import (
@@ -25,10 +27,11 @@ from .init_model import (
 # alarm_log = AlarmLog()
 global buzzer
 
+global_config = get_global_config()
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
-setting_object, run_config, control_mode_config, pid_params_config, temp_pid, flow_pid, pressure_pid = init_config()
+run_config, params_config, sensor_config, pid_objects = init_config()
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
@@ -54,17 +57,35 @@ def connected_change(is_connected: bool):
         print('Modbus连接已断开, 取消插件数据更新任务')
 
 @emiter.on('switch_run_sensor')
-def switch_run_sensor(plugin_name, sensor_name):
+async def switch_run_sensor(plugin_name, stop_sensor: Sensor, start_sensor: Sensor, step = 10):
+    """
+    切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
+    等新水泵运行到指定时间，再关闭旧水泵，
+    最后把占空比调回原来的比例。
+    """
     if plugin_name == 'Pumps':
         try:
-            value = int(sensor_name[4:])
+            value = int(start_sensor.name[4:])
             if value != run_config.config['MB_server_config']['RunPump']['value']:
                 run_config.config['MB_server_config']['RunPump']['value'] = value
                 run_config.save_config()
+                target_duty = stop_sensor._format_data('DutyCycle')
+                start_duty = start_sensor._format_data('DutyCycle')
+                end_duty = target_duty
+                emiter.emit('on_change_system_run_state', True)
+                while True:
+                    end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
+                    start_duty = min(target_duty, start_duty + step * 2)
+                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": start_duty}, start_sensor.name)
+                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": end_duty}, stop_sensor.name)
+                    if start_duty == target_duty and end_duty == 0:
+                        break
+                    await asyncio.sleep(1)
         except Exception:
             import traceback
             traceback.print_exc()
-            # print(f'切换系统运行状态失败: {str(e)}')
+        finally:
+            emiter.emit('on_change_system_run_state', False)
 
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
@@ -91,9 +112,6 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         if system_info['run'] == run_state:
             return False
             
-        # 更新并保存配置
-        run_config.config['MB_server_config']['system_run']['value'] = run_state
-        run_config.save_config()
         if write2mbs:
             address = run_config.config['MB_server_config']['system_run']['address']
             
@@ -158,12 +176,25 @@ def on_backup_mode_time_change():
     if not is_hot_backup_mode:
         pump_start_auto_switch()
 
+@emiter.on('on_modbus_config_change')
+def on_modbus_config_change(data_type, address: int, path: str, value: int):
+    if 'control_mode' in path:
+        emiter.emit('change_control_mode', value, False)
+        return
+    if 'RunPump.children' in path:
+        emiter.emit('on_backup_mode_time_change')
+        return 
+    if 'TimeZone' in path:
+        emiter.emit('change_time_zone', value)
+        return
+    if 'pid' in path:
+        emiter.emit('on_pid_change', path)
+
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
     if not pump_plugin:
         return
-
     if not value:
         pump_start_auto_switch()
     else:
@@ -244,21 +275,14 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化SNMP服务器
             init_snmp_server(config)
             # 初始化Modbus服务器
-            init_modbus_server(config, run_config, control_mode_config, alarm_config, pid_params_config)
-
-            # 配置PID控制器
-            pid_controllers = {
-                'temp_pid': temp_pid,
-                'flow_pid': flow_pid,
-                'pressure_pid': pressure_pid
-            }
+            init_modbus_server(config, run_config, params_config, alarm_config, sensor_config)
             
             # 初始化控制模式
             control_mode = ControlMode(
                 app, 
                 plugin_manager=plugin_manager, 
-                pid_controllers=pid_controllers,
-                control_mode_config=control_mode_config,
+                pid_controllers=pid_objects,
+                params_config=params_config,
                 run_config=run_config,
                 option={
                     "mode": run_config.config.get('MB_server_config', {})['control_mode']['value'],
@@ -271,11 +295,10 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             def change_control_mode(mode: int, write2mbs: bool = True):
                 """处理控制模式变更"""
                 try:
-                    from app.models.MBServerApp.address import CONTROL_MODE_ADDRESS
                     control_mode.set_current_mode(mode)
-                    run_config.config['MB_server_config']['control_mode']['value'] = mode
-                    run_config.save_config()
                     if write2mbs:
+                        from app.models.MBServerApp.address import CONTROL_MODE_ADDRESS
+                        
                         emiter.emit('mb_server_set_values', 'holding_registers', CONTROL_MODE_ADDRESS, mode)
                 except Exception as e:
                     print(f'切换控制模式失败: {str(e)}')

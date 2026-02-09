@@ -1,11 +1,9 @@
 from typing import Any, Optional
-from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name
+from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
 from app.utils import get_next_item_in_list, set_timeout
-from app.utils.evaluate_expression import evaluate_expression
 from .GroupManager import GroupManager
-import re
 
 
 class Plugin():
@@ -38,7 +36,7 @@ class Plugin():
         self.sensors: dict[str, Sensor] = {}
         self.data = []
 
-        self._address_map: dict = {}
+        self._address_config_list: list = []
         self.group_manager_list: list[GroupManager] = []
         self.switch_sensor_task = None
 
@@ -117,12 +115,10 @@ class Plugin():
     def update_date_by_result(self, read_result: dict[int, Any]):
         """根据读取结果更新插件数据"""
         data = []
-        address_map_data = []
         devices = self.config["devices"]
         default_config = self.config['defaults']
         for device_id, device_config in devices.items():
             item = {}
-            address_map_data_item = {}
             item['Id'] = device_id
             for key, config in device_config['attrs'].items():
                 item[key] = read_result.get(config['address'], None)
@@ -130,52 +126,48 @@ class Plugin():
                 write_data['value'] = read_result.get(config['address'], None)
                 write_data['address'] = config['address']
                 write_data['write_method'] = default_config.get('param_defaults', {}).get(key, {}).get('write_method', None)
-                address_map_data_item[key] = write_data
             data.append(item)
-            address_map_data.append(address_map_data_item)
-        self.update_data(data, address_map_data)
+        self.update_data(data)
 
-    def update_data(self, data: list[Any], address_map_data):
+    def update_data(self, data: list[Any]):
         i = 0
         def _update_register_address(sensor: Sensor, item, index):
             nonlocal i
+            is_init = len(self.data) == 0
             for key in sensor.keys:
                 value = item.get(key)
+                write_value = sensor._formate_hmi_data(key, item)
                 map_address = self.index + i
-                if len(self.data) == 0:
-                    write_value = sensor._formate_hmi_data(key, item)
+                if is_init:
                     emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
-                    config = address_map_data[index].get(key)
-                    self._address_map[map_address] = config and (config['address'], config['write_method'], sensor)
+                    self._address_config_list.append({
+                        "address": map_address,
+                        "description": f"{sensor.name} {key}"
+                    })
                 else:
                     if value is not None and value != self.data[index].get(key):
-                        write_value = sensor._formate_hmi_data(key, item)
                         emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     elif value is None:
-                        write_value = sensor._formate_hmi_data(key, item)
                         if write_value is not None:
                             emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
             state_address = self.index + i
+            if is_init:
+                self._address_config_list.append({
+                    "address": state_address,
+                    "description": f"{sensor.name} State"
+                })
             state = sensor.state
             emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
             i += 1
         
-        if len(self.group_manager_list) > 0:
-            for group_manager in self.group_manager_list:
-                sensor = group_manager.sensor
-                index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
-                if index is None:
-                    continue
-                item = data[index]
-                _update_register_address(sensor, item, index)
-        
-        for index,item in enumerate(data):
-            sensor = self.sensors[item['Id']]
-            if any(sensor in group_manager.sensors for group_manager in self.group_manager_list):
+        for sensor in self.get_sensors:
+            index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
+            if index is None:
                 continue
+            item = data[index]
             _update_register_address(sensor, item, index)
-        for index,item in enumerate(data):
+        for item in data:
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
         self.data = data
@@ -214,8 +206,11 @@ class Plugin():
                             # 处理返回None的情况
                             if result is None:
                                 data.append(None)
-                            else:
+                            elif isinstance(result, list):
                                 data.extend(result)
+                            else:
+                                # 异步结果或其他类型，暂时跳过
+                                data.append(None)
                         result_list.append(data)
                 else:
                     data = emiter.emit('modbus_client_read', cfg['read_method'], cfg['address'], cfg['count'], cfg['slave'])
@@ -227,7 +222,7 @@ class Plugin():
         except Exception as e:
             raise ValueError(f"Modbus读取失败: {str(e)}") from e
 
-    def write_modbus(self, body: dict, id=None) -> tuple[bool, str]:
+    def write_modbus(self, body: dict, id=None, is_save=True) -> tuple[bool, str]:
         config = []
         write_values = []
 
@@ -236,17 +231,11 @@ class Plugin():
                 key = cfg['key']
                 write_value = body.get(key, None)
                 default_params = self.config['defaults']['param_defaults']
+                address_config = default_params[key]
                 # decimal_places = default_params[key].get('decimal_places', 0)
-                write_formula = default_params[key].get('write_formula', None)
-
                 if write_value != None:
                     config.append(cfg)
-                    if write_formula != None:
-                        try:
-                            expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
-                            write_value = int(evaluate_expression(expression))
-                        except Exception as e:
-                            raise ValueError(f"写入公式计算失败: {str(e)}") from e
+                    write_value = get_write_value(write_value, address_config)
                     write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
             device_config = self.config["devices"][id]['attrs']
@@ -254,8 +243,8 @@ class Plugin():
                 if key not in body:
                     continue
                 default_params = self.config['defaults']['param_defaults']
+                address_config = default_params[key]
                 # decimal_places = default_params[key].get('decimal_places', 0)
-                write_formula = default_params[key].get('write_formula', None)
                 cfg = {}
                 cfg['key'] = key
                 cfg['address'] = value['address']
@@ -264,27 +253,24 @@ class Plugin():
                 cfg['slave'] = 1
                 config.append(cfg)
                 write_value = body[key]
-                if write_formula != None:
-                    try:
-                        expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
-                        write_value = int(evaluate_expression(expression))
-                    except Exception as e:
-                        raise ValueError(f"写入公式计算失败: {str(e)}") from e
+                write_value = get_write_value(write_value, address_config)
                 write_values.append({key: write_value})
         
-        write_config = {}
-        if id == None:
-            for sensor in self.sensors.values():
+        if is_save:
+            write_config = {}
+            if id == None:
+                for sensor in self.sensors.values():
+                    for key, value in body.items():
+                        if self.name == 'Valves':
+                            continue
+                        write_config[f'{self.name}.{sensor.name}.{key}'] = value
+            else:
                 for key, value in body.items():
                     if self.name == 'Valves':
                         continue
-                    write_config[f'{self.name}.{sensor.name}.{key}'] = value
-        else:
-            for key, value in body.items():
-                if self.name == 'Valves':
-                    continue
-                write_config[f'{self.name}.{id}.{key}'] = value
-        emiter.emit('change_run_config_mbc', write_config)
+                    write_config[f'{self.name}.{id}.{key}'] = value
+            emiter.emit('change_run_config_mbc', write_config)
+        
         return self.write_modbus_by_config(config, write_values)
 
     def write_modbus_by_config(
@@ -298,9 +284,6 @@ class Plugin():
                 write_method = cfg["write_method"]
                 if cfg["count"] > 1:
                     value = [value for _ in range(cfg["count"])]
-                    if write_method == 'write_coil':
-                        write_method = 'write_coils'
-                
                 result = emiter.emit('modbus_client_write', write_method, cfg['address'], value, cfg['slave'] )
                 if not result:
                     return False, "wirte error !"
@@ -331,21 +314,13 @@ class Plugin():
             # if not isinstance(duty_cycle, int):
             #     return False, "DutyCycle must be an integer",
             if duty_cycle < 0 or duty_cycle > 100:
-                return False, "DutyCycle must be between 0 and 100",
+                return False, f"DutyCycle must be between 0 and 100, DutyCycle is {duty_cycle}",
         if 'Power' not in values and 'DutyCycle' not in values:
             return False, "Invalid body"
 
         return True, None
 
     def init_config(self):
-        switch_list = self.config.get('switch_list', [])
-
-        for group in switch_list:
-            devices = group.get('devices', [])
-            auto_switch = group.get('auto_switch', False)
-            if auto_switch:
-                self.auto_switch(devices, group.get('operating_cycle', 0))
-        
         group_list = self.config.get('group_list', [])
         if len(group_list) > 0:
             for group in group_list:
@@ -355,14 +330,14 @@ class Plugin():
                 self.group_manager_list.append(GroupManager(sensors, name))
 
     def _switch_run(self, stop_sensor: Sensor, start_sensor: Sensor, delay_time: int=2):
-        """
-        切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
-        等新水泵运行到指定时间，再关闭旧水泵，
-        最后把占空比调回原来的比例。
-        """
         # start_sensor.open()
         # set_timeout(stop_sensor.close, delay_time)
-        emiter.emit('switch_run_sensor', self.name, start_sensor.name)
+        async def fn():
+            result = emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
+            if not isinstance(result, list):
+                await result
+        set_timeout(fn, 0)
+        # emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
     
     def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: Optional[list[str]]):
         """获取下一个可用的传感器ID"""
@@ -395,6 +370,9 @@ class Plugin():
         cur_run_sensor = self.sensors[current_sensor_name]
 
         def switch_sensor_run():
+             # 时间为0时不切换
+            if time_interval == 0:
+                return
             nonlocal cur_run_sensor
             next_sensor_name = self._get_next_valid_sensor_name(cur_run_sensor.name, sensor_name_list)
             if next_sensor_name is None:

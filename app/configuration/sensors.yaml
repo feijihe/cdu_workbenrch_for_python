@@ -17,6 +17,7 @@ plugins:
               write_method: write_registers
               formula: ($DutyCycle - 2000) / 80
               write_formula: $value * 80 + 2000
+              batch_address: 20
               unit: '%'
               min: 0
               max: 100
@@ -55,6 +56,7 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
+              batch_address: 30
               unit: '%'
               formula: $DutyCycle / 60
               write_formula: $value * 60
@@ -131,6 +133,8 @@ plugins:
               min: 0
               max: 1000
               decimal_places: 2
+            original_value: 
+              formula: $value + 0
         devices:
           F1:
             attrs:
@@ -423,6 +427,7 @@ computed_devices:
   Apporach_Temperature:
     unit: ℃
     type: temperature
+    label: 'Approach Temperature'
     decimal_places: 1
     name: T4-T1
     address: 1601
@@ -431,14 +436,16 @@ computed_devices:
   Cooling_Capacity:
     unit: kW
     type: other
+    label: 'Cooling Capacity'
     decimal_places: 1
     name: CAP
     address: 1602
     value:
-      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * 4.2 / 60
+      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.original_value * $SpecificHeat / 60000
   Differential_Pressure:
     unit: PSi
     type: pressure
+    label: 'Differential Pressure'
     decimal_places: 1
     name: P4-P3
     address: 1603
@@ -447,6 +454,7 @@ computed_devices:
   Total_Flow:
     unit: L/Min
     type: flow
+    label: 'Total Flow'
     decimal_places: 1
     name: F2
     address: 1604
