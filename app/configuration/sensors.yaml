@@ -275,7 +275,7 @@ plugins:
   - fillPump: 
       properties:
         name: FillPumps
-        is_sensor: True
+        is_sensor: False
         can_write: True
         index: 700
       config:

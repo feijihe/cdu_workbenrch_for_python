@@ -28,9 +28,10 @@ class FillPumpSensor(Sensor):
         for key in self.keys:
             res[key] = self._format_data(key)
         res['state'] = self.state
+        res['type'] = self.type
         # res['Status'] = 1 if self.state == sensor_state['work'] else 0
-        res["Id"] = self.name
-        res["Name"] = self.name
+        res["label"] = self.name
+        res["name"] = self.name
         return res
 
     def get_redfish_data(self) -> dict:
