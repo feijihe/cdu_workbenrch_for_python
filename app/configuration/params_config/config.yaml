@@ -1,0 +1,74 @@
+diff_pressure_params:
+  pid_config:
+    children:
+    - address: 71
+      decimal_places: 2
+      value: 0.65
+    - address: 72
+      decimal_places: 2
+      value: 0.0
+    - address: 73
+      decimal_places: 2
+      value: 0.05
+    - address: 74
+      value: 2
+    - address: 75
+      value: 20
+    - address: 76
+      value: 100
+  target_value:
+    address: 2002
+    decimal_places: 1
+    pid_key: pressure_pid
+    value: 5.8
+flow_params:
+  pid_config:
+    children:
+    - address: 61
+      decimal_places: 2
+      value: 0.1
+    - address: 62
+      decimal_places: 2
+      value: 0.0
+    - address: 63
+      decimal_places: 2
+      value: 0.0
+    - address: 64
+      value: 2
+    - address: 65
+      value: 20
+    - address: 66
+      value: 100
+  target_value:
+    address: 2000
+    decimal_places: 1
+    pid_key: flow_pid
+    value: 99.0
+temp_params:
+  pid_config:
+    children:
+    - address: 51
+      decimal_places: 2
+      value: 1.5
+    - address: 52
+      decimal_places: 2
+      value: 0.0
+    - address: 53
+      decimal_places: 2
+      value: 0
+    - address: 54
+      value: 5
+    - address: 55
+      value: 20
+    - address: 56
+      value: 100
+  target_value:
+    address: 2001
+    decimal_places: 1
+    pid_key: temp_pid
+    value: 32
+valve_params:
+  target_value:
+    address: 2003
+    decimal_places: 2
+    value: 100

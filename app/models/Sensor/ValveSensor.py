@@ -16,7 +16,7 @@ class ValveSensor(Sensor):
     def open(self, duty_cycle: int = 100):
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": duty_cycle
-        })
+        }, self.name, False)
     
     def calcul_state(self) -> int:
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V

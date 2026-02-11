@@ -1,7 +1,5 @@
-from app import create_quart_app
-from app.utils import get_global_config
 
-global_config = get_global_config()
+from app import create_quart_app, global_config
 
 app = create_quart_app(global_config)
 if __name__ == '__main__':
