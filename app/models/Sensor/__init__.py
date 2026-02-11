@@ -92,7 +92,7 @@ class Sensor(ABC):
 
         conection_value = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {}).get('value', 0)
         if data is not None:
-            value = data.get(key, 0)
+            value = data.get(key, 0) or 0
         else:
             value = self.data.get(key, 0) or 0
         # if value != self.formula_value[key]:

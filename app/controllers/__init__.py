@@ -11,7 +11,7 @@ from app.models.plugins import Plugin
 def create_routes(app: Quart):
     # 使用绝对路径来配置静态文件服务，确保路径的准确性
     import os
-    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../static_resources')
+    static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../static_resources')
 
     # 先注册蓝图，确保API路由优先匹配
     app.register_blueprint(configuration_bp, url_prefix='/cdu')
@@ -32,7 +32,7 @@ def create_routes(app: Quart):
     #         return jsonify({'error': 'Invalid credentials'}), 401
     
     @app.route("/assets/<path:filename>")
-    async def serve_static(filename):
+    async def serve_static(filename: str):
         return await send_from_directory(f"{static_dir}/assets", filename)
 
     # 提供 HTML 文件，catch_all路由应该最后注册，避免覆盖API路由
