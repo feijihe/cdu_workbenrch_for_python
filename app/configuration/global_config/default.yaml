@@ -1,0 +1,39 @@
+http: 
+  host: 0.0.0.0
+  port: 5000
+
+modbus_client:
+  tcp:
+    enable: True,
+    host: 127.0.0.1,
+    port: 502,
+    timeout: 2
+  serial: 
+    enable: True,
+    port: COM1,
+    baudrate: 9600,
+    timeout: 2
+
+snmp: 
+  enable: False,
+  host: 0.0.0.0,
+  port: 161,
+  community: public,
+  version: 2c
+
+modbus_server: 
+  tcp: 
+    enable: False,
+    host: 0.0.0.0,
+    port: 502,
+    timeout: 2
+  serial: 
+    enable: False,
+    port: auto,
+    baudrate: 9600,
+    timeout: 2
+
+data_storage:
+  enable: True
+  cron: '*/15 * * * * *'
+  path: logs/datas

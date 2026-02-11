@@ -29,8 +29,8 @@ class PID:
         self.previous_error = error
         result = self.kp * error + self.ki * self.integral + self.kd * derivative + last_value
         result = max(self.min_value, min(self.max_value, result))
-        # print('PID参数:', self.kp, self.ki, self.kd, self.dt, self.target_value, self.max_value, self.min_value)
-        # print(f'目标值: {self.target_value}, 当前值: {current_value:.2f}, 误差: {error:.2f}, 积分: {self.integral:.2f}, 微分项: {derivative:.2f}, 输出: {result:.2f}')
+        # print(f'PID参数:, P: {self.kp}, I: {self.ki}, D: {self.kd}, {self.dt}, {self.max_value}, {self.min_value}')
+        # print(f'目标值: {_target_value}, 当前值: {current_value:.2f}, 误差: {error:.2f}, 积分: {self.integral:.2f}, 微分项: {derivative:.2f}, 输出: {result:.2f}')
 
         return result
     
