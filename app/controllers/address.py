@@ -13,10 +13,11 @@ def get_address_type():
         sensor_address_list.extend(plugin._address_config_list)
 
     for item in mb_config_store.address_config.values():
-        sensor_address_list.append({
-            "address": item['address'],
-            "data_type": item['data_type'],
-            "description": item.get('description', '')
-        })
+        for address_item in item.values():
+            sensor_address_list.append({
+                "address": address_item['address'],
+                "data_type": address_item['data_type'],
+                "description": address_item.get('description', '')
+            })
 
     return jsonify(get_response_data(sensor_address_list)), 200
