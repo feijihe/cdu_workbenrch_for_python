@@ -151,8 +151,8 @@ single:
   - address: 2622
     comparator: '>'
     decimal_places: 1
-    value: 8
     description: PH值过低
+    value: 8
   - address: 2623
     comparator: <
     decimal_places: 1

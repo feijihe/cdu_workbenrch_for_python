@@ -6,6 +6,34 @@ from app.utils import get_path_and_type_with_address, get_dict_value_by_path, ca
 
 RegishtersType = Literal['holding_registers', 'coils', 'input_registers', 'discrete_inputs']
 
+WriteMethod = Literal['write_registers', 'write_coils', 'write_input_registers', 'write_discrete_inputs']
+
+ReadMethod = Literal['read_holding_registers', 'read_input_registers', 'read_discrete_inputs', 'read_coils']
+
+def get_write_method_by_type(data_type: RegishtersType) -> WriteMethod:
+    if data_type == 'holding_registers':
+        return 'write_registers'
+    elif data_type == 'coils':
+        return 'write_coils'
+    elif data_type == 'input_registers':
+        return 'write_input_registers'
+    elif data_type == 'discrete_inputs':
+        return 'write_discrete_inputs'
+    else:
+        return 'write_registers'
+
+def get_read_method_by_type(data_type: RegishtersType) -> ReadMethod:
+    if data_type == 'holding_registers':
+        return 'read_holding_registers'
+    elif data_type == 'coils':
+        return 'read_coils'
+    elif data_type == 'input_registers':
+        return 'read_input_registers'
+    elif data_type == 'discrete_inputs':
+        return 'read_discrete_inputs'
+    else:
+        return 'read_holding_registers'
+
 class StoreConfig(TypedDict):
     store: FileStore
     config: dict
@@ -42,7 +70,6 @@ class ModbusConfigStore():
             'address_map': get_path_and_type_with_address(config),
             'path_key': path_key
         }
-        
 
     def _get_store_config(self, store: FileStore, key: str | None = None):
         if key is None:
@@ -50,8 +77,6 @@ class ModbusConfigStore():
         if key not in store.config:
             return {}
         return store.config[key]
-
-
     def after_write(self):
         def decorator(func):
             self._after_write_callback = func
@@ -66,13 +91,20 @@ class ModbusConfigStore():
         
         return res
 
-    def write_config(self, data_type: RegishtersType, address: int, value: int) -> bool:
-        if not self.address_in_config(data_type, address):
-            return False
+    def _get_path_by_address(self, data_type: RegishtersType, address: int) -> tuple[str, str, StoreConfig] | None:
+        if address not in self.address_config[data_type]:
+            return None
         key = self.address_config[data_type][address]['key']
-        # config_item = self.configs[index]
         data = self.datas[key]
         path = data['address_map'][address][data_type]
+
+        return path, key, data
+
+    def write_config(self, data_type: RegishtersType, address: int, value: int) -> bool:
+        result = self._get_path_by_address(data_type, address)
+        if result is None:
+            return False
+        path, key, data = result
         res = self._update_config(key, path, value)
         if res:
             emiter.emit('on_modbus_config_change', data_type, address, path, value)
@@ -111,7 +143,8 @@ class ModbusConfigStore():
                 value = value * (10 ** decimal_places)
             from app.utils import to_u16
             write_value = to_u16(int(value))
-            emiter.emit('mb_server_set_values', data_type, address, [write_value])
+            # emiter.emit('mb_server_set_values', data_type, address, [write_value])
+            emiter.emit('modbus_client_write', get_write_method_by_type(data_type), address, write_value, 1)
             if 'max' in config and isinstance(config['max'], dict):
                 self.write_register(config['max'], key)
             if 'min' in config and isinstance(config['min'], dict):
@@ -130,11 +163,10 @@ class ModbusConfigStore():
         return address in self.address_config[data_type]
 
     def write_interceptors(self, data_type: RegishtersType, address: int, values: list[int]) -> bool:
-        if not self.address_in_config(data_type, address):
-            return True
-        key = self.address_config[data_type][address]['key']
-        data = self.datas[key]
-        path = data['address_map'][address].get(data_type)
+        result = self._get_path_by_address(data_type, address)
+        if result is None:
+            return False
+        path, _, data = result
         if path is None:
             print(f'address is {address} not found in config')
             return False
@@ -219,5 +251,33 @@ class ModbusConfigStore():
         data['store'].reset_config()
         data['config'] = self._get_store_config(data['store'], data['path_key'])
         self.write_register(data['config'], key)
+
+    def read_register(self):
+        for data_type, address_item in self.address_config.items():
+            for item in address_item.values():
+                address = item['address']
+                result = self._get_path_by_address(data_type, address)
+                if result is None:
+                    return False
+                path, key, data = result
+                if path is None:
+                    print(f'address is {address} not found in config')
+                    return False
+                original_config = get_dict_value_by_path(data['config'], path)
+                if original_config is None:
+                    print(f'path is {path} not found in config, address is {address}')
+                    return False
+                value_key = original_config.get('key', 'value')
+                decimal_places = original_config.get('decimal_places', 0)
+                original_value = original_config.get(value_key, 0)
+                result = emiter.emit('modbus_client_read', get_read_method_by_type(data_type), address, 1)
+                if result is None or not isinstance(result, list):
+                    print(f'address is {address} not found in config')
+                    continue
+                new_value = result[0][0]
+                if decimal_places > 0:
+                    new_value = new_value / (10 ** decimal_places)
+                if new_value != original_value:
+                    self._update_config(key, path, result[0][0])
 
 mb_config_store = ModbusConfigStore()

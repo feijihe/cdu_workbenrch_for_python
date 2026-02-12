@@ -31,7 +31,7 @@ modbus_server:
     port: 5020
     timeout: 4
   serial:
-    enable: True
+    enable: False
     port: /dev/com4
     baudrate: 115200
     timeout: 4

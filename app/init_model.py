@@ -4,7 +4,7 @@ from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import get_time_zone_offset, set_config_value_by_path
+from app.utils import get_time_zone_offset, set_config_value_by_path, async_scheduler, run_async_scheduler
 from app.models.MBServerApp.address import *
 
 
@@ -302,6 +302,8 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     })
 
     mb_config_store.write_register_all()
+
+    threading.Thread(target=run_async_scheduler, daemon=True, name='read_register', args=(async_scheduler, mb_config_store.read_register, 0.5)).start()
 
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
