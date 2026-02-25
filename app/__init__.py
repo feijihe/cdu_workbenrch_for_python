@@ -169,6 +169,8 @@ def pump_start_auto_switch():
     all_pump_name_list = list(pump_plugin.sensors.keys())
     times_config = run_config.config['MB_server_config']['RunPump']['children']
     timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+    if timeout_interval <= 0:
+        return
     pump_plugin.auto_switch(cur_run_pump_name, all_pump_name_list, timeout_interval)
 
 @emiter.on('on_backup_mode_time_change')

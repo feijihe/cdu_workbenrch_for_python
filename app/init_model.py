@@ -113,6 +113,8 @@ def init_plugin_manager():
             for sensor in plugin.sensors.values():
                 if sensor.name != id:
                     sensor.close()
+                    return ''
+            print(f'[plugin_control_close_other_sensors] sensor id {id} is not exist')
         except Exception as e:
             error_msg = f"插件{name}关闭异常: {str(e)}"
             print(error_msg)
