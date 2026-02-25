@@ -236,7 +236,7 @@ class ControlMode:
         self._seek_flow_or_diff_pressure(False, self._get_current_diff_pressure, 'diff_pressure_params.target_value.value')
 
     def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str):
-        if not self.system_running or self.switching:
+        if not self.system_running:
             return
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
@@ -258,7 +258,7 @@ class ControlMode:
         
         def _flow():
             flow_task = None
-            if self.system_running and not self.switching:
+            if self.system_running:
                 target_value = get_dict_value_by_path(self.params_config.config, target_value_key)
                 current_value = get_current_value()
                 if target_value >= last_current_value:
