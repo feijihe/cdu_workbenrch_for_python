@@ -238,7 +238,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化Modbus客户端
             init_modbus_clients(config, modbus_client_manager)
 
-            plugin_manager.init_plugins(run_config)
+            plugin_manager.init_plugins()
             from .models.LightAndBuzzer.Buzzer import Buzzer
             global buzzer 
             buzzer = Buzzer()

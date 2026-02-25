@@ -32,7 +32,7 @@ class PluginManager:
         self._has_error = False
         self._has_warning = False
 
-    def init_plugins(self, run_config):
+    def init_plugins(self):
         with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
             self.sensors_config = yaml.safe_load(file)
 
@@ -48,20 +48,28 @@ class PluginManager:
                 print(f'Plugin {plugin_name} register failed: ', e)
                 continue
         self._update_merge_config()
+        self.init_sensor_state()
+        self.register_finish()
+
+    def init_sensor_state(self):
+        from app import run_config
+
+        mode = run_config.config['MB_server_config']['control_mode']['value']
+        if mode == 0: # 手动模式不需要初始化传感器状态
+            return
         for key, value in run_config.config['MB_client_config'].items():
             plugin_name, sensor_name, sensor_attr = key.split('.')
             plugin = self.get_plugin_by_name(plugin_name)
             if plugin == None:
-                print(f"警告: 插件 {key.split('.')[0]} 不存在")
+                print(f"警告: 插件 {plugin_name} 不存在")
                 continue
             sensor = plugin.sensors[sensor_name]
             if sensor == None:
-                print(f"警告: 传感器 {key.split('.')[1]} 不存在")
+                print(f"警告: 传感器 {sensor_name} 不存在")
                 continue
             body = {sensor_attr: value}
             if plugin.validate_body(body):
                 plugin.write_modbus({sensor_attr: value}, sensor.name)
-        self.register_finish()
 
     # 注册插件
     def register_plugin(self, plugin: Plugin):
@@ -100,7 +108,7 @@ class PluginManager:
         
         self.check_sensor_state()
 
-    def check_sensor_state(self, ):
+    def check_sensor_state(self):
         from app import alarm_config
         from app.models.Sensor import sensor_state
         from app.models.utils import compare
