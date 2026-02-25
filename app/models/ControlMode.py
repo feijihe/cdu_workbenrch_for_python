@@ -89,7 +89,6 @@ class ControlMode:
             }, 
         }
         self._check_light_state_task = None
-        self.switching = False
         # self._stop_event = threading.Event()  # 新增事件对象
         self.logger = logging.getLogger("ControlMode")
         self.mode_handlers = {
@@ -114,10 +113,6 @@ class ControlMode:
                 self._cancel_task()
             else:
                 self._tasks = self.mode_handlers[self.current_mode]()
-        
-        @emiter.on('cm_change_switching_state')
-        def on_change_switching_state(switching: bool):
-            self.switching = switching
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -211,7 +206,7 @@ class ControlMode:
             task.cancel()
 
         def _seek_task():
-            if self.system_running and not self.switching:
+            if self.system_running:
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
                 dt = self._seek(config, pid_name, current_value, target_value)
