@@ -1,5 +1,6 @@
 # from asyncio import Task
 import logging
+import time
 from typing import TypedDict, Literal, Optional, Any, Callable
 from app.utils import set_timeout, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
@@ -235,6 +236,8 @@ class ControlMode:
         self._seek_flow_or_diff_pressure(False, self._get_current_diff_pressure, 'diff_pressure_params.target_value.value')
 
     def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str):
+        if not self.system_running or self.switching:
+            return
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
 
@@ -243,13 +246,22 @@ class ControlMode:
             "DutyCycle": pump_min_duty
         }, get_run_pump_id())
         pump_config['last_value'] = pump_min_duty
+        last_current_value = get_current_value()
+        count = 0
+        while True:
+            time.sleep(1)
+            _current_value = get_current_value()
+            if abs(_current_value - last_current_value) < 0.1 and count > 3:
+                break
+            last_current_value = _current_value
+            count += 1
         
         def _flow():
             flow_task = None
             if self.system_running and not self.switching:
                 target_value = get_dict_value_by_path(self.params_config.config, target_value_key)
                 current_value = get_current_value()
-                if target_value >= current_value:
+                if target_value >= last_current_value:
                     """
                     调水泵
                     """
@@ -265,7 +277,7 @@ class ControlMode:
                     valve_config['task'] = flow_task
 
             return flow_task
-        set_timeout(_flow, 2)
+        set_timeout(_flow, 0)
     
     def _seek_by_sensor(self, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
         task = config.get('task', None)

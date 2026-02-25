@@ -348,6 +348,7 @@ class PluginManager:
         return read_result
 
     def system_run(self):
+        # self.init_sensor_state()
         pass
         # valve_plugin = self.get_plugin_by_name('Valves')
         # if valve_plugin is None:
