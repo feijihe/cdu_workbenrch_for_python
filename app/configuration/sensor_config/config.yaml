@@ -1,66 +1,106 @@
 correction:
   F1:
     value:
-      address: 2034
-      description: 二次侧流量修正值
-      range:
-        from: 0
-        to: 100
-      value: 0
+      b:
+        address: 2034
+        description: 二次侧流量修正截距 b
+        range:
+          from: 0
+          to: 100
+        value: 0
+      k:
+        address: 2044
+        description: 二次侧流量修正系数 k 值
+        value: 1
   P1:
     value:
-      address: 2032
-      description: 二次侧回水压力修正值
-      range:
-        from: 0
-        to: 145
-      value: 0
+      b:
+        address: 2032
+        description: 二次侧回水压力修正值
+        range:
+          from: 0
+          to: 145
+        value: 0
+      k:
+        address: 2042
+        description: 二次侧回水压力修正系数 k 值
+        value: 2
   P3:
     value:
-      address: 2033
-      description: 二次侧供水压力修正值
-      range:
-        from: 0
-        to: 145
-      value: 0
+      b:
+        address: 2033
+        description: 二次侧供水压力修正值
+        range:
+          from: 0
+          to: 145
+        value: 0
+      k:
+        address: 2043
+        description: 二次侧供水压力修正系数 k 值
+        value: 2
   PHT1:
     Humidity:
-      address: 2037
-      description: 相对湿度修正值
-      range:
-        from: 0
-        to: 100
-      value: 0
+      b:
+        address: 2037
+        description: 相对湿度修正值
+        range:
+          from: 0
+          to: 100
+        value: 0
+      k:
+        address: 2047
+        description: 相对湿度修正系数 k 值
+        value: 1
     Temperature:
-      address: 2035
-      description: 环境温度修正值
-      range:
-        from: 0
-        to: 50
-      value: 0
+      b:
+        address: 2035
+        description: 环境温度修正值
+        range:
+          from: 0
+          to: 50
+        value: 0
+      k:
+        address: 2045
+        description: 环境温度修正系数 k 值
+        value: 1
     dew_point:
-      address: 2036
-      description: 露点温度修正值
-      range:
-        from: 0
-        to: 50
-      value: 0
+      b:
+        address: 2036
+        description: 露点温度修正值
+        range:
+          from: 0
+          to: 50
+        value: 0
+      k:
+        address: 2046
+        description: 露点温度修正系数 k 值
+        value: 1
   T1:
     value:
-      address: 2030
-      description: 二次侧回水温度修正值
-      range:
-        from: 0
-        to: 30
-      value: 0
+      b:
+        address: 2030
+        description: 二次侧回水温度修正值
+        range:
+          from: 0
+          to: 30
+        value: 0
+      k:
+        address: 2040
+        description: 二次侧回水温度修正系数 k 值
+        value: 1
   T3:
     value:
-      address: 2031
-      description: 二次侧供水温度修正值
-      range:
-        from: 0
-        to: 30
-      value: 0
+      b:
+        address: 2031
+        description: 二次侧供水温度修正值
+        range:
+          from: 0
+          to: 30
+        value: 0
+      k:
+        address: 2041
+        description: 二次侧供水温度修正系数 k 值
+        value: 1
 unit_config:
   Flows:
     address: 2070
