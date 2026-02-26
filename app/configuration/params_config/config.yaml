@@ -24,23 +24,21 @@ diff_pressure_params:
     max:
       address: 2010
       decimal_places: 1
-      description: 压力可设置值的上限
+      description: 压差可设置值的上限
       value: 45
     min:
       address: 2011
       decimal_places: 1
-      description: 压力可设置值的下限
+      description: 压差可设置值的下限
       value: 4.0
     value: 44.0
 fan_params:
   max:
     address: 2025
-    decimal_places: 1
     description: 风扇转速上限
     value: 100
   min:
     address: 2026
-    decimal_places: 1
     description: 风扇转速下限
     value: 20
   pid_config:
@@ -99,12 +97,10 @@ flow_params:
 pump_params:
   max:
     address: 2021
-    decimal_places: 1
     description: 水泵转速上限
     value: 100
   min:
     address: 2022
-    decimal_places: 1
     description: 水泵转速下限
     value: 50
 return_temp_params:
@@ -146,19 +142,16 @@ supply_temp_params:
 valve_params:
   max:
     address: 2018
-    decimal_places: 1
     description: 运行时最大开度
     max: 100
     value: 100
   min:
     address: 2019
-    decimal_places: 1
     description: 运行时最小开度
     max: 100
     value: 0
   opening:
     address: 2024
-    decimal_places: 1
     description: 待机时默认开度
     max: 100
     value: 0
