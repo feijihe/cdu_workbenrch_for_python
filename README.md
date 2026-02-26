@@ -41,11 +41,12 @@
    ```sh
 podman run -d \
   -p 5000:5000 -p 1161:1161 -p 5020:5020 \
-  --device /dev/com4:/dev/com4 \
+  --device /dev/com2:/dev/com2 \
+  --device /dev/com3:/dev/com3 \
   -v ~/code/cdu_workbenrch_for_python/app/:/app/app \
   -v ~/code/cdu_workbenrch_for_python/logs/:/app/logs \
   -v ~/code/cdu_workbenrch_for_python/static_resources/:/app/static_resources \
-  --name cdu cdu-workbench:1.0.11
+  --name cdu cdu-workbench:1.0.14
    ```
 
 3. Access the application:
