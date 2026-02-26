@@ -4,12 +4,12 @@ http:
 
 modbus_client:
   tcp:
-    enable: True
+    enable: False
     host: 192.168.1.150
     port: 5000
     timeout: 4
   serial:
-    enable: False
+    enable: True
     port: /dev/com2
     baudrate: 115200
     timeout: 4
