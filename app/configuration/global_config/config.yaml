@@ -4,7 +4,7 @@ http:
 
 modbus_client:
   tcp:
-    enable: True
+    enable: False
     host: 192.168.1.150
     port: 5000
     timeout: 4
@@ -18,7 +18,7 @@ modbus_client:
     stop_bits: 1
 
 snmp:
-  enable: True
+  enable: False
   host: 0.0.0.0
   port: 1161
   community: public
