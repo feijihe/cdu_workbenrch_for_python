@@ -178,6 +178,13 @@ def on_backup_mode_time_change():
 
 @emiter.on('on_modbus_config_change')
 def on_modbus_config_change(data_type, address: int, path: str, value: int):
+    if 'system_run' in path:
+        emiter.emit('change_system_run_state', bool(value), False)
+        return
+    if 'run_pump' in path:
+        if not run_config.config['MB_server_config']['HotBackupMode']['value']:
+            emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(value))
+        return
     if 'control_mode' in path:
         emiter.emit('change_control_mode', value, False)
         return
@@ -268,7 +275,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                 target=run_async_scheduler, 
                 daemon=True, 
                 name='Plugin-Update', 
-                args=(async_scheduler, run_update_plugin_data, 0.5)
+                args=(async_scheduler, run_update_plugin_data, 0.3)
             )
             update_thread.start()
             
