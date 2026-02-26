@@ -299,7 +299,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
                     if write2mbs:
                         from app.models.MBServerApp.address import CONTROL_MODE_ADDRESS
                         
-                        emiter.emit('mb_server_set_values', 'holding_registers', CONTROL_MODE_ADDRESS, mode)
+                        emiter.emit('mb_server_set_values', 'holding_registers', CONTROL_MODE_ADDRESS, mode, True)
                 except Exception as e:
                     print(f'切换控制模式失败: {str(e)}')
 
