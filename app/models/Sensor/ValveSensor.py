@@ -27,6 +27,12 @@ class ValveSensor(Sensor):
             return sensor_state['no_work']
         return super().calcul_state()
     
+    def _format_data(self, key: str, data=None):
+        result = super()._format_data(key, data)
+        if key == 'Opening':
+            return max(min(result, 100), 0) # 开度范围限制在 0-100
+        return result
+    
     def get_cdu_data(self):
         res = {}
         for key in self.keys:
