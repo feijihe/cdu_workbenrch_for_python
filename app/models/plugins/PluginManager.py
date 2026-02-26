@@ -48,7 +48,7 @@ class PluginManager:
                 print(f'Plugin {plugin_name} register failed: ', e)
                 continue
         self._update_merge_config()
-        self.init_sensor_state()
+        # self.init_sensor_state()
         self.register_finish()
 
     def init_sensor_state(self):

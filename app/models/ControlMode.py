@@ -110,7 +110,7 @@ class ControlMode:
             4: self.RLT_diff_pressure,
             5: self.error_mode,
         }
-        self.current_mode = 0
+        self.current_mode = None
         self.set_current_mode(option["mode"])
 
         @emiter.on('on_change_system_run_state')
@@ -121,7 +121,8 @@ class ControlMode:
                 # 系统停止时，取消所有任务
                 self._cancel_task()
             else:
-                self.mode_handlers[self.current_mode]()
+                if self.current_mode is not None:
+                    self.mode_handlers[self.current_mode]()
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -167,10 +168,8 @@ class ControlMode:
     
     def reset_state(self):
         for pid in self.pid_controllers.values():
-            print('111')
             pid.reset()
         for cfg in self.control_config.values():
-            print('222')
             cfg['last_value'] = 0
 
     def manual_mode(self):
@@ -185,7 +184,6 @@ class ControlMode:
         })
         if self._auto_switch_auto_mode['value']:
             self._switch_auto_mode()
-        pass
 
     def _switch_auto_mode(self, mode = 1):
         times_config = self._auto_switch_auto_mode.get('children', [])
@@ -257,7 +255,7 @@ class ControlMode:
         pump_min_duty = get_dict_value_by_path(self.params_config.config, 'pump_params.min.value')
         emiter.emit('plugin_control_by_name', 'Pumps', {
             "DutyCycle": pump_min_duty
-        }, sensor_id)
+        }, sensor_id, False)
         pump_config['last_value'] = pump_min_duty
         last_current_value = get_current_value()
         count = 0
@@ -287,7 +285,7 @@ class ControlMode:
                     sensor_id = get_run_pump_id()
                     emiter.emit('plugin_control_by_name', 'Valves', {
                         "DutyCycle": 0
-                    })
+                    }, None, False)
                     while True:
                         current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
                         if current_valve_duty < 3:
@@ -307,7 +305,7 @@ class ControlMode:
                         current_duty -= 2
                         emiter.emit('plugin_control_by_name', 'Pumps', {
                             "DutyCycle": max(current_duty, pump_min_duty)
-                        }, sensor_id)
+                        }, sensor_id, False)
                         await asyncio.sleep(1)
                     pump_config['last_value'] = pump_min_duty
                     dt = self._seek(valve_config, 'valve_pid', current_value, target_value, 'Valve1')
