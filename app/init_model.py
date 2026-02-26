@@ -272,10 +272,10 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         mb_serial_server_thread.start()
     
     @emiter.on('mb_server_set_values')
-    def on_set_values(data_type, address, values):
+    def on_set_values(data_type, address, values, is_listen: bool = False):
         if isinstance(values, int):
             values = [values]
-        mb_server_app.set_values(data_type, address, values)
+        mb_server_app.set_values(data_type, address, values, is_listen)
 
     from app import system_info
 
