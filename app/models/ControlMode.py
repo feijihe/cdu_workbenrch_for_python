@@ -117,6 +117,7 @@ class ControlMode:
         def on_change_system_run_state(run_state: bool):
             self.system_running = run_state
             if not run_state:
+                self.reset_state()
                 # 系统停止时，取消所有任务
                 self._cancel_task()
             else:
@@ -138,6 +139,8 @@ class ControlMode:
             raise ValueError(f"Invalid mode {mode}, must be {self.mode_handlers.keys()}")
         if self.current_mode == mode:
             return True
+        if mode == 0:
+            self.reset_state()
         # if mode == 0:
         #     if self._check_light_state_task is not None:
         #         self._check_light_state_task.cancel()
@@ -161,6 +164,14 @@ class ControlMode:
             if cfg.get('task') is not None:
                 cfg['task'].cancel()
                 cfg['task'] = None
+    
+    def reset_state(self):
+        for pid in self.pid_controllers.values():
+            print('111')
+            pid.reset()
+        for cfg in self.control_config.values():
+            print('222')
+            cfg['last_value'] = 0
 
     def manual_mode(self):
         emiter.emit('plugin_control_by_name', 'Fans', {
@@ -187,22 +198,18 @@ class ControlMode:
     def SLT_flow(self):
         self._seek_flow(1)
         self._seek_supply_liquid_temperature(1)
-        pass
 
     def RLT_flow(self):
         self._seek_flow(2)
         self._seek_return_liquid_temperature(2)
-        pass
 
     def SLT_diff_pressure(self):
         self._seek_diff_pressure(3)
         self._seek_supply_liquid_temperature(3)
-        pass
 
     def RLT_diff_pressure(self):
         self._seek_diff_pressure(4)
         self._seek_return_liquid_temperature(4)
-        pass
 
     def error_mode(self):
         """
@@ -257,9 +264,12 @@ class ControlMode:
         while True:
             await asyncio.sleep(1)
             _current_value = get_current_value()
-            if abs(_current_value - last_current_value) < 0.1 and count > 3:
+            if abs(_current_value - last_current_value) < 0.1:
+                if count >= 3:
+                    count = 0
+                    break
+            else:
                 count = 0
-                break
             last_current_value = _current_value
             count += 1
 
@@ -300,7 +310,7 @@ class ControlMode:
                         }, sensor_id)
                         await asyncio.sleep(1)
                     pump_config['last_value'] = pump_min_duty
-                    dt = self._seek(valve_config, 'valve_pid', current_value, target_value)
+                    dt = self._seek(valve_config, 'valve_pid', current_value, target_value, 'Valve1')
                     flow_task = set_timeout(_flow, dt)
                     valve_config['task'] = flow_task
 
@@ -336,7 +346,11 @@ class ControlMode:
             "DutyCycle": _duty_cycle
         }, sensor_id, False)
 
-        config['last_value'] = _duty_cycle
+        if sensor_id == 'Valve1':
+            current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            config['last_value'] = current_duty if abs(current_duty - _duty_cycle) > 3 else _duty_cycle
+        else:
+            config['last_value'] = _duty_cycle
         return pid_obj.dt
 
     # 获取当前供液温度
