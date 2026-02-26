@@ -253,13 +253,18 @@ class ModbusConfigStore():
         self.write_register(data['config'], key)
 
     def read_register(self):
+        from app import modbus_client_manager
+
+        if not modbus_client_manager.connected:
+            return False
+
         for data_type, address_item in self.address_config.items():
             for item in address_item.values():
                 address = item['address']
                 result = self._get_path_by_address(data_type, address)
                 if result is None:
                     return False
-                path, key, data = result
+                path, _, data = result
                 if path is None:
                     print(f'address is {address} not found in config')
                     return False
@@ -278,6 +283,7 @@ class ModbusConfigStore():
                 if decimal_places > 0:
                     new_value = new_value / (10 ** decimal_places)
                 if new_value != original_value:
-                    self._update_config(key, path, result[0][0])
+                    # self._update_config(key, path, new_value)
+                    self.write_config(data_type, address, new_value)
 
 mb_config_store = ModbusConfigStore()
