@@ -76,8 +76,8 @@ async def switch_run_sensor(plugin_name, stop_sensor: Sensor, start_sensor: Sens
                 while True:
                     end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
                     start_duty = min(target_duty, start_duty + step * 2)
-                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": start_duty}, start_sensor.name)
-                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": end_duty}, stop_sensor.name)
+                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": start_duty}, start_sensor.name, False)
+                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": end_duty}, stop_sensor.name, False)
                     if start_duty == target_duty and end_duty == 0:
                         break
                     await asyncio.sleep(1)
@@ -101,6 +101,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
+            on_backup_mode_time_change()
             light_manager.close('r')
             light_manager.open('g')
         else:
@@ -248,6 +249,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 如果系统运行, 则启动插件
             if system_info['run']:
                 plugin_manager.system_run()
+                on_backup_mode_time_change()
                 light_manager.only_open('g')
             else:
                 light_manager.only_open('r')
