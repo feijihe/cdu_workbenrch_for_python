@@ -5,7 +5,7 @@ plugins:
         name: Valves
         is_sensor: False
         can_write: True
-        index: 200
+        index: 8301
       config:
         defaults:
           count: 1
@@ -17,7 +17,7 @@ plugins:
               write_method: write_registers
               formula: ($DutyCycle - 2000) / 80
               write_formula: $value * 80 + 2000
-              batch_address: 20
+              batch_address: 8300
               unit: '%'
               min: 0
               max: 100
@@ -46,7 +46,7 @@ plugins:
         name: 'Pumps'
         is_sensor: False
         can_write: True
-        index: 300
+        index: 8321
       config: 
         defaults:
           count: 1
@@ -56,7 +56,7 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              batch_address: 30
+              batch_address: 8320
               unit: '%'
               formula: $DutyCycle / 60
               write_formula: $value * 60
@@ -117,7 +117,7 @@ plugins:
         name: Flows
         is_sensor: True
         can_write: False
-        index: 400
+        index: 8500
       config: 
         defaults:
           count: 1
@@ -154,7 +154,7 @@ plugins:
         name: Pressures
         is_sensor: True
         can_write: False
-        index: 500
+        index: 8340
       config:
         defaults:
           count: 1
@@ -249,7 +249,7 @@ plugins:
         name: Temperatures
         is_sensor: True
         can_write: False
-        index: 600
+        index: 8500
       config:
         defaults:
           count: 1
@@ -322,7 +322,7 @@ plugins:
         name: PHs
         is_sensor: True
         can_write: False
-        index: 700
+        index: 8550
       config:
         defaults:
           count: 1
@@ -346,7 +346,7 @@ plugins:
         name: PHTs
         is_sensor: False
         can_write: False
-        index: 800
+        index: 8560
       config:
         defaults:
           count: 1
@@ -388,7 +388,7 @@ plugins:
         name: Leakages
         is_sensor: True
         can_write: False
-        index: 810
+        index: 8570
       config:
         defaults:
           count: 1
@@ -408,7 +408,7 @@ plugins:
         name: Liquids
         is_sensor: True
         can_write: False
-        index: 820
+        index: 8580
       config:
         defaults:
           count: 1
@@ -430,7 +430,7 @@ computed_devices:
     label: 'Approach Temperature'
     decimal_places: 1
     name: T4-T1
-    address: 1601
+    address: 8601
     value:
       expression: Temperatures.T4.value - Temperatures.T1.value
   Cooling_Capacity:
@@ -439,7 +439,7 @@ computed_devices:
     label: 'Cooling Capacity'
     decimal_places: 1
     name: CAP
-    address: 1602
+    address: 8602
     value:
       expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.original_value * $SpecificHeat / 60000
   Differential_Pressure:
@@ -448,7 +448,7 @@ computed_devices:
     label: 'Differential Pressure'
     decimal_places: 1
     name: P4-P3
-    address: 1603
+    address: 8603
     value:
       expression: Pressures.P4.value - Pressures.P3.value
   Total_Flow:
@@ -457,7 +457,7 @@ computed_devices:
     label: 'Total Flow'
     decimal_places: 1
     name: F2
-    address: 1604
+    address: 8604
     value:
       expression: Flows.F2.value
   DP1:
@@ -465,7 +465,7 @@ computed_devices:
     type: pressure
     decimal_places: 1
     name: P4-P5'
-    address: 1605
+    address: 8605
     value:
       expression: Pressures.P4.value - Pressures.P5''.value
   Cv:
@@ -473,7 +473,7 @@ computed_devices:
     type: other
     decimal_places: 1
     name: Cv
-    address: 1606
+    address: 8606
     value:
       expression: Flows.F2.value * 0.2642 / ((Pressures.P4.value - Pressures.DP1.value) ** 0.5)
   P1-P2:
@@ -481,13 +481,13 @@ computed_devices:
     type: pressure
     decimal_places: 1
     name: P1-P2
-    address: 1607
+    address: 8607
     value:
       expression: Pressures.P1.value - Pressures.P2.value
   T4-DewPoint:
     unit: ''
     type: other
     name: 'T4-DewPoint'
-    address: 1608
+    address: 8608
     value:
       expression: Temperatures.T4.value - PHTs.PHT1.DewPoint

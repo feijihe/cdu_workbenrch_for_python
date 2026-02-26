@@ -1,74 +1,95 @@
 diff_pressure_params:
   pid_config:
     children:
-    - address: 71
+    - address: 8225
       decimal_places: 2
+      description: 压差PID比例系数 (P)
       value: 0.65
-    - address: 72
+    - address: 8226
       decimal_places: 2
+      description: 压差PID积分系数 (I)
       value: 0.0
-    - address: 73
+    - address: 8227
       decimal_places: 2
+      description: 压差PID微分系数 (D)
       value: 0.05
-    - address: 74
+    - address: 8228
+      decimal_places: 2
+      description: 压差PID调节时间（s）
       value: 2
-    - address: 75
+    - address: 8229
+      description: 压差PID调节最小值
       value: 20
-    - address: 76
+    - address: 8230
+      description: 压差PID调节最大值
       value: 100
   target_value:
-    address: 2002
+    address: 8222
     decimal_places: 1
+    description: 压力压差
     pid_key: pressure_pid
     value: 5.8
 flow_params:
   pid_config:
     children:
-    - address: 61
+    - address: 8231
       decimal_places: 2
+      description: 流量PID比例系数 (P)
       value: 0.1
-    - address: 62
+    - address: 8232
       decimal_places: 2
+      description: 流量PID积分系数 (I)
       value: 0.0
-    - address: 63
-      decimal_places: 2
+    - address: 8233
+      description: 流量PID微分系数 (D)
       value: 0.0
-    - address: 64
+    - address: 8234
+      description: 流量PID调节时间（s）
       value: 2
-    - address: 65
+    - address: 8235
+      description: 流量PID调节最小值
       value: 20
-    - address: 66
+    - address: 8236
+      description: 流量PID调节最大值
       value: 100
   target_value:
-    address: 2000
+    address: 8220
     decimal_places: 1
+    description: 目标流量
     pid_key: flow_pid
     value: 99.0
 temp_params:
   pid_config:
     children:
-    - address: 51
+    - address: 8237
       decimal_places: 2
+      description: 温度PID比例系数 (P)
       value: 1.5
-    - address: 52
+    - address: 8238
       decimal_places: 2
+      description: 温度PID积分系数 (I)
       value: 0.0
-    - address: 53
+    - address: 8239
       decimal_places: 2
-      value: 0
-    - address: 54
-      value: 5
-    - address: 55
+      description: 温度PID微分系数 (D)
+      value: 0.0
+    - address: 8240
+      description: 温度PID调节时间（s）
+      value: 2
+      description: 温度PID调节最小值
       value: 20
-    - address: 56
+    - address: 8241
+      description: 温度PID调节最大值
       value: 100
   target_value:
-    address: 2001
+    address: 8221
     decimal_places: 1
+    description: 目标温度
     pid_key: temp_pid
     value: 32
 valve_params:
   target_value:
-    address: 2003
+    address: 8223
     decimal_places: 2
+    description: 阀门开度
     value: 100

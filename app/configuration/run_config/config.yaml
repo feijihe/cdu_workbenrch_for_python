@@ -4,39 +4,50 @@ MB_client_config:
   Valves.Valve1.DutyCycle: 0
 MB_server_config:
   AutoSwitchToAutoMode:
-    address: 11
+    address: 8194
     children:
-    - address: 31
+    - address: 8211
+      description: 自动切换到自动模式时间间隔(h)
       value: 0
-    - address: 32
-      value: 2
-    - address: 33
+    - address: 8212
+      description: 自动切换到自动模式时间间隔(m)
+      value: 0
+    - address: 8213
+      description: 自动切换到自动模式时间间隔(s)
       value: 0
     data_type: coils
-    delay: 60
+    description: 自动切换到自动模式
     value: false
   HotBackupMode:
-    address: 10
+    address: 8195
     data_type: coils
+    description: 热备份模式
     value: true
   RunPump:
-    address: 15
+    address: 8196
     children:
-    - address: 34
+    - address: 8214
+      description: 冷备模式水泵轮询时间间隔(h)
       value: 0
-    - address: 35
+    - address: 8215
+      description: 冷备模式水泵轮询时间间隔(m)
       value: 0
-    - address: 36
+    - address: 8216
+      description: 冷备模式水泵轮询时间间隔(s)
       value: 0
     data_type: holding_registers
+    description: 冷备模式运行的水泵
     value: 1
   TimeZone:
-    address: 41
+    address: 8197
+    description: 时区设置
     value: 0
   control_mode:
-    address: 10
+    address: 8193
+    description: 控制模式
     value: 0
   system_run:
-    address: 1
+    address: 8192
     data_type: holding_registers
-    value: true
+    description: 系统开关
+    value: 0

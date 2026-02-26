@@ -1,5 +1,5 @@
 Linkages:
-- address: 2637
+- address: 8285
   description: Pump1 dry running
   sensors:
   - Speed: 100
@@ -11,7 +11,7 @@ Linkages:
     plugin: Flows
     sensor: F2
     value: 0
-- address: 2638
+- address: 8286
   description: Pump2 dry running
   sensors:
   - Speed: 1000
@@ -23,7 +23,7 @@ Linkages:
     plugin: Flows
     sensor: F2
     value: 0
-- address: 2639
+- address: 8287
   description: Valve1 dry running
   sensors:
   - Voltage: 5
@@ -37,199 +37,199 @@ Linkages:
     value: 0
 single:
   Cv:
-  - address: 2633
+  - address: 8284
     comparator: '>'
     decimal_places: 1
     description: 二次侧过滤器脏堵
     value: 15
   F1:
-  - address: 2600
+  - address: 8250
     comparator: '>'
     decimal_places: 1
     description: 一次侧流量过低
     value: 20
-  - address: 2601
+  - address: 8251
     comparator: <
     decimal_places: 1
     description: 一次侧流量过高
     value: 320
   F2:
-  - address: 2602
+  - address: 8252
     comparator: '>'
     decimal_places: 1
     description: 二次侧流量过低
     value: 10
-  - address: 2603
+  - address: 8253
     comparator: <
     decimal_places: 1
     description: 二次侧流量过高
     value: 320
   LE1:
-  - address: 2634
+  - address: 8254
     comparator: '!='
     description: 漏液
     level: error
     value: 0
   LI1:
-  - address: 2635
+  - address: 8255
     comparator: '!='
     description: 液位过低
     value: 0
   P1:
-  - address: 2608
+  - address: 8256
     comparator: '>'
     decimal_places: 1
     description: 一次侧入水口压力过低
     value: 0
-  - address: 2609
+  - address: 8257
     comparator: <
     decimal_places: 1
     description: 一次侧出水口压力过高
     value: 150
   P1-P2:
-  - address: 2629
+  - address: 8258
     comparator: <
     decimal_places: 1
     description: 一次侧压差过高
     value: 150
   P2:
-  - address: 2610
+  - address: 8259
     comparator: '>'
     decimal_places: 1
     description: 一次侧出水口压力过低
     value: 0
-  - address: 2611
+  - address: 8260
     comparator: <
     decimal_places: 1
     description: 一次侧出水口压力过高
     value: 150
   P3:
-  - address: 2616
+  - address: 8261
     comparator: '>'
     decimal_places: 1
     description: 二次侧入水口压力过低
     value: 0
-  - address: 2617
+  - address: 8262
     comparator: <
     decimal_places: 1
     description: 二次侧入水口压力过高
     value: 105
   P4:
-  - address: 2618
+  - address: 8263
     comparator: '>'
     decimal_places: 1
     description: 二次侧出水口压力过低
     value: 0
-  - address: 2619
+  - address: 8264
     comparator: <
     decimal_places: 1
     description: 二次侧出水口压力过高
     value: 105
   P4-P3:
-  - address: 2630
+  - address: 8265
     comparator: '>'
     decimal_places: 1
     description: 二次侧压差过低
     value: 3.5
-  - address: 2631
+  - address: 8266
     comparator: <
     decimal_places: 1
     description: 二次侧压差过高
     value: 64
   P5:
-  - address: 2620
+  - address: 8267
     comparator: '>'
     decimal_places: 1
     description: 水泵入水口压力过低
     value: 0
-  - address: 2621
+  - address: 8268
     comparator: <
     decimal_places: 1
     description: 水泵入水口压力过高
     value: 48
   PH1:
-  - address: 2622
+  - address: 8269
     comparator: '>'
     decimal_places: 1
     description: PH值过低
     value: 8
-  - address: 2623
+  - address: 8270
     comparator: <
     decimal_places: 1
     description: PH值过高
     value: 10.5
   Pump1:
   - Temperature: 0
-    address: 2624
+    address: 8271
     comparator: '>'
     decimal_places: 1
     description: 水泵 1 温度过低
     key: Temperature
   - Temperature: 70
-    address: 2625
+    address: 8272
     comparator: <
     decimal_places: 1
     description: 水泵 1 温度过高
     key: Temperature
   Pump2:
   - Temperature: 0
-    address: 2626
+    address: 8273
     comparator: '>'
     decimal_places: 1
     description: 水泵 2 温度过低
     key: Temperature
   - Temperature: 70
-    address: 2627
+    address: 8274
     comparator: <
     decimal_places: 1
     description: 水泵 2 温度过高
     key: Temperature
   T1:
-  - address: 2604
+  - address: 8275
     comparator: '>'
     decimal_places: 1
     description: 一次侧入水口温度过低
     value: 0
-  - address: 2605
+  - address: 8276
     comparator: <
     decimal_places: 1
     description: 一次侧入水口温度过高
     value: 45
   T2:
-  - address: 2606
+  - address: 8277
     comparator: '>'
     decimal_places: 1
     description: 一次侧入水口温度过低
     value: 0
-  - address: 2607
+  - address: 8278
     comparator: <
     decimal_places: 1
     description: 一次侧出水口温度过高
     value: 60
   T3:
-  - address: 2612
+  - address: 8279
     comparator: '>'
     decimal_places: 1
     description: 二次侧入水口温度过低
     value: 0
-  - address: 2613
+  - address: 8280
     comparator: <
     decimal_places: 1
     description: 二次侧入水口温度过高
     value: 65
   T4:
-  - address: 2614
+  - address: 8281
     comparator: '>'
     decimal_places: 1
     description: 二次侧出水口温度过低
     value: 0
-  - address: 2615
+  - address: 8282
     comparator: <
     decimal_places: 1
     description: 二次侧出水口温度过高
     value: 45
   T4-DewPoint:
-  - address: 2636
+  - address: 8283
     comparator: '>'
     decimal_places: 1
     description: 结露风险告警
