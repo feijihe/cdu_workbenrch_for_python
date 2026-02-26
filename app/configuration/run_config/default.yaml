@@ -11,10 +11,10 @@ MB_server_config:
     children:
     - address: 31
       description: 自动切换到自动模式时间间隔(h)
-      value: 0
+      value: 1
     - address: 32
       description: 自动切换到自动模式时间间隔(m)
-      value: 2
+      value: 0
     - address: 33
       description: 自动切换到自动模式时间间隔(s)
       value: 0
@@ -31,7 +31,7 @@ MB_server_config:
     children:
     - address: 34
       description: 冷备模式水泵轮询时间间隔(h)
-      value: 0
+      value: 6
     - address: 35
       description: 冷备模式水泵轮询时间间隔(m)
       value: 0
