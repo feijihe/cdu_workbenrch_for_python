@@ -10,7 +10,7 @@ correction:
         address: 2044
         decimal_places: 1
         description: 二次侧流量修正值
-        value: 0
+        value: 1
 unit_config:
   Flows:
     description: 流量单位
