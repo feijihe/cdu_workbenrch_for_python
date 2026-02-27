@@ -138,8 +138,8 @@ class ControlMode:
         return self.current_mode
     
     def set_current_mode(self, mode):
-        if mode not in self.mode_handlers.keys():
-            raise ValueError(f"Invalid mode {mode}, must be {self.mode_handlers.keys()}")
+        if mode not in self.mode_handlers:
+            raise ValueError(f"Invalid mode {mode}, must be 0-4")
         if self.current_mode == mode:
             return True
         if mode == 0:

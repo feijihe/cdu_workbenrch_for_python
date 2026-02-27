@@ -520,15 +520,15 @@ def set_config_value_by_path(config: dict, path: str, new_value) -> bool:
     """
     _config = get_dict_value_by_path(config, path)
     if _config is None:
-        print(f'{path} not exit.')
+        print(f'{path} not exit.', config)
         return False
-    key = config.get('key', 'value')
+    key = _config.get('key', 'value')
     decimal_places = _config.get('decimal_places', 0)
     if decimal_places > 0:
         new_value = calc_config_value(new_value, decimal_places)
     old_value = _config.get(key)
     if old_value is None:
-        print(f'{path} not exit.')
+        print(f'{path} not exit.', config)
         return False
     if old_value == new_value:
         print(f'{path} value not change.')

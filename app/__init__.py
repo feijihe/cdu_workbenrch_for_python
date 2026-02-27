@@ -190,9 +190,7 @@ def on_modbus_config_change(data_type, address: int, path: str, value: int):
         return 
     if 'TimeZone' in path:
         emiter.emit('change_time_zone', value)
-        return
-    if 'pid' in path:
-        emiter.emit('on_pid_change', path)
+    return True
 
 @emiter.on('on_backup_mode_change')
 def on_backup_mode_change(value: bool):
