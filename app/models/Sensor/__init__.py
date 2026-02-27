@@ -116,7 +116,13 @@ class Sensor(ABC):
         finally:
             param_config['decimal_places'] = decimal_places
         if formula is None:
-            return conection_k * value + conection_b
+            try:
+                result = conection_k * value + conection_b
+                return result
+            
+            except Exception as e:
+                print(f'format_data error: {e}')
+                return value
 
         def replace_variable(match):
             var_name = match.group(1)
