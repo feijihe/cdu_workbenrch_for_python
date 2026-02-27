@@ -149,11 +149,16 @@ single:
     decimal_places: 1
     description: 二次侧回水高温告警
     value: 60
+  - address: 2628
+    comparator: '>'
+    decimal_places: 1
+    description: 二次侧回水低温告警
+    value: 30
   T1-DewPoint:
   - address: 2619
     comparator: '>'
     decimal_places: 1
-    description: 二次侧回水温度低温告警
+    description: 二次侧回水温度凝露风险告警
     value: 0
   T3:
   - address: 2621
@@ -161,9 +166,14 @@ single:
     decimal_places: 1
     description: 二次侧供水温度高温告警
     value: 50
+  - address: 2629
+    comparator: <
+    decimal_places: 1
+    description: 二次侧供水温度低温告警
+    value: 30
   T3-DewPoint:
   - address: 2620
     comparator: '>'
     decimal_places: 1
-    description: 二次侧供水温度低温告警
+    description: 二次侧供水温度温度凝露风险告警
     value: 0
