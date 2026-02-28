@@ -24,7 +24,8 @@ class FileStore:
     
     def load_config(self):
         config = self._read_file(self.config_path)
-
+        if config == {}:
+            config = self.get_default_config()
         return config
     
     def save_config(self) -> bool:
