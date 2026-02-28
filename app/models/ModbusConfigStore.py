@@ -1,10 +1,8 @@
-from typing import TypedDict, Callable, Literal
+from typing import TypedDict, Callable
 from app.models import FileStore
 from app.models.Emiter import emiter
 from app.utils import get_path_and_type_with_address, get_dict_value_by_path, calc_config_value, set_config_value_by_path
-
-
-RegishtersType = Literal['holding_registers', 'coils', 'input_registers', 'discrete_inputs']
+from app.models.types import RegishtersType, AddressItem
 
 WriteMethod = Literal['write_registers', 'write_coils', 'write_input_registers', 'write_discrete_inputs']
 
@@ -40,16 +38,6 @@ class StoreConfig(TypedDict):
     address_map: dict[int, dict]
     path_key: str | None
 
-class AddressConfig(TypedDict):
-    index: int
-    data_type: RegishtersType
-
-class AddressItem(TypedDict):
-    address: int
-    data_type: RegishtersType
-    key: str
-    description: str | None
-
 class ModbusConfigStore():
     def __init__(self):
         self._first_write = True
@@ -57,8 +45,8 @@ class ModbusConfigStore():
         self.address_config: dict[RegishtersType, dict[int, AddressItem]] = {
             'holding_registers': {},
             'coils': {},
-            'input_registers': {},
-            'discrete_inputs': {},
+            # 'input_registers': {},
+            # 'discrete_inputs': {},
         }
         self._after_write_callback: Callable | None = None
     
