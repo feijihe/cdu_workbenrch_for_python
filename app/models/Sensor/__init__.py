@@ -136,14 +136,15 @@ class Sensor(ABC):
         try:
             _value = evaluate_expression(expression)
             value = round(_value, decimal_places)
-            self.formula_value[key] = value
-            return conection_k * value + conection_b
+            result = conection_k * value + conection_b
+            self.formula_value[key] = result
+            return result
         except Exception as e:
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
             self.formula_value[key] = None
-            return conection_k * value + conection_b
+            return value
         
     def _formate_hmi_data(self, key: str, data = None):
         """格式化HMI数据"""
