@@ -131,11 +131,12 @@ class PluginManager:
             for item in items:
                 key = item.get('key', 'value')
                 value = computed_sensor['original_value']
+                alarm_address = item.get('alarm_address', item['address'])
                 if not compare(value, item.get(key), item['comparator']):
                     has_warning = True
-                    emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
+                    emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
                 else:
-                    emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+                    emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
         linkages = alarm_config.config.get('Linkages')
         if linkages is not None:
             def _check_warn(plugin: Plugin, sensor_cfg):
