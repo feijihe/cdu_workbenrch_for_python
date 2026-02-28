@@ -178,12 +178,17 @@ class ControlMode:
         emiter.emit('plugin_control_by_name', 'Fans', {
             "DutyCycle": 0
         })
-        emiter.emit('plugin_control_by_name', 'Pumps', {
-            "DutyCycle": 0
-        })
+        # emiter.emit('plugin_control_by_name', 'Pumps', {
+        #     "DutyCycle": 0
+        # })
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": 0
         })
+        async def close_pump():
+            await self._set_pump_duty_step(0, 0)
+        # asyncio.run(self._set_pump_duty_step(0, 0))
+        set_timeout(close_pump, 0)
+        
         if self._auto_switch_auto_mode['value']:
             self._switch_auto_mode()
 
@@ -248,7 +253,7 @@ class ControlMode:
         set_timeout(fn, 0)
 
     async def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str, mode):
-        if not self.system_running:
+        if not self.system_running or self.current_mode != mode:
             return
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
@@ -258,8 +263,10 @@ class ControlMode:
         # emiter.emit('plugin_control_by_name', 'Pumps', {
         #     "DutyCycle": pump_min_duty
         # }, sensor_id, False)
-        await asyncio.gather(self._set_pump_min_duty(mode), self._close_valve())
-        # await self._set_pump_min_duty() 
+        await asyncio.gather(self._set_pump_duty_step(mode, pump_min_duty), self._close_valve())
+        if self.current_mode != mode:
+            return
+        # await self._set_pump_duty_step(mode, pump_min_duty) 
         # await self._close_valve() # 先关闭比例阀
         pump_config['last_value'] = pump_min_duty
         last_current_value = get_current_value()
@@ -297,7 +304,7 @@ class ControlMode:
                     """
                     调比例阀
                     """
-                    await self._set_pump_min_duty(mode)
+                    await self._set_pump_duty_step(mode, pump_min_duty)
                     dt = self._seek(valve_config, 'valve_pid', current_value, target_value, 'Valve1')
                     flow_task = set_timeout(_flow, dt)
                     valve_config['task'] = flow_task
@@ -353,31 +360,32 @@ class ControlMode:
             await asyncio.sleep(1)
         valve_config['last_value'] = 0
     
-    async def _set_pump_min_duty(self, mode, step=5):
+    async def _set_pump_duty_step(self, mode, target_duty, step=2):
         pump_config = self.control_config['pump']
-        pump_min_duty = get_dict_value_by_path(self.params_config.config, 'pump_params.min.value')
-        current_duty = pump_config['last_value']
+        # current_duty = pump_config['last_value']
         sensor_id = get_run_pump_id()
-        is_decrease = current_duty > pump_min_duty
+        pump_id = sensor_id or 'Pump1'
+        current_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
+        is_decrease = current_duty > target_duty
         if is_decrease:
             step *= -1
-        while current_duty != pump_min_duty:
+        while current_duty != target_duty:
             if mode != self.current_mode:
                 pump_config['last_value'] = current_duty
                 return
             lase_current_duty = current_duty
             current_duty += step
             if is_decrease:
-                if pump_min_duty < lase_current_duty and pump_min_duty > current_duty:
-                    current_duty = pump_min_duty
+                if target_duty < lase_current_duty and target_duty > current_duty:
+                    current_duty = target_duty
             else:
-                if pump_min_duty > lase_current_duty and pump_min_duty < current_duty:
-                    current_duty = pump_min_duty
+                if target_duty > lase_current_duty and target_duty < current_duty:
+                    current_duty = target_duty
             emiter.emit('plugin_control_by_name', 'Pumps', {
                 "DutyCycle": current_duty
             }, sensor_id, False)
-            await asyncio.sleep(1)
-        pump_config['last_value'] = pump_min_duty
+            await asyncio.sleep(0.4)
+        pump_config['last_value'] = target_duty
 
     # 获取当前供液温度
     def _get_current_SLT(self):
