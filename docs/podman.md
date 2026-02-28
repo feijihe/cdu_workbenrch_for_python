@@ -4,6 +4,12 @@
 podman ps
 ```
 
+进入容器
+
+```bash
+podman exec -it <容器名称> /bin/bash
+```
+
 查看容器
 
 ```bash

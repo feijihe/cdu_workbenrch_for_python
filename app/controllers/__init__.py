@@ -4,6 +4,7 @@ from app.controllers.redfish.thermal import create_thermal_routes
 from app.controllers.configuration import configuration_bp
 from app.controllers.control_mode import control_mode_bp
 from app.controllers.cdu import create_components_routes
+from app.controllers.address import address_bp
 from app.models import SnmpAPP
 from app.models.plugins import Plugin
 
@@ -15,6 +16,7 @@ def create_routes(app: Quart):
     # 先注册蓝图，确保API路由优先匹配
     app.register_blueprint(configuration_bp, url_prefix='/cdu')
     app.register_blueprint(control_mode_bp, url_prefix='/cdu')
+    app.register_blueprint(address_bp, url_prefix='/cdu')
     # app.register_blueprint(cdu_bp, url_prefix='/cdu')
     create_components_routes(app, '/cdu')
     create_thermal_routes(app, '/redfish/v1/Chassis/1/Thermal')
@@ -30,7 +32,7 @@ def create_routes(app: Quart):
     #         return jsonify({'error': 'Invalid credentials'}), 401
     
     @app.route("/assets/<path:filename>")
-    async def serve_static(filename):
+    async def serve_static(filename: str):
         return await send_from_directory(f"{static_dir}/assets", filename)
 
     # 提供 HTML 文件，catch_all路由应该最后注册，避免覆盖API路由
