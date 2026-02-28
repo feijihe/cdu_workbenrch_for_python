@@ -4,7 +4,7 @@ MB_client_config:
   Valves.Valve1.DutyCycle: 0
 MB_server_config:
   AutoSwitchToAutoMode:
-    address: 8194
+    address: 11
     children:
     - address: 8211
       description: 自动切换到自动模式时间间隔(h)
@@ -19,7 +19,7 @@ MB_server_config:
     description: 自动切换到自动模式
     value: false
   HotBackupMode:
-    address: 8195
+    address: 10
     data_type: coils
     description: 热备份模式
     value: true
