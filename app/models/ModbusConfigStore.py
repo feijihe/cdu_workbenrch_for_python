@@ -2,11 +2,8 @@ from typing import TypedDict, Callable
 from app.models import FileStore
 from app.models.Emiter import emiter
 from app.utils import get_path_and_type_with_address, get_dict_value_by_path, calc_config_value, set_config_value_by_path
-from app.models.types import RegishtersType, AddressItem
+from app.models.types import RegishtersType, WriteMethod, ReadMethod, AddressItem, MergeConfig
 
-WriteMethod = Literal['write_registers', 'write_coils', 'write_input_registers', 'write_discrete_inputs']
-
-ReadMethod = Literal['read_holding_registers', 'read_input_registers', 'read_discrete_inputs', 'read_coils']
 
 def get_write_method_by_type(data_type: RegishtersType) -> WriteMethod:
     if data_type == 'holding_registers':
@@ -49,6 +46,12 @@ class ModbusConfigStore():
             # 'discrete_inputs': {},
         }
         self._after_write_callback: Callable | None = None
+        self._merged_config: dict[RegishtersType, list[MergeConfig]] = {
+            'holding_registers': [],
+            'coils': [],
+            # 'input_registers': [],
+            # 'discrete_inputs': [],
+        }
     
     def add_store(self, key: str, store: FileStore, path_key: str | None = None):
         config = self._get_store_config(store, path_key)
@@ -82,7 +85,9 @@ class ModbusConfigStore():
     def _get_path_by_address(self, data_type: RegishtersType, address: int) -> tuple[str, str, StoreConfig] | None:
         if address not in self.address_config[data_type]:
             return None
-        key = self.address_config[data_type][address]['key']
+        key = self.address_config[data_type].get(address, {}).get('key', None)
+        if key is None:
+            return None
         data = self.datas[key]
         path = data['address_map'][address][data_type]
 
@@ -142,9 +147,20 @@ class ModbusConfigStore():
                 self.write_register(child, key)
 
     def write_register_all(self):
+        from app import modbus_client_manager
+
+
+        if not modbus_client_manager.connected:
+            return False
+        
         for key, data in self.datas.items():
             for item in data['config'].values():
                 self.write_register(item, key)
+        if self._first_write:
+            from app.models.utils import merge_contiguous_addresses
+
+            for data_type, address_item in self.address_config.items():
+                self._merged_config[data_type] = merge_contiguous_addresses(list(address_item.keys()), get_read_method_by_type(data_type))
         self._first_write = False
     
     def address_in_config(self, data_type: RegishtersType, address: int):
@@ -243,35 +259,37 @@ class ModbusConfigStore():
     def read_register(self):
         from app import modbus_client_manager
 
-        if not modbus_client_manager.connected:
+        modbus_client = modbus_client_manager.current_client
+        if not modbus_client_manager.connected or modbus_client is None:
             return False
-
-        for data_type, address_item in self.address_config.items():
-            for item in address_item.values():
-                address = item['address']
-                result = self._get_path_by_address(data_type, address)
-                if result is None:
-                    return False
-                path, _, data = result
-                if path is None:
-                    print(f'address is {address} not found in config')
-                    return False
-                original_config = get_dict_value_by_path(data['config'], path)
-                if original_config is None:
-                    print(f'path is {path} not found in config, address is {address}')
-                    return False
-                value_key = original_config.get('key', 'value')
-                decimal_places = original_config.get('decimal_places', 0)
-                original_value = original_config.get(value_key, 0)
-                result = emiter.emit('modbus_client_read', get_read_method_by_type(data_type), address, 1)
-                if result is None or not isinstance(result, list):
-                    print(f'address is {address} not found in config')
+        # print('----', self._merged_config)
+        for data_type, config_list in self._merged_config.items():
+            for config in config_list:
+                res = modbus_client.read(config['method'], config['start'], config['count'], 1)
+                if res is None:
                     continue
-                new_value = result[0][0]
-                if decimal_places > 0:
-                    new_value = new_value / (10 ** decimal_places)
-                if new_value != original_value:
-                    # self._update_config(key, path, new_value)
-                    self.write_config(data_type, address, new_value)
+                start = config['start']
+                for i, val in enumerate(res):
+                    address = start + i
+                    result = self._get_path_by_address(data_type, address)
+                    if result is None:
+                        continue
+                    path, _, data = result
+                    if path is None:
+                        print(f'address is {address} not found in config')
+                        continue
+                    original_config = get_dict_value_by_path(data['config'], path)
+                    if original_config is None:
+                        print(f'path is {path} not found in config, address is {address}')
+                        continue
+                    value_key = original_config.get('key', 'value')
+                    decimal_places = original_config.get('decimal_places', 0)
+                    original_value = original_config.get(value_key, 0)
+                    new_value:int = int(val)
+                    if decimal_places > 0:
+                        new_value = new_value / (10 ** decimal_places)
+                    if new_value != original_value:
+                        # self._update_config(key, path, new_value)
+                        self.write_config(data_type, address, new_value)
 
 mb_config_store = ModbusConfigStore()
