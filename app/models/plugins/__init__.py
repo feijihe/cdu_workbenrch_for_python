@@ -370,6 +370,10 @@ class Plugin():
         cur_run_sensor = self.sensors[current_sensor_name]
 
         def switch_sensor_run():
+            from app import system_info
+            
+            if not system_info['run']:
+                return
              # 时间为0时不切换
             if time_interval == 0:
                 return

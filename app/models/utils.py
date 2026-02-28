@@ -68,8 +68,9 @@ def debounce(wait_time):
             return wrapper
     return decorator
 
-# 合并联系地址
-def merge_contiguous_addresses(addresses: list[int], method: str) -> list[dict]:
+from app.models.types import MergeConfig
+# 合并连续地址
+def merge_contiguous_addresses(addresses: list[int], method: str) -> list[MergeConfig]:
     """
     合并连续的地址范围，返回一个列表，每个元素是一个字典，包含起始地址和地址数量
     
