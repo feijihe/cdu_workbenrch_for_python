@@ -386,7 +386,7 @@ class ControlMode:
                     current_duty = target_duty
             emiter.emit('plugin_control_by_name', 'Pumps', {
                 "DutyCycle": current_duty
-            }, sensor_id, False)
+            }, sensor_id, False, True)
             await asyncio.sleep(0.4)
         pump_config['last_value'] = target_duty
 
