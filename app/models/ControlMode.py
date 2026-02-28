@@ -228,6 +228,9 @@ class ControlMode:
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": 100
         })
+        
+    def is_can_control(self, mode):
+        return self.system_running and self.current_mode == mode
 
     def _seek_supply_liquid_temperature(self, mode):
         def get_target_supply_temp():
@@ -253,7 +256,7 @@ class ControlMode:
         set_timeout(fn, 0)
 
     async def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str, mode):
-        if not self.system_running or self.current_mode != mode:
+        if not self.is_can_control(mode):
             return
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
@@ -264,7 +267,7 @@ class ControlMode:
         #     "DutyCycle": pump_min_duty
         # }, sensor_id, False)
         await asyncio.gather(self._set_pump_duty_step(mode, pump_min_duty), self._close_valve())
-        if self.current_mode != mode:
+        if not self.is_can_control(mode):
             return
         # await self._set_pump_duty_step(mode, pump_min_duty) 
         # await self._close_valve() # 先关闭比例阀
@@ -284,7 +287,7 @@ class ControlMode:
             count += 1
 
         async def _flow():
-            if self.current_mode != mode:
+            if not self.is_can_control(mode):
                 return
             flow_task = None
             if self.system_running:
@@ -318,7 +321,7 @@ class ControlMode:
             task.cancel()
 
         def _seek_task():
-            if self.current_mode != mode:
+            if not self.is_can_control(mode):
                 return
             if self.system_running:
                 current_value = get_current_value()
@@ -370,7 +373,7 @@ class ControlMode:
         if is_decrease:
             step *= -1
         while current_duty != target_duty:
-            if mode != self.current_mode:
+            if not self.is_can_control(mode):
                 pump_config['last_value'] = current_duty
                 return
             lase_current_duty = current_duty
