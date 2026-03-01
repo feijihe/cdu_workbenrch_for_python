@@ -13,7 +13,7 @@ correction:
         address: 2044
         decimal_places: 1
         description: 二次侧流量修正系数 k 值
-        value: 1
+        value: 3
   P1:
     value:
       b:
@@ -28,7 +28,7 @@ correction:
         address: 2042
         decimal_places: 1
         description: 二次侧回水压力修正系数 k 值
-        value: 1
+        value: 3
   P3:
     value:
       b:
@@ -44,6 +44,21 @@ correction:
         decimal_places: 1
         description: 二次侧供水压力修正系数 k 值
         value: 1
+  P5:
+    value:
+      b:
+        address: 2038
+        decimal_places: 1
+        description: 二次侧供水(滤网后)压力修正值
+        range:
+          from: 0
+          to: 145
+        value: 0
+      k:
+        address: 2048
+        decimal_places: 1
+        description: 二次侧供水(滤网后)压力修正系数 k 值
+        value: 3
   PHT1:
     Humidity:
       b:
@@ -58,7 +73,7 @@ correction:
         address: 2047
         decimal_places: 1
         description: 相对湿度修正系数 k 值
-        value: 1
+        value: 3
     Temperature:
       b:
         address: 2035
@@ -72,7 +87,7 @@ correction:
         address: 2045
         decimal_places: 1
         description: 环境温度修正系数 k 值
-        value: 1
+        value: 3
     dew_point:
       b:
         address: 2036
@@ -86,7 +101,7 @@ correction:
         address: 2046
         decimal_places: 1
         description: 露点温度修正系数 k 值
-        value: 1
+        value: 3
   T1:
     value:
       b:
@@ -101,7 +116,7 @@ correction:
         address: 2040
         decimal_places: 1
         description: 二次侧回水温度修正系数 k 值
-        value: 1.0
+        value: 3
   T3:
     value:
       b:
@@ -116,7 +131,7 @@ correction:
         address: 2041
         decimal_places: 1
         description: 二次侧供水温度修正系数 k 值
-        value: 1
+        value: 3
 unit_config:
   Flows:
     address: 2070
