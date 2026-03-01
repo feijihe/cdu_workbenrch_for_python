@@ -272,19 +272,19 @@ class ControlMode:
         # await self._set_pump_duty_step(mode, pump_min_duty) 
         # await self._close_valve() # 先关闭比例阀
         pump_config['last_value'] = pump_min_duty
-        last_current_value = get_current_value()
-        count = 0
-        while True:
-            await asyncio.sleep(1)
-            _current_value = get_current_value()
-            if abs(_current_value - last_current_value) < 0.1:
-                if count >= 3:
-                    count = 0
-                    break
-            else:
-                count = 0
-            last_current_value = _current_value
-            count += 1
+        # last_current_value = get_current_value()
+        # count = 0
+        # while True:
+        #     await asyncio.sleep(1)
+        #     _current_value = get_current_value()
+        #     if abs(_current_value - last_current_value) < 0.1:
+        #         if count >= 3:
+        #             count = 0
+        #             break
+        #     else:
+        #         count = 0
+        #     last_current_value = _current_value
+        #     count += 1
 
         async def _flow():
             if not self.is_can_control(mode):
@@ -293,6 +293,7 @@ class ControlMode:
             if self.system_running:
                 target_value = get_dict_value_by_path(self.params_config.config, target_value_key)
                 current_value = get_current_value()
+                last_current_value = get_current_value()
                 if target_value >= last_current_value:
                     """
                     调水泵
