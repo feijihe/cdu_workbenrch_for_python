@@ -7,13 +7,13 @@ correction:
         description: 二次侧回水温度修正值
         value: 0
         range:
-          from: 0
+          from: -30
           to: 30
       k:
         address: 2040
-        decimal_places: 1
+        decimal_places: 3
         description: 二次侧回水温度修正系数 k 值
-        value: 3
+        value: 1
   T3:
     value:
       b:
@@ -22,13 +22,13 @@ correction:
         description: 二次侧供水温度修正值
         value: 0
         range:
-          from: 0
+          from: -30
           to: 30
       k:
         address: 2041
-        decimal_places: 1
+        decimal_places: 3
         description: 二次侧供水温度修正系数 k 值
-        value: 3
+        value: 1
   P1:
     value:
       b:
@@ -37,13 +37,13 @@ correction:
         description: 二次侧回水压力修正值
         value: 0
         range: 
-          from: 0
+          from: -145
           to: 145
       k:
         address: 2042
-        decimal_places: 1
+        decimal_places: 3
         description: 二次侧回水压力修正系数 k 值
-        value: 3
+        value: 1
   P3:
     value:
       b:
@@ -52,13 +52,13 @@ correction:
         description: 二次侧供水压力修正值
         value: 0
         range: 
-          from: 0
+          from: -145
           to: 145
       k:
         address: 2043
-        decimal_places: 1
+        decimal_places: 3
         description: 二次侧供水压力修正系数 k 值
-        value: 3
+        value: 1
   P5:
     value:
       b:
@@ -66,14 +66,14 @@ correction:
         decimal_places: 1
         description: 二次侧供水(滤网后)压力修正值
         range:
-          from: 0
+          from: -145
           to: 145
         value: 0
       k:
         address: 2048
-        decimal_places: 1
+        decimal_places: 3
         description: 二次侧供水(滤网后)压力修正系数 k 值
-        value: 3
+        value: 1
   F1:
     value:
       b:
@@ -82,13 +82,13 @@ correction:
         description: 二次侧流量修正截距 b
         value: 0
         range: 
-          from: 0
+          from: -100
           to: 100
       k:
         address: 2044
-        decimal_places: 1
+        decimal_places: 3
         description: 二次侧流量修正系数 k 值
-        value: 3
+        value: 1
   PHT1:
     Temperature:
       b:
@@ -97,13 +97,13 @@ correction:
         description: 环境温度修正值
         value: 0
         range: 
-          from: 0
+          from: -50
           to: 50
       k:
         address: 2045
-        decimal_places: 1
+        decimal_places: 3
         description: 环境温度修正系数 k 值
-        value: 3
+        value: 1
     dew_point:
       b:
         address: 2036
@@ -111,13 +111,13 @@ correction:
         description: 露点温度修正值
         value: 0
         range: 
-          from: 0
+          from: -50
           to: 50
       k:
         address: 2046
-        decimal_places: 1
+        decimal_places: 3
         description: 露点温度修正系数 k 值
-        value: 3
+        value: 1
     Humidity:
       b:
         address: 2037
@@ -129,9 +129,9 @@ correction:
           to: 100
       k:
         address: 2047
-        decimal_places: 1
+        decimal_places: 3 
         description: 相对湿度修正系数 k 值
-        value: 3
+        value: 1
 unit_config:
   Flows:
     description: 流量单位
