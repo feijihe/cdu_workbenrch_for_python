@@ -128,7 +128,7 @@ class ModbusConfigStore():
             return False
         config = get_dict_value_by_path(data['config'], path)
         value = values[0]
-        calc_value = self.calc_value(config, values[0])
+        calc_value = self.calc_value(config, value)
         if data_type == 'coils':
             return True
         if 'min' in path:
@@ -137,7 +137,7 @@ class ModbusConfigStore():
             if max_config is not None:
                 max_value = max_config.get('value', calc_value)
                 if calc_value >= max_value:
-                    print(f'address=[{address}], value is {value} can not more than {max_value}')
+                    print(f'address=[{address}], value is {calc_value} can not more than {max_value}')
                     return False
         if 'max' in path:
             min_config_path = path.replace('max', 'min')
