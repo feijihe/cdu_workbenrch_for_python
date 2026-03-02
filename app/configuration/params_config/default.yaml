@@ -17,11 +17,14 @@ diff_pressure_params:
       param_key: Dt
       value: 2
     pid_key: pressure_pid
+  sensitivity:
+    address: 96
+    description: 压差灵敏度
+    value: 0
   target_value:
     address: 2003
     decimal_places: 1
     description: 目标压差
-    value: 44.0
     max:
       address: 2010
       decimal_places: 1
@@ -80,6 +83,10 @@ flow_params:
       param_key: Dt
       value: 1
     pid_key: flow_pid
+  sensitivity:
+    address: 97
+    description: 流量灵敏度
+    value: 0
   target_value:
     address: 2002
     decimal_places: 1
@@ -105,6 +112,10 @@ pump_params:
     description: 水泵转速下限
     value: 50
 return_temp_params:
+  sensitivity:
+    address: 98
+    description: 回水温度灵敏度
+    value: 0
   target_value:
     address: 2001
     decimal_places: 1
@@ -117,6 +128,10 @@ supply_temp_params:
     description: 防凝露安全值ΔT露
     max: 10
     value: 3
+  sensitivity:
+    address: 99
+    description: 供水温度灵敏度
+    value: 0
   target_value:
     address: 2000
     decimal_places: 1

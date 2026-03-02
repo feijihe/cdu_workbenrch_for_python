@@ -293,13 +293,19 @@ class ControlMode:
             if self.system_running:
                 target_value = get_dict_value_by_path(self.params_config.config, target_value_key)
                 current_value = get_current_value()
+                sensitivity_key = 'flow_params.sensitivity.value' if is_flow else 'diff_pressure_params.sensitivity.value'
+                sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
                 last_current_value = get_current_value()
-                if target_value >= last_current_value:
+                if sensitivity_value is not None and sensitivity_value > 0 and abs(target_value - current_value) < sensitivity_value:
+                    set_timeout(_flow, 2)
+                    return
+                current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+                if target_value >= last_current_value and current_valve_duty < valve_min_duty:
                     """
                     调水泵
                     """
                     sensor_id = get_run_pump_id()
-                    await self._close_valve() # 先关闭比例阀
+                    # await self._close_valve() # 先关闭比例阀
                     pid_name = 'flow_pid' if is_flow else 'pressure_pid'
                     dt = self._seek(pump_config, pid_name, current_value, target_value, sensor_id)
                     flow_task = set_timeout(_flow, dt)
