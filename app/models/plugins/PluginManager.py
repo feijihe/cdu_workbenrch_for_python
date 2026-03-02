@@ -1,7 +1,7 @@
 from app.models.plugins import Plugin
 from app.models.Emiter import emiter
 from typing import Any
-from app.models.utils import merge_contiguous_addresses
+from app.models.utils import merge_contiguous_addresses, get_write_method_by_type
 from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils.save_data_2_csv import save_data_2_csv
@@ -104,7 +104,8 @@ class PluginManager:
             address = computed_sensor['address']
             value = computed_sensor['value']
             value = to_u16(int(value))
-            emiter.emit('mb_server_set_values', 'holding_registers', address, value)
+            emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), address, value, 1)
+            # emiter.emit('mb_server_set_values', 'holding_registers', address, value)
         
         self.check_sensor_state()
 
@@ -418,7 +419,7 @@ class PluginManager:
                     'is_sensor': 0
                 })
             else:
-                print(f'computed sensor {id} expression error: {expression}')
+                # print(f'computed sensor {id} expression error: {expression}')
                 result.append(None)
         return result
 

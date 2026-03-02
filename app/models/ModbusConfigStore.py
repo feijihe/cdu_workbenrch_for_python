@@ -2,32 +2,8 @@ from typing import TypedDict, Callable
 from app.models import FileStore
 from app.models.Emiter import emiter
 from app.utils import get_path_and_type_with_address, get_dict_value_by_path, calc_config_value, set_config_value_by_path
-from app.models.types import RegishtersType, WriteMethod, ReadMethod, AddressItem, MergeConfig
-
-
-def get_write_method_by_type(data_type: RegishtersType) -> WriteMethod:
-    if data_type == 'holding_registers':
-        return 'write_registers'
-    elif data_type == 'coils':
-        return 'write_coils'
-    elif data_type == 'input_registers':
-        return 'write_input_registers'
-    elif data_type == 'discrete_inputs':
-        return 'write_discrete_inputs'
-    else:
-        return 'write_registers'
-
-def get_read_method_by_type(data_type: RegishtersType) -> ReadMethod:
-    if data_type == 'holding_registers':
-        return 'read_holding_registers'
-    elif data_type == 'coils':
-        return 'read_coils'
-    elif data_type == 'input_registers':
-        return 'read_input_registers'
-    elif data_type == 'discrete_inputs':
-        return 'read_discrete_inputs'
-    else:
-        return 'read_holding_registers'
+from app.models.types import RegishtersType, AddressItem, MergeConfig
+from app.models.utils import get_write_method_by_type, get_read_method_by_type
 
 class StoreConfig(TypedDict):
     store: FileStore
@@ -283,12 +259,10 @@ class ModbusConfigStore():
                         print(f'path is {path} not found in config, address is {address}')
                         continue
                     value_key = original_config.get('key', 'value')
-                    decimal_places = original_config.get('decimal_places', 0)
                     original_value = original_config.get(value_key, 0)
                     new_value:int = int(val)
-                    if decimal_places > 0:
-                        new_value = new_value / (10 ** decimal_places)
-                    if new_value != original_value:
+                    _new_value = self.calc_value(original_config, new_value)
+                    if _new_value != original_value:
                         # self._update_config(key, path, new_value)
                         self.write_config(data_type, address, new_value)
 

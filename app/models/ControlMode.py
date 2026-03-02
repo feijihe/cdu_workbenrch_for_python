@@ -189,16 +189,22 @@ class ControlMode:
         self._seek_diff_pressure()
     
     def _seek_temp(self):
-        pid_key = get_dict_value_by_path(self.params_config.config, 'target_temp.pid_key')
-        self._seek_by_sensor(self.control_config['valve'], pid_key, self._get_current_temperature, self._get_target_temp)
+        pid_key = get_dict_value_by_path(self.params_config.config, 'temp_params.pid_config.pid_key')
+        def get_target_temp():
+            return get_dict_value_by_path(self.params_config.config, 'temp_params.target_value.value')
+        self._seek_by_sensor(self.control_config['valve'], pid_key, self._get_current_temperature, get_target_temp)
 
     def _seek_flow(self):
-        pid_key = get_dict_value_by_path(self.params_config.config, 'target_flow.pid_key')
-        self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_flow)
+        pid_key = get_dict_value_by_path(self.params_config.config, 'flow_params.pid_config.pid_key')
+        def get_target_flow():
+            return get_dict_value_by_path(self.params_config.config, 'flow_params.target_value.value')
+        self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_flow, get_target_flow)
 
     def _seek_diff_pressure(self):
-        pid_key = get_dict_value_by_path(self.params_config.config, 'diff_pressure.pid_key')
-        self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_diff_pressure)
+        pid_key = get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.pid_config.pid_key')
+        def get_target_DP():
+            return get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.target_value.value')
+        self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_diff_pressure, get_target_DP)
     
     def _seek_by_sensor(self, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
         task = config.get('task', None)
