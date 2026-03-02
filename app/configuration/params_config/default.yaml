@@ -23,11 +23,11 @@ diff_pressure_params:
     - address: 8230
       description: 压差PID调节最大值
       value: 100
+    pid_key: pressure_pid
   target_value:
     address: 8222
     decimal_places: 1
     description: 压力压差
-    pid_key: pressure_pid
     value: 5.8
 flow_params:
   pid_config:
@@ -52,11 +52,11 @@ flow_params:
     - address: 8236
       description: 流量PID调节最大值
       value: 100
+    pid_key: flow_pid
   target_value:
     address: 8220
     decimal_places: 1
     description: 目标流量
-    pid_key: flow_pid
     value: 99.0
 temp_params:
   pid_config:
@@ -73,19 +73,20 @@ temp_params:
       decimal_places: 2
       description: 温度PID微分系数
       value: 0.0
-    - address: 8240
+    - address: 8242
       description: 温度PID调节时间（s）
       value: 2
+    - address: 8240
       description: 温度PID调节最小值
       value: 20
     - address: 8241
       description: 温度PID调节最大值
       value: 100
+    pid_key: temp_pid
   target_value:
     address: 8221
     decimal_places: 1
     description: 目标温度
-    pid_key: temp_pid
     value: 32
 valve_params:
   target_value:

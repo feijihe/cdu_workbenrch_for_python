@@ -32,21 +32,21 @@ plugins:
               read_method: read_holding_registers
               unit: '%'
               # formula: ($Voltage - 2000) / (10000 - 2000) * 100
-              formula: ($Voltage - 2000) / 80
+              formula: $Voltage / 100
               # decimal_places: 2
         devices:
           Valve1:
             attrs:
               DutyCycle:
-                address: 3427
+                address: 3424
               Voltage:
-                address: 3423
+                address: 3420
   - pump:
       properties:
         name: 'Pumps'
         is_sensor: False
         can_write: True
-        index: 8321
+        index: 8311
       config: 
         defaults:
           count: 1
@@ -117,7 +117,7 @@ plugins:
         name: Flows
         is_sensor: True
         can_write: False
-        index: 8500
+        index: 8331
       config: 
         defaults:
           count: 1
@@ -137,16 +137,16 @@ plugins:
           F1:
             attrs:
               value:
-                address: 3408
+                address: 3410
           F2:
             attrs:
               value:
-                address: 3409
-          F2':
-            formula: ($value - 4000) / 1000 * 500 / 16
-            attrs:
-              value:
-                address: 3410
+                address: 3412
+          # F2':
+          #   formula: ($value - 4000) / 1000 * 500 / 16
+          #   attrs:
+          #     value:
+          #       address: 3411
   - pressure:
       properties:
         name: Pressures
@@ -161,8 +161,7 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              # formula: ($value - 4000) / 1000 * 150 / 16
-              formula: ($value - 4000) * 0.15 / 16
+              formula: $value / 1000 * 5
               # formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
               unit: PSI
               min: 0
@@ -172,35 +171,35 @@ plugins:
           P1:
             attrs:
               value:
-                address: 3392
+                address: 3393
           P1':
             attrs:
               value:
-                address: 3393
+                address: 3404
           P2:
             attrs:
               value:
-                address: 3394
+                address: 3395
           P2':
             attrs:
               value:
-                address: 3395
+                address: 3405
           P3:
             attrs:
               value:
-                address: 3396
+                address: 3397
           P3':
             attrs:
               value:
-                address: 3397
+                address: 3406
           P4:
             attrs:
               value:
-                address: 3398
+                address: 3399
           P4':
             attrs:
               value:
-                address: 3399
+                address: 3407
           P5:
             attrs:
               value:
@@ -212,11 +211,11 @@ plugins:
           DP1:
             attrs:
               value:
-                address: 3405
+                address: 3402
           DP1':
             attrs:
               value:
-                address: 3406
+                address: 3403
         group_list:
           - devices:
               - P1
@@ -265,35 +264,35 @@ plugins:
           T1:
             attrs:
               value:
-                address: 3328
+                address: 3332
           T1':
             attrs:
               value:
-                address: 3329
+                address: 3328
           T2:
             attrs:
               value:
-                address: 3330
+                address: 3333
           T2':
             attrs:
               value:
-                address: 3331 
+                address: 3329
           T3:
             attrs:
               value:
-                address: 3332
+                address: 3334
           T3':
             attrs:
               value:
-                address: 3333
+                address: 3330
           T4:
             attrs:
               value:
-                address: 3334
+                address: 3335
           T4':
             attrs:
               value:
-                address: 3335
+                address: 3331
           env:
             attrs:
               value:
@@ -338,7 +337,7 @@ plugins:
           PH1:
             attrs:
               value:
-                address: 3413
+                address: 3408
   - pht: # 温湿度传感器
       properties:
         name: PHTs
@@ -458,14 +457,14 @@ computed_devices:
     address: 8604
     value:
       expression: Flows.F2.value
-  DP1:
-    unit: PSi
-    type: pressure
-    decimal_places: 1
-    name: P4-P5'
-    address: 8605
-    value:
-      expression: Pressures.P4.value - Pressures.P5''.value
+  # DP1:
+  #   unit: PSi
+  #   type: pressure
+  #   decimal_places: 1
+  #   name: P4-P5'
+  #   address: 8605
+  #   value:
+  #     expression: Pressures.P4.value - Pressures.P5''.value
   Cv:
     unit: m³/h
     type: other
