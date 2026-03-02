@@ -56,7 +56,7 @@ plugins:
             DutyCycle:
               read_method: read_holding_registers
               write_method: write_registers
-              batch_address: 8320
+              batch_address: 8310
               unit: '%'
               formula: $DutyCycle / 60
               write_formula: $value * 60
