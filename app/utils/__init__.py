@@ -506,6 +506,7 @@ def calc_config_value(value, decimal_places: int = 0):
     """
     计算寄存器值
     """
+    value = to_i16(value)
     if decimal_places > 0:
         value = round(value / (10 ** decimal_places), decimal_places)
     return value
