@@ -1,5 +1,8 @@
 {
     "reportUnusedImport": "warning",
     "reportUnusedVariable": "warning",
-    "reportUnusedFunction": "none"
+    "reportUnusedFunction": "none",
+    "reportExplicitAny": "none",
+    "reportAny": "none",
+    "reportRedeclaration": "none"
 }

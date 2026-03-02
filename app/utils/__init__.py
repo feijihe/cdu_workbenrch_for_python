@@ -1,7 +1,9 @@
 import asyncio
+from numbers import Number
 from app.models.PID import PID
 from app.models.Emiter import emiter
-from typing import Any, Tuple
+from typing import Any, TypeVar, Literal
+from app.utils.types import TimeZoneConstant, ConfigType
 from .cronScheduler import cron_scheduler
 import yaml
 
@@ -135,7 +137,7 @@ def get_pid_object(config, target_value):
 
     return PID(option)
 
-def format_times(s: int) -> Tuple[list[int], list[str]]:
+def format_times(s: int) -> tuple[list[int], list[str]]:
     """
     格式化时间，将秒转换为更大的时间单位
     """
@@ -157,7 +159,9 @@ def format_times(s: int) -> Tuple[list[int], list[str]]:
         s = s % 60
         return [d, h, m, s], ["天", "小时", "分钟", "秒"]
 
-def get_next_item_in_list(item_list: list, cur_item: Any=None) -> Any:
+T = TypeVar('T')
+
+def get_next_item_in_list(item_list: list[T], cur_item: T | None = None) -> T | None:
     """
     获取列表中当前项的下一项
     """
@@ -175,7 +179,7 @@ def get_next_item_in_list(item_list: list, cur_item: Any=None) -> Any:
     else:
         return item_list[current_index + 1]
 
-def get_formatted_datetime(timestamp=None, tz_offset=8):
+def get_formatted_datetime(timestamp: float | None=None, tz_offset: TimeZoneConstant = 8):
     """
     获取格式为 '[YYYY-MM-DD HH:MM:SS +TZOFFSET]' 的时间字符串
     
@@ -264,7 +268,7 @@ def to_i16(value: int) -> int:
         return value - 0x10000
     return value
 
-def _parse_path(path: str) -> list:
+def _parse_path(path: str) -> list[str | int]:
     """
     解析路径字符串，支持点分隔键和[]格式的数组索引
     
@@ -274,7 +278,7 @@ def _parse_path(path: str) -> list:
     Returns:
         解析后的键和索引列表，如 ["a", "b", 0, "c", 1, "d"]
     """
-    keys = []
+    keys: list[str | int] = []
     i = 0
     length = len(path)
     
@@ -316,7 +320,7 @@ def _parse_path(path: str) -> list:
     
     return keys
 
-def get_dict_value_by_path(dict_data: dict, path: str) -> Any:
+def get_dict_value_by_path(dict_data: ConfigType, path: str) -> Any | None:
     """
     根据路径获取字典中的值，支持[]格式的数组索引
     
@@ -337,16 +341,17 @@ def get_dict_value_by_path(dict_data: dict, path: str) -> Any:
             is_in = key in value
         elif isinstance(value, list):
             # 对于列表，检查key是否是有效的整数索引
-            is_in = isinstance(key, int) and 0 <= key < len(value)
+            if isinstance(key, int):
+                is_in = 0 <= key < len(value)  # pyright: ignore[reportUnknownArgumentType]
         
         if is_in:
-            value = value[key]
+            value = value[key]  # pyright: ignore[reportArgumentType, reportCallIssue, reportUnknownVariableType]
         else:
             return None
     
-    return value
+    return value   # pyright: ignore[reportUnknownVariableType]
 
-def set_dict_value_by_path(dict_data: dict, path: str, value: Any):
+def set_dict_value_by_path(dict_data: ConfigType, path: str, value: Any):
     """
     根据路径设置字典中的值，支持[]格式的数组索引，如果路径不存在则报错
     
@@ -457,7 +462,7 @@ def calc_times(hour: int, minute: int, second: int) -> int:
     """
     return hour * 3600 + minute * 60 + second
 
-def get_time_zone_offset(index):
+def get_time_zone_offset(index: TimeZoneConstant):
     """
     获取时区偏移量（秒）
     """
@@ -516,7 +521,7 @@ def set_registers_values(config, child_key='children'):
         for child in config[child_key]:
             set_registers_values(child)
 
-def calc_config_value(value, decimal_places: int = 0):
+def calc_config_value(value: int, decimal_places: int = 0) -> int | float:
     """
     计算寄存器值
     """
@@ -525,7 +530,7 @@ def calc_config_value(value, decimal_places: int = 0):
         value = round(value / (10 ** decimal_places), decimal_places)
     return value
 
-def set_config_value_by_path(config: dict, path: str, new_value) -> bool:
+def set_config_value_by_path(config: ConfigType, path: str, new_value: Any) -> bool:
     """
     根据路径设置寄存器值
     """
