@@ -1,26 +1,14 @@
-from typing import TypedDict, Callable, Literal
+from typing import TypedDict, Callable
 from app.models import FileStore
 from app.models.Emiter import emiter
 from app.utils import get_path_and_type_with_address, get_dict_value_by_path, calc_config_value, set_config_value_by_path
-
-
-RegishtersType = Literal['holding_registers', 'coils', 'input_registers', 'discrete_inputs']
+from app.models.types import RegishtersType, AddressItem
 
 class StoreConfig(TypedDict):
     store: FileStore
     config: dict
     address_map: dict[int, dict]
     path_key: str | None
-
-class AddressConfig(TypedDict):
-    index: int
-    data_type: RegishtersType
-
-class AddressItem(TypedDict):
-    address: int
-    data_type: RegishtersType
-    key: str
-    description: str | None
 
 class ModbusConfigStore():
     def __init__(self):
@@ -29,8 +17,8 @@ class ModbusConfigStore():
         self.address_config: dict[RegishtersType, dict[int, AddressItem]] = {
             'holding_registers': {},
             'coils': {},
-            'input_registers': {},
-            'discrete_inputs': {},
+            # 'input_registers': {},
+            # 'discrete_inputs': {},
         }
         self._after_write_callback: Callable | None = None
     
@@ -140,7 +128,7 @@ class ModbusConfigStore():
             return False
         config = get_dict_value_by_path(data['config'], path)
         value = values[0]
-        calc_value = self.calc_value(config, values[0])
+        calc_value = self.calc_value(config, value)
         if data_type == 'coils':
             return True
         if 'min' in path:
@@ -149,7 +137,7 @@ class ModbusConfigStore():
             if max_config is not None:
                 max_value = max_config.get('value', calc_value)
                 if calc_value >= max_value:
-                    print(f'address=[{address}], value is {value} can not more than {max_value}')
+                    print(f'address=[{address}], value is {calc_value} can not more than {max_value}')
                     return False
         if 'max' in path:
             min_config_path = path.replace('max', 'min')

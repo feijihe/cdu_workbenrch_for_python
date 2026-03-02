@@ -77,7 +77,7 @@ class MBServerApp:
             print(f"✗ 设置值时出错: {e}")
             return False
     
-    def set_values(self, data_type: str, address: int, values: list[int]) -> bool:
+    def set_values(self, data_type: str, address: int, values: list[int], is_listen: bool = False) -> bool:
         """设置指定数据类型和起始地址的多个值
         
         Args:
@@ -91,7 +91,7 @@ class MBServerApp:
         try:
             data_block = self.get_data_block(data_type)
             # 使用setValues方法设置多个值
-            result = data_block.setValues(address, values, False)
+            result = data_block.setValues(address, values, is_listen)
             # 如果result为None表示成功
             success = result is None
             if success:
