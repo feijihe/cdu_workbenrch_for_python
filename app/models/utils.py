@@ -68,8 +68,9 @@ def debounce(wait_time):
             return wrapper
     return decorator
 
-# 合并联系地址
-def merge_contiguous_addresses(addresses: list[int], method: str) -> list[dict]:
+from app.models.types import MergeConfig, RegishtersType, WriteMethod, ReadMethod
+# 合并连续地址
+def merge_contiguous_addresses(addresses: list[int], method: str) -> list[MergeConfig]:
     """
     合并连续的地址范围，返回一个列表，每个元素是一个字典，包含起始地址和地址数量
     
@@ -121,3 +122,27 @@ def compare(value, compare_value, comparator: str):
         return value < compare_value[0] or value > compare_value[1]
     else:
         return False
+
+def get_write_method_by_type(data_type: RegishtersType) -> WriteMethod:
+    if data_type == 'holding_registers':
+        return 'write_registers'
+    elif data_type == 'coils':
+        return 'write_coils'
+    elif data_type == 'input_registers':
+        return 'write_input_registers'
+    elif data_type == 'discrete_inputs':
+        return 'write_discrete_inputs'
+    else:
+        return 'write_registers'
+
+def get_read_method_by_type(data_type: RegishtersType) -> ReadMethod:
+    if data_type == 'holding_registers':
+        return 'read_holding_registers'
+    elif data_type == 'coils':
+        return 'read_coils'
+    elif data_type == 'input_registers':
+        return 'read_input_registers'
+    elif data_type == 'discrete_inputs':
+        return 'read_discrete_inputs'
+    else:
+        return 'read_holding_registers'

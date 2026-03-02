@@ -1,10 +1,9 @@
-from app.utils import get_dict_value_by_path
 import threading
 from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager
-from app.utils import get_time_zone_offset, set_config_value_by_path
+from app.utils import get_time_zone_offset, set_config_value_by_path, get_dict_value_by_path, set_timeout
 from app.models.MBServerApp.address import *
 
 
@@ -19,7 +18,7 @@ def init_plugin_manager():
     plugin_manager = PluginManager()
 
     @emiter.on('plugin_control_by_name')
-    def plugin_control_by_name(name: str, values: dict, id: Optional[str] = None, is_save: bool = True):
+    def plugin_control_by_name(name: str, values: dict, id: Optional[str] = None, is_save: bool = True, is_close_other = False):
         """处理插件控制事件
         
         Args:
@@ -47,8 +46,8 @@ def init_plugin_manager():
                 print(f"插件{name}参数校验失败: {result}")
                 return result
             
-            # if id is not None and is_close_other:
-            #     set_timeout(lambda: close_other_pumps(name, id), 2)
+            if id is not None and is_close_other:
+                set_timeout(lambda: close_other_pumps(name, id), 2)
             
             success, res = plugin.write_modbus(values, id, is_save)
             if not success:
@@ -113,6 +112,7 @@ def init_plugin_manager():
             for sensor in plugin.sensors.values():
                 if sensor.name != id:
                     sensor.close()
+            # print(f'[plugin_control_close_other_sensors] sensor id {id} is not exist')
         except Exception as e:
             error_msg = f"插件{name}关闭异常: {str(e)}"
             print(error_msg)
@@ -270,10 +270,10 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         mb_serial_server_thread.start()
     
     @emiter.on('mb_server_set_values')
-    def on_set_values(data_type, address, values):
+    def on_set_values(data_type, address, values, is_listen: bool = False):
         if isinstance(values, int):
             values = [values]
-        mb_server_app.set_values(data_type, address, values)
+        mb_server_app.set_values(data_type, address, values, is_listen)
 
     from app import system_info
 

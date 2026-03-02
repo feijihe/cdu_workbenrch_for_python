@@ -70,8 +70,22 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
             # 同步函数直接调用
             func(*args, **kwargs)
     
+    # 尝试获取当前运行的事件循环，如果没有则创建一个新的
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        # 没有运行中的事件循环，创建一个新的
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        # 在新的事件循环中运行任务
+        def run_task():
+            loop.run_until_complete(timeout_task())
+        import threading
+        threading.Thread(target=run_task, daemon=True).start()
+        return None
+    
     # 创建并启动任务
-    task = asyncio.create_task(timeout_task())
+    task = loop.create_task(timeout_task())
     return task
 
 
@@ -506,6 +520,7 @@ def calc_config_value(value, decimal_places: int = 0):
     """
     计算寄存器值
     """
+    value = to_i16(value)
     if decimal_places > 0:
         value = round(value / (10 ** decimal_places), decimal_places)
     return value

@@ -89,9 +89,11 @@ class Sensor(ABC):
         """格式化数据"""
         from app import sensor_config
 
-        conection_value = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {}).get('value', 0)
+        conection_config = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {})
+        conection_k = conection_config.get('k', {}).get('value', 1)
+        conection_b = conection_config.get('b', {}).get('value', 0)
         if data is not None:
-            value = data.get(key, 0)
+            value = data.get(key, 0) or 0
         else:
             value = self.data.get(key, 0) or 0
         # if value != self.formula_value[key]:
@@ -113,7 +115,13 @@ class Sensor(ABC):
         finally:
             param_config['decimal_places'] = decimal_places
         if formula is None:
-            return value + conection_value
+            try:
+                result = conection_k * value + conection_b
+                return result
+            
+            except Exception as e:
+                print(f'format_data error: {e}')
+                return value
 
         def replace_variable(match):
             var_name = match.group(1)
@@ -127,14 +135,15 @@ class Sensor(ABC):
         try:
             _value = evaluate_expression(expression)
             value = round(_value, decimal_places)
-            self.formula_value[key] = value
-            return value + conection_value
+            result = conection_k * value + conection_b
+            self.formula_value[key] = result
+            return result
         except Exception as e:
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
             self.formula_value[key] = None
-            return value + conection_value
+            return value
         
     def _formate_hmi_data(self, key: str, data = None):
         """格式化HMI数据"""
