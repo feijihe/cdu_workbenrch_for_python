@@ -140,7 +140,7 @@ class ControlMode:
         try:
             # 取消当前任务
             self._cancel_task()
-            self.mode_handlers[mode]()
+            self.mode_handlers[mode](mode)
         except Exception as e:
             self.logger.error(f"Error in mode {mode}: {e}")
             return False
@@ -152,7 +152,10 @@ class ControlMode:
             if cfg.get('task') is not None:
                 cfg['task'].cancel()
                 cfg['task'] = None
-
+    
+    def is_can_control(self, mode):
+        return self.system_running and self.current_mode == mode
+    
     def manual_mode(self):
         if self._auto_switch_auto_mode['value']:
             self._switch_auto_mode()
@@ -166,53 +169,53 @@ class ControlMode:
                 emiter.emit('change_control_mode', mode)
         set_timeout(__switch_auto_mode, timeout_interval)
 
-    def flow_valve(self):
+    def flow_valve(self, mode = 1):
         valve_duty = self.params_config.config['valve_params']['target_value']['value']
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })
-        self._seek_flow()
+        self._seek_flow(mode)
 
-    def diff_pressure_valve(self):
+    def diff_pressure_valve(self, mode = 2):
         valve_duty = self.params_config.config['valve_params']['target_value']['value']
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": int(valve_duty)
         })
-        self._seek_diff_pressure()
+        self._seek_diff_pressure(mode)
     
-    def flow_temp(self):
-        self._seek_flow()
-        self._seek_temp()
+    def flow_temp(self, mode = 3):
+        self._seek_flow(mode)
+        self._seek_temp(mode)
 
-    def diff_pressure_temp(self):
-        self._seek_temp()
-        self._seek_diff_pressure()
+    def diff_pressure_temp(self, mode = 4):
+        self._seek_temp(mode)
+        self._seek_diff_pressure(mode)
     
-    def _seek_temp(self):
+    def _seek_temp(self, mode):
         pid_key = get_dict_value_by_path(self.params_config.config, 'temp_params.pid_config.pid_key')
         def get_target_temp():
             return get_dict_value_by_path(self.params_config.config, 'temp_params.target_value.value')
-        self._seek_by_sensor(self.control_config['valve'], pid_key, self._get_current_temperature, get_target_temp)
+        self._seek_by_sensor(mode, self.control_config['valve'], pid_key, self._get_current_temperature, get_target_temp)
 
-    def _seek_flow(self):
+    def _seek_flow(self, mode):
         pid_key = get_dict_value_by_path(self.params_config.config, 'flow_params.pid_config.pid_key')
         def get_target_flow():
             return get_dict_value_by_path(self.params_config.config, 'flow_params.target_value.value')
-        self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_flow, get_target_flow)
+        self._seek_by_sensor(mode, self.control_config['pump'], pid_key, self._get_current_flow, get_target_flow)
 
-    def _seek_diff_pressure(self):
+    def _seek_diff_pressure(self, mode):
         pid_key = get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.pid_config.pid_key')
         def get_target_DP():
             return get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.target_value.value')
-        self._seek_by_sensor(self.control_config['pump'], pid_key, self._get_current_diff_pressure, get_target_DP)
+        self._seek_by_sensor(mode, self.control_config['pump'], pid_key, self._get_current_diff_pressure, get_target_DP)
     
-    def _seek_by_sensor(self, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
+    def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
         task = config.get('task', None)
         if task is not None:
             task.cancel()
 
         def _seek_task():
-            if self.system_running:
+            if self.is_can_control(mode):
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
                 dt = self._seek(config, pid_name, current_value, target_value)
