@@ -156,7 +156,9 @@ class ControlMode:
     def is_can_control(self, mode):
         return self.system_running and self.current_mode == mode
     
-    def manual_mode(self):
+    def manual_mode(self, mode=0):
+        if self.current_mode != mode:
+            return
         if self._auto_switch_auto_mode['value']:
             self._switch_auto_mode()
 
