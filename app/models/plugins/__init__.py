@@ -2,6 +2,7 @@ from typing import Any, Optional
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
+from app.models.utils import get_write_method_by_type, get_read_method_by_type
 from app.utils import get_next_item_in_list, set_timeout
 from .GroupManager import GroupManager
 
@@ -139,17 +140,20 @@ class Plugin():
                 write_value = sensor._formate_hmi_data(key, item)
                 map_address = self.index + i
                 if is_init:
-                    emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                    # emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                    emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), map_address, write_value, 1)
                     self._address_config_list.append({
                         "address": map_address,
                         "description": f"{sensor.name} {key}"
                     })
                 else:
                     if value is not None and value != self.data[index].get(key):
-                        emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                        emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), map_address, write_value, 1)
+                        # emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                     elif value is None:
                         if write_value is not None:
-                            emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
+                            emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), map_address, write_value, 1)
+                            # emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
                 i += 1
             state_address = self.index + i
             if is_init:
