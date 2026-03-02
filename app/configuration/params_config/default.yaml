@@ -36,6 +36,17 @@ diff_pressure_params:
       description: 压差可设置值的下限
       value: 4.0
     value: 44.0
+  target_value_key: 
+    address: 2027
+    description: 目标压差选定值
+    value: 0
+    values:
+      - description: P5 - P1
+        id: 0
+        value: P5-P1
+      - description: P3 - P1
+        id: 1
+        value: P3-P1
 fan_params:
   max:
     address: 2025

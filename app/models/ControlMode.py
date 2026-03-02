@@ -412,7 +412,14 @@ class ControlMode:
         return self._get_sensor_value('Flows', 'F1')
     
     def _get_current_diff_pressure(self):
-        diff_pressure_plugin = self.plugin_manager.get_computed_sensor_by_name("diff_pressure")
+        diff_pressure_key_config = get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.target_value_key')
+        if diff_pressure_key_config is None:
+            return 0
+        values = diff_pressure_key_config.get('values', [])
+        value_index = diff_pressure_key_config.get('value', 0)
+
+        diff_pressure_key = values[value_index].get('value', 'P5-P1')
+        diff_pressure_plugin = self.plugin_manager.get_computed_sensor_by_name(diff_pressure_key)
         if diff_pressure_plugin is None:
             return 0
         current_diff_pressure = diff_pressure_plugin['original_value']
