@@ -104,7 +104,7 @@ correction:
         decimal_places: 3
         description: 环境温度修正系数 k 值
         value: 1
-    dew_point:
+    DewPoint:
       b:
         address: 2036
         decimal_places: 1
