@@ -44,7 +44,6 @@ async def async_scheduler(task_function, interval=2.0):
     # 创建并启动任务
     task = asyncio.create_task(schedule_task())
     return task
-
 def set_timeout(func, timeout=1.0, *args, **kwargs):
     """
     设置函数超时时间
@@ -79,7 +78,10 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
         asyncio.set_event_loop(loop)
         # 在新的事件循环中运行任务
         def run_task():
+            # 运行timeout_task
             loop.run_until_complete(timeout_task())
+            # 保持事件循环运行
+            loop.run_forever()
         import threading
         threading.Thread(target=run_task, daemon=True).start()
         return None
@@ -87,7 +89,6 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
     # 创建并启动任务
     task = loop.create_task(timeout_task())
     return task
-
 
 def run_async_scheduler(func, *args, **kwargs):
     """
