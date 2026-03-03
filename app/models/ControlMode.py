@@ -103,7 +103,6 @@ class ControlMode:
 
         self.last_pump_duty_cycle = 0
         self.last_valve_duty_cycle = 100
-        self._tasks = []
 
         @emiter.on('on_change_system_run_state')
         def on_change_system_run_state(run_state: bool):
@@ -111,8 +110,9 @@ class ControlMode:
             if not run_state:
                 # 系统停止时，取消所有任务
                 self._cancel_task()
+                self.reset_state()
             else:
-                self._tasks = self.mode_handlers[self.current_mode]()
+                self.mode_handlers[self.current_mode](self.current_mode)
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -152,6 +152,12 @@ class ControlMode:
             if cfg.get('task') is not None:
                 cfg['task'].cancel()
                 cfg['task'] = None
+    
+    def reset_state(self):
+        for pid in self.pid_controllers.values():
+            pid.reset()
+        for cfg in self.control_config.values():
+            cfg['last_value'] = 0
     
     def is_can_control(self, mode):
         return self.system_running and self.current_mode == mode

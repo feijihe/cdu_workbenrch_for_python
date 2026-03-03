@@ -2,7 +2,7 @@ from typing import Any, Optional
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
-from app.models.utils import get_write_method_by_type, get_read_method_by_type
+from app.models.utils import get_write_method_by_type
 from app.utils import get_next_item_in_list, set_timeout
 from .GroupManager import GroupManager
 
