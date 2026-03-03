@@ -90,7 +90,7 @@ class PluginManager:
 
     # 更新插件数据
     def update_plugin_data(self):
-        read_result = self._get_read_result()
+        read_result, write_result = self._get_read_result()
         if read_result is None:
             print('Modbus client not connected, update data failed')
             return
@@ -106,7 +106,26 @@ class PluginManager:
             value = to_u16(int(value))
             emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), address, value, 1)
             # emiter.emit('mb_server_set_values', 'holding_registers', address, value)
-        
+        if not write_result is None:
+            for address, res in write_result.keys():
+                config = self._address_config[address]
+                plugin_index = config.get('index')
+                plugin = self.get_plugin_by_index(plugin_index)
+                if plugin is None:
+                    print(f"警告: 插件index {plugin_index} 不存在")
+                    continue
+                key = config.get('key', 'value')
+                sensor_name = config.get('name')
+                sensor = plugin.get_sensor_by_name(sensor_name)
+                if sensor is None:
+                    print(f"警告: 传感器 {sensor_name} 不存在")
+                    continue
+                if res != config['last_value']:
+                    is_success, msg = plugin.write_modbus({key: res}, sensor_name)
+                    if not is_success:
+                        print(f"警告: 传感器 {sensor_name} 写入失败, 错误信息: {msg}")
+                # plugin.update_date_by_result({address: res[key]})
+
         self.check_sensor_state()
 
     def check_sensor_state(self):
@@ -296,11 +315,13 @@ class PluginManager:
                 if read_method:
                     self._config['read'].setdefault(read_method, []).append(address)
                 if write_method:
-                    self._config['write'].setdefault(write_method, []).append(address)
+                    write_address = cfg.get('write_address') or address
+                    self._config['write'].setdefault(write_method, []).append(write_address)
                     write_config = {
                         "key": key,
                         "index": index,
-                        "name": sensor_name
+                        "name": sensor_name,
+                        "last_value": 0
                     }
                     batch_address = params_config.get('batch_address')
                     if batch_address is not None:
@@ -309,7 +330,7 @@ class PluginManager:
                             _config.update(write_config)
                             _config['name'] = None
                             self._address_config[batch_address] = _config
-                    modbus_server_address = index + i
+                    modbus_server_address = cfg.get('write_address') or index + i
                     self._address_config[modbus_server_address] = write_config
                 i += 1
             i += 1
@@ -321,18 +342,19 @@ class PluginManager:
     def _get_read_result(self):
         from app import modbus_client_manager
 
-        read_result = {}
+        read_result = {} 
+        write_result = {}
         if not modbus_client_manager.connected:
             is_connected_success = modbus_client_manager.connect()
             print('Modbus client not connected, try to connect')
             if not is_connected_success:
                 print('Modbus client not connected, update data failed')
-                return None
+                return None, None
         
         modbus_client = modbus_client_manager.current_client
         if modbus_client is None:
             print('Modbus client not connected, update data failed')
-            return None
+            return None, None
 
         for config in self._merge_config['read']:
             res = modbus_client.read(config['method'], config['start'], config['count'], 1)
@@ -341,7 +363,12 @@ class PluginManager:
             start = config['start']
             for i, val in enumerate(res):
                 read_result[start + i] = val
-        return read_result
+        for address in self._address_config.keys():
+            res = modbus_client.read('read_holding_registers', address, 1, 1)
+            if res is None:
+                continue
+            write_result[address] = res[0]
+        return read_result, write_result
 
     def system_run(self):
         valve_plugin = self.get_plugin_by_name('Valves')

@@ -39,6 +39,7 @@ plugins:
             attrs:
               DutyCycle:
                 address: 3424
+                write_address: 8299
               Voltage:
                 address: 3420
   - pump:
@@ -84,6 +85,7 @@ plugins:
             attrs:
               DutyCycle:
                 address: 2192
+                write_address: 8308
               Speed:
                 address: 2080
               Current:
@@ -96,6 +98,7 @@ plugins:
             attrs:
               DutyCycle:
                 address: 2193
+                write_address: 8309
               Speed:
                 address: 2082
               Current:
