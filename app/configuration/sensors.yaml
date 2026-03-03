@@ -127,8 +127,9 @@ plugins:
             value:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
-              formula: ($value - 4000) * 18 / 960
-              # formula: ($value - 4000) / 1000 * 500 / 16
+              # formula: ($value - 4000) * 18 / 960
+              # 4-20 ma   2-20m^3/h   33.33-333.33LPM
+              formula: $value / 1000 * 18.75 - 41.67
               unit: L/min
               min: 0
               max: 1000
@@ -161,7 +162,7 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: $value / 1000 * 5
+              formula: $value / 1000 * 37.5 - 37.5
               # formula: ($value - 4000) * 0.015625 # convert to PSI ($value - 4000) / 1000 * 250 / 16
               unit: PSI
               min: 0
@@ -328,7 +329,7 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: ($value - 4000) / 1000 * 14 / 16
+              formula: $value / 1000 * 10.875 - 3.5
               unit: pH
               min: 0
               max: 14
@@ -399,7 +400,7 @@ plugins:
           LE1:
             attrs:
               value:
-                address: 10
+                address: 288
   - liquid: # 液位
       properties:
         name: Liquids
