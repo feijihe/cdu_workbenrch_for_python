@@ -388,6 +388,8 @@ def init_config():
         for key, value in config.items():
             if key not in old_config:
                 continue
+            if 'children' not in value:
+                continue
             cfg = value.get('children')
             [Kp, Ki, Kd, Dt, min, max] = cfg
             pid_obj = pid_objects.get(key)
@@ -456,6 +458,13 @@ def init_run_config():
         if is_changed:
             run_config.save_config()
         return is_changed
+    
+    @run_config.change()
+    def on_run_config_change(config, old_config):
+        if config['MB_server_config']['debug_mode']['value']:
+            from app import buzzer
+            if buzzer:
+                buzzer.close()
 
     return run_config
 

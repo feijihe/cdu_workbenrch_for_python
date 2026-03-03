@@ -107,7 +107,7 @@ class PluginManager:
             emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), address, value, 1)
             # emiter.emit('mb_server_set_values', 'holding_registers', address, value)
         if not write_result is None:
-            for address, res in write_result.keys():
+            for address, res in write_result.items():
                 config = self._address_config[address]
                 plugin_index = config.get('index')
                 plugin = self.get_plugin_by_index(plugin_index)
@@ -116,12 +116,9 @@ class PluginManager:
                     continue
                 key = config.get('key', 'value')
                 sensor_name = config.get('name')
-                sensor = plugin.get_sensor_by_name(sensor_name)
-                if sensor is None:
-                    print(f"警告: 传感器 {sensor_name} 不存在")
-                    continue
                 if res != config['last_value']:
                     is_success, msg = plugin.write_modbus({key: res}, sensor_name)
+                    config['last_value'] = res
                     if not is_success:
                         print(f"警告: 传感器 {sensor_name} 写入失败, 错误信息: {msg}")
                 # plugin.update_date_by_result({address: res[key]})
