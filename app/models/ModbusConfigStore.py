@@ -238,7 +238,7 @@ class ModbusConfigStore():
         modbus_client = modbus_client_manager.current_client
         if not modbus_client_manager.connected or modbus_client is None:
             return False
-        # print('----', self._merged_config)
+        
         for data_type, config_list in self._merged_config.items():
             for config in config_list:
                 res = modbus_client.read(config['method'], config['start'], config['count'], 1)
@@ -265,5 +265,6 @@ class ModbusConfigStore():
                     if _new_value != original_value:
                         # self._update_config(key, path, new_value)
                         self.write_config(data_type, address, new_value)
+        emiter.emit('read_reset_config_address')
 
 mb_config_store = ModbusConfigStore()

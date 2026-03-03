@@ -215,18 +215,18 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
             address: 线圈地址
             values: 写入的布尔值列表
         """
-        if address == RESET_ALL_SETTINGS_ADDRESS:
-            if values[0]:
-                mb_config_store.reset_register_config()
-            return
-        if address == RESET_THRESHOLD_SETTINGS_ADDRESS:
-            if values[0]:
-                mb_config_store.reset_register_config_by_key(alarm_config_key)
-            return
-        if address == RESET_PARAMS_SETTINGS_ADDRESS:
-            if values[0]:
-                mb_config_store.reset_register_config_by_key(params_config_key)
-            return
+        # if address == RESET_ALL_SETTINGS_ADDRESS:
+        #     if values[0]:
+        #         mb_config_store.reset_register_config()
+        #     return
+        # if address == RESET_THRESHOLD_SETTINGS_ADDRESS:
+        #     if values[0]:
+        #         mb_config_store.reset_register_config_by_key(alarm_config_key)
+        #     return
+        # if address == RESET_PARAMS_SETTINGS_ADDRESS:
+        #     if values[0]:
+        #         mb_config_store.reset_register_config_by_key(params_config_key)
+        #     return
 
         def change_BACKUP_MODE(value):
             if not value:
@@ -249,6 +249,21 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     def on_time_update(address, value):
         mb_server_app.set_values('holding_registers', address, [value])
 
+    @emiter.on('read_reset_config_address')
+    def read_reset_config_address():
+        result = emiter.emit('modbus_client_read', 'read_coils', RESET_ALL_SETTINGS_ADDRESS, 3, 1)
+        if result is not None and isinstance(result, list):
+            for i, res in enumerate(result):
+                if res == 0:
+                    continue
+                address = i + RESET_ALL_SETTINGS_ADDRESS
+                if address == RESET_ALL_SETTINGS_ADDRESS:
+                    mb_config_store.reset_register_config()
+                elif address == RESET_THRESHOLD_SETTINGS_ADDRESS:
+                    mb_config_store.reset_register_config_by_key(alarm_config_key)
+                elif address == RESET_PARAMS_SETTINGS_ADDRESS:
+                    mb_config_store.reset_register_config_by_key(params_config_key)
+                emiter.emit('modbus_client_write', 'write_coils', address, 0, 1)
     # 获取配置
     mb_server_config = config.get('modbus_server', {})
 
