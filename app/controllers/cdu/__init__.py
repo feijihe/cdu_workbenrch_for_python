@@ -175,7 +175,7 @@ def create_components_routes(app: Quart, path: str):
         if status not in [0, 1]:
             return jsonify({"error": 'status is invalid'}), 400
         
-        is_success = emiter.emit('change_system_run_state', status == 1)
+        is_success = emiter.emit('change_system_run_state', status == 1, True)
 
         return jsonify({
             'code': 0 if is_success else 1,
