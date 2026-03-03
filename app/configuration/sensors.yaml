@@ -32,7 +32,7 @@ plugins:
               read_method: read_holding_registers
               unit: '%'
               # formula: ($Voltage - 2000) / (10000 - 2000) * 100
-              formula: $Voltage / 100
+              formula: ($Voltage / 1000) * 12.5 - 25
               # decimal_places: 2
         devices:
           Valve1:
@@ -59,8 +59,8 @@ plugins:
               write_method: write_registers
               batch_address: 8310
               unit: '%'
-              formula: $DutyCycle / 60
-              write_formula: $value * 60
+              formula: $DutyCycle / 100
+              write_formula: $value * 100
               min: 0
               max: 100
             Speed:
@@ -447,7 +447,7 @@ computed_devices:
     unit: PSi
     type: pressure
     label: 'Differential Pressure'
-    decimal_places: 1
+    decimal_places: 2
     name: P4-P3
     address: 8603
     value:
