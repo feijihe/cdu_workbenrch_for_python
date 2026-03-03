@@ -19,6 +19,7 @@ diff_pressure_params:
     pid_key: pressure_pid
   sensitivity:
     address: 96
+    decimal_places: 1
     description: 压差灵敏度
     value: 0
   target_value:
@@ -96,6 +97,7 @@ flow_params:
     pid_key: flow_pid
   sensitivity:
     address: 97
+    decimal_places: 1
     description: 流量灵敏度
     value: 0
   target_value:
@@ -125,6 +127,7 @@ pump_params:
 return_temp_params:
   sensitivity:
     address: 98
+    decimal_places: 1
     description: 回水温度灵敏度
     value: 0
   target_value:
@@ -141,6 +144,7 @@ supply_temp_params:
     value: 3
   sensitivity:
     address: 99
+    decimal_places: 1
     description: 供水温度灵敏度
     value: 0
   target_value:
