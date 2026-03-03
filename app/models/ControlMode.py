@@ -1,7 +1,7 @@
 # from asyncio import Task
 import logging
 import asyncio
-from typing import TypedDict, Literal, Optional, Callable
+from typing import TypedDict, Literal, Callable
 from app.utils import set_timeout, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
@@ -233,17 +233,33 @@ class ControlMode:
         return self.system_running and self.current_mode == mode
 
     def _seek_supply_liquid_temperature(self, mode):
+        sensitivity_key = 'supply_temp_params.sensitivity.value'
+        sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
         def get_target_supply_temp():
-            return get_dict_value_by_path(self.params_config.config, 'supply_temp_params.target_value.value', )
-        self._seek_temp(self._get_current_SLT, get_target_supply_temp, mode)
+            supply_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.target_value.value', )
+            dew_point_temp = self._get_dew_point_temp()
+            save_value = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.dewPoint.value')
+            if dew_point_temp is None:
+                _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
+                dew_point_temp = _dew_point_temp or 0
+            return max(supply_temp, dew_point_temp + save_value)
+        self._seek_temp(self._get_current_SLT, get_target_supply_temp, mode, sensitivity_value)
     
     def _seek_return_liquid_temperature(self, mode):
+        sensitivity_key = 'return_temp_params.sensitivity.value'
+        sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
         def get_target_return_temp():
-            return get_dict_value_by_path(self.params_config.config, 'return_temp_params.target_value.value')
-        self._seek_temp(self._get_current_RLT, get_target_return_temp, mode)
+            return_temp = get_dict_value_by_path(self.params_config.config, 'return_temp_params.target_value.value')
+            dew_point_temp = self._get_dew_point_temp()
+            save_value = get_dict_value_by_path(self.params_config.config, 'return_temp_params.dewPoint.value')
+            if dew_point_temp is None:
+                _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
+                dew_point_temp = _dew_point_temp or 0
+            return max(return_temp, dew_point_temp + save_value)
+        self._seek_temp(self._get_current_RLT, get_target_return_temp, mode, sensitivity_value)
 
-    def _seek_temp(self, get_current_temp: Callable, get_target_value: Callable, mode):
-        self._seek_by_sensor(mode, self.control_config['fan'], 'fan_pid', get_current_temp, get_target_value)
+    def _seek_temp(self, get_current_temp: Callable, get_target_value: Callable, mode, sensitivity_value):
+        self._seek_by_sensor(mode, self.control_config['fan'], 'fan_pid', get_current_temp, get_target_value, sensitivity_value)
 
     def _seek_flow(self, mode):
         async def fn():
@@ -261,30 +277,11 @@ class ControlMode:
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
 
-        # sensor_id = get_run_pump_id()
         pump_min_duty = get_dict_value_by_path(self.params_config.config, 'pump_params.min.value')
-        # emiter.emit('plugin_control_by_name', 'Pumps', {
-        #     "DutyCycle": pump_min_duty
-        # }, sensor_id, False)
         await asyncio.gather(self._set_pump_duty_step(mode, pump_min_duty), self._close_valve())
         if not self.is_can_control(mode):
             return
-        # await self._set_pump_duty_step(mode, pump_min_duty) 
-        # await self._close_valve() # 先关闭比例阀
         pump_config['last_value'] = pump_min_duty
-        # last_current_value = get_current_value()
-        # count = 0
-        # while True:
-        #     await asyncio.sleep(1)
-        #     _current_value = get_current_value()
-        #     if abs(_current_value - last_current_value) < 0.1:
-        #         if count >= 3:
-        #             count = 0
-        #             break
-        #     else:
-        #         count = 0
-        #     last_current_value = _current_value
-        #     count += 1
 
         async def _flow():
             if not self.is_can_control(mode):
@@ -296,9 +293,6 @@ class ControlMode:
                 sensitivity_key = 'flow_params.sensitivity.value' if is_flow else 'diff_pressure_params.sensitivity.value'
                 sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
                 last_current_value = get_current_value()
-                if sensitivity_value is not None and sensitivity_value > 0 and abs(target_value - current_value) < sensitivity_value:
-                    set_timeout(_flow, 2)
-                    return
                 current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
                 if target_value >= last_current_value and current_valve_duty < valve_min_duty:
                     """
@@ -307,7 +301,7 @@ class ControlMode:
                     sensor_id = get_run_pump_id()
                     # await self._close_valve() # 先关闭比例阀
                     pid_name = 'flow_pid' if is_flow else 'pressure_pid'
-                    dt = self._seek(pump_config, pid_name, current_value, target_value, sensor_id)
+                    dt = self._seek(pump_config, pid_name, current_value, target_value, sensor_id, sensitivity_value)
                     flow_task = set_timeout(_flow, dt)
                     pump_config['task'] = flow_task
                 else: 
@@ -315,14 +309,14 @@ class ControlMode:
                     调比例阀
                     """
                     await self._set_pump_duty_step(mode, pump_min_duty)
-                    dt = self._seek(valve_config, 'valve_pid', current_value, target_value, 'Valve1')
+                    dt = self._seek(valve_config, 'valve_pid', current_value, target_value, 'Valve1', sensitivity_value)
                     flow_task = set_timeout(_flow, dt)
                     valve_config['task'] = flow_task
 
             return flow_task
         set_timeout(_flow, 0)
     
-    def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
+    def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Callable, sensitivity_value):
         task = config.get('task', None)
         if task is not None:
             task.cancel()
@@ -332,28 +326,31 @@ class ControlMode:
                 return
             if self.system_running:
                 current_value = get_current_value()
-                target_value = get_target_value() if get_target_value else None
-                dt = self._seek(config, pid_name, current_value, target_value)
+                target_value = get_target_value()
+                dt = self._seek(config, pid_name, current_value, target_value, None, sensitivity_value)
                 _task = set_timeout(_seek_task, dt)
                 config['task'] = _task
         set_timeout(_seek_task, 0)
 
-    def _seek(self, config, pid_name: str, current_value: float, target_value, sensor_id: str | None = None):
+    def _seek(self, config, pid_name: str, current_value: float, target_value, sensor_id: str | None = None, sensitivity_value = 0):
         pid_obj = self.pid_controllers.get(pid_name)
         plugin_name = config.get('plugin_name', '')
         config_key = config.get('config_key', '')
         if pid_obj is None:
             print(f"pid_obj is None, pid_name: {pid_name}, plugin_name: {plugin_name}")
             return -1
+        if sensitivity_value > 0 and abs(target_value - current_value) < sensitivity_value:
+            return pid_obj.dt
+        flag = current_value > target_value
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
-        _duty_cycle = self._calculate_duty_cycle(duty_cycle, config_key)
+        _duty_cycle = self._calculate_duty_cycle(duty_cycle, config_key, flag)
         emiter.emit('plugin_control_by_name', plugin_name, {
             "DutyCycle": _duty_cycle
         }, sensor_id, False, True)
 
         if sensor_id == 'Valve1':
             current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
-            config['last_value'] = current_duty if abs(current_duty - _duty_cycle) > valve_min_duty else _duty_cycle
+            config['last_value'] = current_duty if abs(current_duty - _duty_cycle) > valve_min_duty and _duty_cycle != 0 else _duty_cycle
         else:
             config['last_value'] = _duty_cycle
         return pid_obj.dt
@@ -425,14 +422,24 @@ class ControlMode:
         current_diff_pressure = diff_pressure_plugin['original_value']
         return current_diff_pressure
 
-    def _calculate_duty_cycle(self, duty_cycle, config_key):
+    def _get_dew_point_temp(self):
+        pht_plugin = self.plugin_manager.get_plugin_by_name('PHTs')
+        if pht_plugin is None:
+            return None
+        sensor = pht_plugin.get_sensor_by_name('PHT1')
+        if sensor is None or sensor.is_error:
+            return None
+        
+        return sensor.get_cdu_data()["DewPoint"]
+
+    def _calculate_duty_cycle(self, duty_cycle, config_key, flag=True):
         params = self.params_config.config.get(config_key)
         if params is None:
             return duty_cycle
         min_value = params.get("min", {}).get('value', 0)
         max_value = params.get("max", {}).get('value', 100)
-        if config_key == 'valve_params' and duty_cycle > 0:
-            duty_cycle = max(duty_cycle, valve_min_duty)
+        if config_key == 'valve_params' and duty_cycle > 0 and duty_cycle < valve_min_duty:
+            duty_cycle = valve_min_duty if flag else 0
         return min(max(duty_cycle, min_value), max_value)
     
     def _get_sensor_value(self, plugin_name, sensor_name, key = 'value'):
@@ -447,20 +454,6 @@ class ControlMode:
             self.set_current_mode(5)
             return 0
         return sensor.get_cdu_data()[key]
-
-    def _get_dew_point_temp(self):
-        from app import alarm_config
-
-        dew_point_temp = alarm_config.config['single']['T4-DewPoint'][0]['value']
-        pht_plugin = self.plugin_manager.get_plugin_by_name('PHTs')
-        if pht_plugin is None:
-            return 0
-        sensor = pht_plugin.get_sensor_by_name('PHT1')
-        if sensor is None:
-            return 0
-        dew_point = sensor.get_cdu_data()["DewPoint"]
-        
-        return dew_point_temp + dew_point
 
 def get_run_pump_id():
     from app import run_config
