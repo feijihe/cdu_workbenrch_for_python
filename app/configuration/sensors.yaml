@@ -332,7 +332,7 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              formula: $value / 1000 * 10.875 - 3.5
+              formula: $value / 1000 * 0.875 - 3.5
               unit: pH
               min: 0
               max: 14
