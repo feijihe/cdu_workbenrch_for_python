@@ -125,6 +125,12 @@ pump_params:
     description: 水泵转速下限
     value: 50
 return_temp_params:
+  dewPoint:
+    address: 2020
+    decimal_places: 1
+    description: 回水温度T1防凝露安全值ΔT露
+    max: 10
+    value: 3
   sensitivity:
     address: 98
     decimal_places: 1
@@ -139,7 +145,7 @@ supply_temp_params:
   dewPoint:
     address: 2016
     decimal_places: 1
-    description: 防凝露安全值ΔT露
+    description: 供水温度T2防凝露安全值ΔT露
     max: 10
     value: 3
   sensitivity:
