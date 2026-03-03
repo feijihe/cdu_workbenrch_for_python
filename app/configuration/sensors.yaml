@@ -442,6 +442,7 @@ computed_devices:
     name: CAP
     address: 8602
     value:
+      min: 0
       expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * $SpecificHeat / 60000
   Differential_Pressure:
     unit: PSi
