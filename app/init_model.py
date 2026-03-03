@@ -247,7 +247,8 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
 
     @emiter.on('on_time_update')
     def on_time_update(address, value):
-        mb_server_app.set_values('holding_registers', address, [value])
+        emiter.emit('modbus_client_write', 'write_registers', address, value, 1)
+        # mb_server_app.set_values('holding_registers', address, [value])
 
     @emiter.on('read_reset_config_address')
     def read_reset_config_address():
