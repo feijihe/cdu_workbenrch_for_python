@@ -3,15 +3,15 @@ diff_pressure_params:
     children:
     - address: 8225
       decimal_places: 2
-      description: 压差PID比例系数
+      description: 压差PID比例系数 (P)
       value: 0.65
     - address: 8226
       decimal_places: 2
-      description: 压差PID积分系数
+      description: 压差PID积分系数 (I)
       value: 0.0
     - address: 8227
       decimal_places: 2
-      description: 压差PID微分系数
+      description: 压差PID微分系数 (D)
       value: 0.05
     - address: 8228
       decimal_places: 2
@@ -34,16 +34,18 @@ flow_params:
     children:
     - address: 8231
       decimal_places: 2
-      description: 流量PID比例系数
+      description: 流量PID比例系数 (P)
       value: 0.1
     - address: 8232
       decimal_places: 2
-      description: 流量PID积分系数
+      description: 流量PID积分系数 (I)
       value: 0.0
     - address: 8233
-      description: 流量PID微分系数
+      decimal_places: 2
+      description: 流量PID微分系数 (D)
       value: 0.0
     - address: 8234
+      decimal_places: 2 
       description: 流量PID调节时间（s）
       value: 2
     - address: 8235
@@ -63,15 +65,15 @@ temp_params:
     children:
     - address: 8237
       decimal_places: 2
-      description: 温度PID比例系数
+      description: 温度PID比例系数 (P)
       value: 1.5
     - address: 8238
       decimal_places: 2
-      description: 温度PID积分系数
+      description: 温度PID积分系数 (I)
       value: 0.0
     - address: 8239
       decimal_places: 2
-      description: 温度PID微分系数
+      description: 温度PID微分系数 (D)
       value: 0.0
     - address: 8242
       description: 温度PID调节时间（s）

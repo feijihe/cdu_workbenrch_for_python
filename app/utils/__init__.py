@@ -44,6 +44,7 @@ async def async_scheduler(task_function, interval=2.0):
     # 创建并启动任务
     task = asyncio.create_task(schedule_task())
     return task
+
 def set_timeout(func, timeout=1.0, *args, **kwargs):
     """
     设置函数超时时间

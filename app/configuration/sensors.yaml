@@ -59,8 +59,8 @@ plugins:
               write_method: write_registers
               batch_address: 8310
               unit: '%'
-              formula: $DutyCycle / 100
-              write_formula: $value * 100
+              formula: $DutyCycle / 60
+              write_formula: $value * 60
               min: 0
               max: 100
             Speed:
@@ -130,9 +130,9 @@ plugins:
             value:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
-              # formula: ($value - 4000) * 18 / 960
+              formula: ($value - 4000) * 0.3 / 16
               # 4-20 ma   2-20m^3/h   33.33-333.33LPM
-              formula: $value / 1000 * 18.75 - 41.67
+              # formula: $value / 1000 * 18.75 - 41.67
               unit: L/min
               min: 0
               max: 1000
@@ -179,7 +179,7 @@ plugins:
           P1':
             attrs:
               value:
-                address: 3404
+                address: 3328
           P2:
             attrs:
               value:
@@ -187,7 +187,7 @@ plugins:
           P2':
             attrs:
               value:
-                address: 3405
+                address: 3329
           P3:
             attrs:
               value:
@@ -195,7 +195,7 @@ plugins:
           P3':
             attrs:
               value:
-                address: 3406
+                address: 3330
           P4:
             attrs:
               value:
@@ -203,7 +203,7 @@ plugins:
           P4':
             attrs:
               value:
-                address: 3407
+                address: 3331
           P5:
             attrs:
               value:
@@ -272,7 +272,7 @@ plugins:
           T1':
             attrs:
               value:
-                address: 3328
+                address: 3392
           T2:
             attrs:
               value:
@@ -280,7 +280,7 @@ plugins:
           T2':
             attrs:
               value:
-                address: 3329
+                address: 3394
           T3:
             attrs:
               value:
@@ -288,7 +288,7 @@ plugins:
           T3':
             attrs:
               value:
-                address: 3330
+                address: 3396
           T4:
             attrs:
               value:
@@ -296,7 +296,7 @@ plugins:
           T4':
             attrs:
               value:
-                address: 3331
+                address: 3398
           env:
             attrs:
               value:

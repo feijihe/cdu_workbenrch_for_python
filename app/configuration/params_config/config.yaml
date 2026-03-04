@@ -28,7 +28,7 @@ diff_pressure_params:
     address: 8222
     decimal_places: 1
     description: 压力压差
-    value: 5.8
+    value: 6.0
 flow_params:
   pid_config:
     children:
@@ -41,9 +41,11 @@ flow_params:
       description: 流量PID积分系数 (I)
       value: 0.0
     - address: 8233
+      decimal_places: 2
       description: 流量PID微分系数 (D)
       value: 0.0
     - address: 8234
+      decimal_places: 2
       description: 流量PID调节时间（s）
       value: 2
     - address: 8235
@@ -57,7 +59,7 @@ flow_params:
     address: 8220
     decimal_places: 1
     description: 目标流量
-    value: 80.0
+    value: 70.0
 temp_params:
   pid_config:
     children:
@@ -87,7 +89,7 @@ temp_params:
     address: 8221
     decimal_places: 1
     description: 目标温度
-    value: 32
+    value: 27.0
 valve_params:
   target_value:
     address: 8223

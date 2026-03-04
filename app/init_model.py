@@ -253,9 +253,9 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     @emiter.on('read_reset_config_address')
     def read_reset_config_address():
         result = emiter.emit('modbus_client_read', 'read_coils', RESET_ALL_SETTINGS_ADDRESS, 3, 1)
-        if result is not None and isinstance(result, list):
-            for i, res in enumerate(result):
-                if res == 0:
+        if result is not None and isinstance(result, list) and isinstance(result[0], list):
+            for i, res in enumerate(result[0]):
+                if not res:
                     continue
                 address = i + RESET_ALL_SETTINGS_ADDRESS
                 if address == RESET_ALL_SETTINGS_ADDRESS:
