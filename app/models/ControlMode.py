@@ -1,6 +1,7 @@
 # from asyncio import Task
 import logging
 from typing import TypedDict, Literal, Optional, Any, Callable
+from app.utils.cronScheduler import cron_scheduler
 from app.utils import set_timeout, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
@@ -72,17 +73,17 @@ class ControlMode:
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
-        self.pid_controllers = pid_controllers or {}
+        self.pid_controllers = pid_controllers
         self.params_config = params_config
         self.control_config = {
             'valve': {
-                "task": None,
+                "job_id": "valve_job",
                 "pid_flag": -1,
                 "plugin_name": "Valves",
                 "last_value": 0,
             }, 
             'pump': {
-                "task": None,
+                "job_id": "pump_job",
                 "plugin_name": "Pumps",
                 "pid_flag": 1,
                 "last_value": 0,
@@ -149,9 +150,10 @@ class ControlMode:
     
     def _cancel_task(self):
         for cfg in self.control_config.values():
-            if cfg.get('task') is not None:
-                cfg['task'].cancel()
-                cfg['task'] = None
+            cron_scheduler.remove_job(cfg['job_id'])
+            # if cfg.get('task') is not None:
+            #     cfg['task'].cancel()
+            #     cfg['task'] = None
     
     def reset_state(self):
         for pid in self.pid_controllers.values():
@@ -218,29 +220,34 @@ class ControlMode:
         self._seek_by_sensor(mode, self.control_config['pump'], pid_key, self._get_current_diff_pressure, get_target_DP)
     
     def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Optional[Callable] = None):
-        task = config.get('task', None)
-        if task is not None:
-            task.cancel()
-
-        def _seek_task():
-            if self.is_can_control(mode):
-                current_value = get_current_value()
-                target_value = get_target_value() if get_target_value else None
-                dt = self._seek(config, pid_name, current_value, target_value)
-                _task = set_timeout(_seek_task, dt)
-                config['task'] = _task
-        set_timeout(_seek_task, 0)
-
-    def _seek(self, config, pid_name: str, current_value: float, target_value):
+        job_id = config.get('job_id')
+        cron_scheduler.remove_job(job_id)
+        # task = config.get('task', None)
+        # if task is not None:
+        #     task.cancel()
+        #     config['task'] = None
         pid_obj = self.pid_controllers.get(pid_name)
         plugin_name = config.get('plugin_name', '')
         if pid_obj is None:
             print(f"pid_obj is None, plugin_name: {plugin_name}")
             return -1
+        sensor_id = get_run_pump_id() if plugin_name == 'Pumps' else None
+        def _seek_task():
+            if self.is_can_control(mode):
+                current_value = get_current_value()
+                target_value = get_target_value() if get_target_value else None
+                self._seek(config, pid_obj, sensor_id, current_value, target_value)
+                # _task = set_timeout(_seek_task, dt)
+                # config['task'] = _task
+        # task = set_timeout(_seek_task, 0)
+        cron_scheduler.add_cron_job(_seek_task, f'*/{pid_obj.dt} * * * * *', job_id)
+
+    def _seek(self, config, pid_obj: PID, sensor_id: str | None, current_value: float, target_value):
+        plugin_name = config.get('plugin_name', '')
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
         emiter.emit('plugin_control_by_name', plugin_name, {
             "DutyCycle": duty_cycle
-        }, get_run_pump_id() if plugin_name == 'Pumps' else None)
+        }, sensor_id)
 
         config['last_value'] = duty_cycle
         return pid_obj.dt
