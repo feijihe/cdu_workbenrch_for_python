@@ -118,6 +118,8 @@ class PluginManager:
                 sensor_name = config.get('name')
                 current_value = 0
                 is_write = False
+                if res == config.get('last_value'):
+                    continue
                 if sensor_name is not None:
                     sensor = plugin.get_sensor_by_name(sensor_name)
                     if sensor is not None:
@@ -129,10 +131,12 @@ class PluginManager:
                         if current_value != res:
                             is_write = True
                             break
-                if is_write:
+                if is_write :
                     is_success, msg = plugin.write_modbus({key: res}, sensor_name)
                     if not is_success:
                         print(f"警告: 传感器 {sensor_name} 写入失败, 错误信息: {msg}")
+                        continue
+                    config['last_value'] = res[key]
                 # plugin.update_date_by_result({address: res[key]})
 
         self.check_sensor_state()
@@ -329,7 +333,8 @@ class PluginManager:
                     write_config = {
                         "key": key,
                         "index": index,
-                        "name": sensor_name
+                        "name": sensor_name,
+                        "last_value": 0
                     }
                     batch_address = params_config.get('batch_address')
                     if batch_address is not None:
