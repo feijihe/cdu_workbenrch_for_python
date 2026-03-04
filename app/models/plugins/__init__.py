@@ -162,7 +162,8 @@ class Plugin():
                     "description": f"{sensor.name} State"
                 })
             state = sensor.state
-            emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
+            emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), state_address, state, 1)
+            # emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
             i += 1
         
         for sensor in self.get_sensors:

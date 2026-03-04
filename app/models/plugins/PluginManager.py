@@ -136,7 +136,7 @@ class PluginManager:
                     if not is_success:
                         print(f"警告: 传感器 {sensor_name} 写入失败, 错误信息: {msg}")
                         continue
-                    config['last_value'] = res[key]
+                    config['last_value'] = res
                 # plugin.update_date_by_result({address: res[key]})
 
         self.check_sensor_state()
