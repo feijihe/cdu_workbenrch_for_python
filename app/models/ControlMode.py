@@ -236,7 +236,7 @@ class ControlMode:
         sensitivity_key = 'supply_temp_params.sensitivity.value'
         sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
         def get_target_supply_temp():
-            supply_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.target_value.value', )
+            supply_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.target_value.value')
             dew_point_temp = self._get_dew_point_temp()
             save_value = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.dewPoint.value')
             if dew_point_temp is None:
@@ -294,11 +294,13 @@ class ControlMode:
                 sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
                 last_current_value = get_current_value()
                 current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
-                if target_value >= last_current_value and current_valve_duty < valve_min_duty:
+                sensor_id = get_run_pump_id()
+                pump_id = sensor_id or 'Pump'
+                current_pump_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
+                if current_pump_duty > pump_min_duty or (target_value >= last_current_value and current_valve_duty < valve_min_duty):
                     """
                     调水泵
                     """
-                    sensor_id = get_run_pump_id()
                     # await self._close_valve() # 先关闭比例阀
                     pid_name = 'flow_pid' if is_flow else 'pressure_pid'
                     dt = self._seek(pump_config, pid_name, current_value, target_value, sensor_id, sensitivity_value)
@@ -308,7 +310,7 @@ class ControlMode:
                     """
                     调比例阀
                     """
-                    await self._set_pump_duty_step(mode, pump_min_duty)
+                    # await self._set_pump_duty_step(mode, pump_min_duty)
                     dt = self._seek(valve_config, 'valve_pid', current_value, target_value, 'Valve1', sensitivity_value)
                     flow_task = set_timeout(_flow, dt)
                     valve_config['task'] = flow_task
