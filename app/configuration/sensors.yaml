@@ -130,8 +130,8 @@ plugins:
             value:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
-              formula: ($value - 4000) * 0.3 / 16
-              # 4-20 ma   2-20m^3/h   33.33-333.33LPM
+              formula: ($value - 4000) * 0.3333 / 16
+              # 4-20 ma   0-20m^3/h   0-333.33LPM
               # formula: $value / 1000 * 18.75 - 41.67
               unit: L/min
               min: 0
