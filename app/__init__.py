@@ -17,7 +17,8 @@ from .init_model import (
     init_plugin_manager, 
     init_modbus_client_manager, 
     init_snmp_server, 
-    init_modbus_server, 
+    init_modbus_config_store,
+    # init_modbus_server, 
     init_modbus_clients, 
     # init_run_config, 
     init_light_manager,
@@ -35,6 +36,7 @@ run_config, params_config, sensor_config, pid_objects = init_config()
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
+modbus_config_store = init_modbus_config_store(run_config, params_config, alarm_config, sensor_config)
 
 _is_update_data = False  # 是否更新插件数据
 
@@ -284,7 +286,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 初始化SNMP服务器
             init_snmp_server(config)
             # 初始化Modbus服务器
-            init_modbus_server(config, run_config, params_config, alarm_config, sensor_config)
+            # init_modbus_server(config, run_config, params_config, alarm_config, sensor_config)
             
             # 初始化控制模式
             control_mode = ControlMode(
