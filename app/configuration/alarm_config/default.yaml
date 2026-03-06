@@ -1,5 +1,5 @@
 Linkages:
-- address: 8285
+- address: 66
   description: Pump1 dry running
   sensors:
   - Speed: 100
@@ -11,7 +11,7 @@ Linkages:
     plugin: Flows
     sensor: F2
     value: 0
-- address: 8286
+- address: 67
   description: Pump2 dry running
   sensors:
   - Speed: 1000
@@ -23,7 +23,7 @@ Linkages:
     plugin: Flows
     sensor: F2
     value: 0
-- address: 8287
+- address: 68
   description: Valve1 dry running
   sensors:
   - Voltage: 5
