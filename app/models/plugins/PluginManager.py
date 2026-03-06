@@ -244,10 +244,15 @@ class PluginManager:
         pass
 
     def _group_sensors_validate(self):
+        from app import sensor_config
+
+        error_backup_sensor_config = sensor_config.config.get('error_backup_sensor')
+        if error_backup_sensor_config is None:
+            return
         for plugin in self.plugin_dict.values():
             for group_manager in plugin.group_manager_list:
                 for sensor in group_manager.sensors:
-                    address = self.error_backup_sensor_config.get(sensor.name, {}).get('address')
+                    address = error_backup_sensor_config.get(sensor.name, {}).get('address')
                     if address is None:
                         continue
                     if sensor.is_error:
@@ -294,8 +299,8 @@ class PluginManager:
     def register_finish(self):
         from app import global_config
 
-        with open('app/configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
-            self.error_backup_sensor_config = yaml.safe_load(file)
+        # with open('app/configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
+        #     self.error_backup_sensor_config = yaml.safe_load(file)
         
         data_storage = global_config['data_storage']
         if data_storage['enable']:
