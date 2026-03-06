@@ -48,7 +48,7 @@ class LightManager():
         self.lights: dict[str, Light] = lights
 
     def init_lights(self):
-        with open('app/configuration/light_buzzer.yaml', 'r', encoding='utf-8') as file:
+        with open('configuration/light_buzzer.yaml', 'r', encoding='utf-8') as file:
             lights_config = yaml.safe_load(file).get('lights', [])
         
         for light_config in lights_config:

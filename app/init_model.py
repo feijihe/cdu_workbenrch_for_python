@@ -361,9 +361,9 @@ def init_config():
     from .models import FileStore, PID
     from .utils import get_pid_object
 
-    params_config = FileStore("app/configuration/params_config/config.yaml", "app/configuration/params_config/default.yaml")
+    params_config = FileStore("configuration/params_config/config.yaml", "configuration/params_config/default.yaml")
     run_config = init_run_config()
-    sensor_config = FileStore("app/configuration/sensor_config/config.yaml", "app/configuration/sensor_config/default.yaml")
+    sensor_config = FileStore("configuration/sensor_config/config.yaml", "configuration/sensor_config/default.yaml")
 
     @params_config.change()
     def on_pid_params_config_change(config, old_config):
@@ -422,7 +422,7 @@ def init_modbus_clients(config, modbus_client_manager: ModbusClientsManager):
 def init_run_config():
     from .models import FileStore
 
-    run_config = FileStore("app/configuration/run_config/config.yaml", "app/configuration/run_config/default.yaml")
+    run_config = FileStore("configuration/run_config/config.yaml", "configuration/run_config/default.yaml")
 
     @emiter.on('change_run_config_mbc')
     def on_change_run_config_mbc(config: dict):
@@ -456,7 +456,7 @@ def init_alarm_config():
     from .models import FileStore
     from .utils import set_registers_values
 
-    alarm_config = FileStore("app/configuration/alarm_config/config.yaml", "app/configuration/alarm_config/default.yaml")
+    alarm_config = FileStore("configuration/alarm_config/config.yaml", "configuration/alarm_config/default.yaml")
 
     @emiter.on('change_alarm_config')
     def on_change_alarm_config(path, value):
