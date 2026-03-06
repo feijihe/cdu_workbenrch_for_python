@@ -18,6 +18,11 @@ MB_server_config:
     data_type: coils
     description: 自动切换到自动模式
     value: false
+  DebugMode:
+    address: 17
+    data_type: coils
+    description: 调试模式
+    value: false
   HotBackupMode:
     address: 10
     data_type: coils

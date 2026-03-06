@@ -475,7 +475,7 @@ def init_run_config():
     
     @run_config.change()
     def on_run_config_change(config, old_config):
-        if config['MB_server_config']['debug_mode']['value']:
+        if config['MB_server_config']['DebugMode']['value']:
             from app import buzzer
             if buzzer:
                 buzzer.close()
