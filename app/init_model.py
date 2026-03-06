@@ -181,7 +181,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     from .models import MBServerApp
     from .models.ModbusConfigStore import mb_config_store
     mb_server_app = MBServerApp(
-        address_length=65535,
+        address_length=200,
         identity_info_name={
             'VendorName': "CDU-20U",
             'ProductCode': "CDU-20U",
@@ -334,6 +334,25 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
         'special_rules': {1: [0, 1], 10: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
+
+    @emiter.on('read_reset_config_address')
+    def read_reset_config_address():
+        result = emiter.emit('modbus_client_read', 'read_coils', RESET_ALL_SETTINGS_ADDRESS, 3, 1)
+        if result is not None and isinstance(result, list) and isinstance(result[0], list):
+            for i, res in enumerate(result[0]):
+                if not res:
+                    continue
+                address = i + RESET_ALL_SETTINGS_ADDRESS
+                if address == RESET_ALL_SETTINGS_ADDRESS:
+                    mb_config_store.reset_register_config()
+                elif address == RESET_THRESHOLD_SETTINGS_ADDRESS:
+                    mb_config_store.reset_register_config_by_key(alarm_config_key)
+                elif address == RESET_PARAMS_SETTINGS_ADDRESS:
+                    mb_config_store.reset_register_config_by_key(params_config_key)
+                emiter.emit('modbus_client_write', 'write_coils', address, 0, 1)
+    mb_config_store.write_register_all()
+
+    threading.Thread(target=run_async_scheduler, daemon=True, name='read_register', args=(async_scheduler, mb_config_store.read_register, 0.5)).start()
 
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
