@@ -33,7 +33,7 @@ class PluginManager:
         self._has_warning = False
 
     def init_plugins(self):
-        with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
+        with open('configuration/sensors.yaml', 'r', encoding='utf-8') as file:
             self.sensors_config = yaml.safe_load(file)
 
         for plugin_config in self.sensors_config.get('plugins', []):
@@ -296,7 +296,7 @@ class PluginManager:
     def register_finish(self):
         from app import global_config
 
-        with open('app/configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
+        with open('configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
             self.error_backup_sensor_config = yaml.safe_load(file)
         
         data_storage = global_config['data_storage']
