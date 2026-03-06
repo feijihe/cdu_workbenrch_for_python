@@ -179,7 +179,7 @@ plugins:
           P1':
             attrs:
               value:
-                address: 3328
+                address: 3404
           P2:
             attrs:
               value:
@@ -187,7 +187,7 @@ plugins:
           P2':
             attrs:
               value:
-                address: 3329
+                address: 3405
           P3:
             attrs:
               value:
@@ -195,7 +195,7 @@ plugins:
           P3':
             attrs:
               value:
-                address: 3330
+                address: 3406
           P4:
             attrs:
               value:
@@ -203,7 +203,7 @@ plugins:
           P4':
             attrs:
               value:
-                address: 3331
+                address: 3407
           P5:
             attrs:
               value:
