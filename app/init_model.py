@@ -351,9 +351,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
                     mb_config_store.reset_register_config_by_key(params_config_key)
                 emiter.emit('modbus_client_write', 'write_coils', address, 0, 1)
     mb_config_store.write_register_all()
-
-    threading.Thread(target=run_async_scheduler, daemon=True, name='read_register', args=(async_scheduler, mb_config_store.read_register, 0.5)).start()
-
+    mb_config_store.read_register()
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
     from app import on_backup_mode_change

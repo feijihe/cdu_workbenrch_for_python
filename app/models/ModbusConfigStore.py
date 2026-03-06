@@ -232,39 +232,43 @@ class ModbusConfigStore():
         data['config'] = self._get_store_config(data['store'], data['path_key'])
         self.write_register(data['config'], key)
 
-    def read_register(self):
+    def read_register(self, delay=0.5):
         from app import modbus_client_manager
+        from app.utils import set_timeout
 
-        modbus_client = modbus_client_manager.current_client
-        if not modbus_client_manager.connected or modbus_client is None:
-            return False
-        
-        for data_type, config_list in self._merged_config.items():
-            for config in config_list:
-                res = modbus_client.read(config['method'], config['start'], config['count'], 1)
-                if res is None:
-                    continue
-                start = config['start']
-                for i, val in enumerate(res):
-                    address = start + i
-                    result = self._get_path_by_address(data_type, address)
-                    if result is None:
+        def run():
+            modbus_client = modbus_client_manager.current_client
+            if not modbus_client_manager.connected or modbus_client is None:
+                return False
+            for data_type, config_list in self._merged_config.items():
+                for config in config_list:
+                    res = modbus_client.read(config['method'], config['start'], config['count'], 1)
+                    if res is None:
                         continue
-                    path, _, data = result
-                    if path is None:
-                        print(f'address is {address} not found in config')
-                        continue
-                    original_config = get_dict_value_by_path(data['config'], path)
-                    if original_config is None:
-                        print(f'path is {path} not found in config, address is {address}')
-                        continue
-                    value_key = original_config.get('key', 'value')
-                    original_value = original_config.get(value_key, 0)
-                    new_value:int = int(val)
-                    _new_value = self.calc_value(original_config, new_value)
-                    if _new_value != original_value:
-                        # self._update_config(key, path, new_value)
-                        self.write_config(data_type, address, new_value)
-        emiter.emit('read_reset_config_address')
+                    start = config['start']
+                    for i, val in enumerate(res):
+                        address = start + i
+                        result = self._get_path_by_address(data_type, address)
+                        if result is None:
+                            continue
+                        path, _, data = result
+                        if path is None:
+                            print(f'address is {address} not found in config')
+                            continue
+                        original_config = get_dict_value_by_path(data['config'], path)
+                        if original_config is None:
+                            print(f'path is {path} not found in config, address is {address}')
+                            continue
+                        value_key = original_config.get('key', 'value')
+                        original_value = original_config.get(value_key, 0)
+                        new_value:int = int(val)
+                        _new_value = self.calc_value(original_config, new_value)
+                        if _new_value != original_value:
+                            # self._update_config(key, path, new_value)
+                            self.write_config(data_type, address, new_value)
+            emiter.emit('read_reset_config_address')
+            set_timeout(run, delay)
+
+        run()
 
 mb_config_store = ModbusConfigStore()
