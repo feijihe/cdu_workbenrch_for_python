@@ -251,9 +251,11 @@ class PluginManager:
                     if address is None:
                         continue
                     if sensor.is_error:
-                        emiter.emit('mb_server_set_values', 'coils', address, [1])
+                        emiter.emit('modbus_client_write', 'write_coils', address, [1], 1)
+                        # emiter.emit('mb_server_set_values', 'coils', address, [1])
                     else:
-                        emiter.emit('mb_server_set_values', 'coils', address, [0])
+                        emiter.emit('modbus_client_write', 'write_coils', address, [0], 1)
+                        # emiter.emit('mb_server_set_values', 'coils', address, [0])
                 
     # 获取所有插件数据
     def get_all_plugin_data(self) -> dict[str, dict]:

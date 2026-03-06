@@ -17,7 +17,7 @@ class PumpSensor(Sensor):
     def open(self, duty_cycle: int = 20):
         emiter.emit('plugin_control_by_name', 'Pumps', {
             'DutyCycle': duty_cycle
-        }, self.name, False)
+        }, self.name)
     
     def calcul_state(self) -> int:
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
