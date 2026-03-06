@@ -1,0 +1,40 @@
+DP1:
+  address: 70
+DP1':
+  address: 71
+P1:
+  address: 72
+P1':
+  address: 73
+P2:
+  address: 74
+P2':
+  address: 75
+P3:
+  address: 76
+P3':
+  address: 77
+P4:
+  address: 78
+P4':
+  address: 79
+P5:
+  address: 80
+P5':
+  address: 81
+T1:
+  address: 82
+T1':
+  address: 83
+T2:
+  address: 84
+T2':
+  address: 85
+T3:
+  address: 86
+T3':
+  address: 87
+T4:
+  address: 88
+T4':
+  address: 89
