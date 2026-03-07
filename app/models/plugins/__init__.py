@@ -370,9 +370,9 @@ class Plugin():
         cur_run_sensor = self.sensors[current_sensor_name]
 
         def switch_sensor_run():
-            from app import system_info
+            from app import system_info, run_config
             
-            if not system_info['run']:
+            if not system_info['run'] or run_config.config['MB_server_config']['HotBackupMode']['value']:
                 return
              # 时间为0时不切换
             if time_interval == 0:
@@ -384,9 +384,10 @@ class Plugin():
             next_sensor = self.sensors.get(next_sensor_name)
             if next_sensor is None:
                 return
-            self._switch_run(cur_run_sensor, next_sensor)
+            # 手动模式不切换
+            if run_config.config['MB_server_config']['control_mode']['value'] == 0:
+                self._switch_run(cur_run_sensor, next_sensor)
             cur_run_sensor = next_sensor
-            emiter.emit('sensor_state_change', cur_run_sensor.name, cur_run_sensor.state)
             self.switch_sensor_task = set_timeout(switch_sensor_run, time_interval)
         
         self.switch_sensor_task = set_timeout(switch_sensor_run, time_interval)

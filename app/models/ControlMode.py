@@ -44,8 +44,7 @@ class Option(TypedDict):
 
 class ControlMode:
     from app.models import FileStore
-    def __init__(self, 
-                 app,
+    def __init__(self,
                  plugin_manager: PluginManager,
                  pid_controllers: dict[str, PID],
                  params_config: FileStore,
@@ -67,13 +66,13 @@ class ControlMode:
             if any([new_children[i].get('value') != old_children[i].get('value') for i in range(3)]):
                 self._switch_auto_mode()
         
-        self.app = app
         self.system_running = run_config.config['MB_server_config']['system_run']['value']
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers or {}
         self.params_config = params_config
+        self._pause_pid = False
         self.control_config = {
             'valve': {
                 "task": None,
@@ -114,6 +113,10 @@ class ControlMode:
             else:
                 self._tasks = self.mode_handlers[self.current_mode]()
         
+        @emiter.on('change_pause_pid')
+        def change_pause_pid(value: bool):
+            self._pause_pid = value
+
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
         self.plugin_manager = plugin_manager
@@ -218,6 +221,9 @@ class ControlMode:
 
         def _seek_task():
             if self.is_can_control(mode):
+                if self._pause_pid:
+                    set_timeout(_seek_task, 1)
+                    return
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
                 dt = self._seek(config, pid_name, current_value, target_value)
