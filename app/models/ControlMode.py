@@ -45,7 +45,6 @@ class Option(TypedDict):
 class ControlMode:
     from app.models import FileStore
     def __init__(self, 
-                 app,
                  plugin_manager: PluginManager,
                  pid_controllers: dict[str, PID],
                  params_config: FileStore,
@@ -67,13 +66,13 @@ class ControlMode:
             if any([new_children[i].get('value') != old_children[i].get('value') for i in range(3)]):
                 self._switch_auto_mode()
         
-        self.app = app
         self.system_running = run_config.config['MB_server_config']['system_run']['value']
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pid_controllers = pid_controllers
         self.params_config = params_config
+        self._pause_pid = False
         self.control_config = {
             'valve': {
                 "task": None,
@@ -98,7 +97,7 @@ class ControlMode:
             3: self.flow_temp,
             4: self.diff_pressure_temp
         }
-        self.current_mode = 0
+        self.current_mode = None
         self.set_current_mode(option["mode"])
 
         self.last_pump_duty_cycle = 0
@@ -112,7 +111,12 @@ class ControlMode:
                 self._cancel_task()
                 self.reset_state()
             else:
-                self.mode_handlers[self.current_mode](self.current_mode)
+                if self.current_mode is not None:
+                    self.mode_handlers[self.current_mode](self.current_mode)
+        
+        @emiter.on('change_pause_pid')
+        def change_pause_pid(value: bool):
+            self._pause_pid = value
         
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -162,8 +166,8 @@ class ControlMode:
     def is_can_control(self, mode):
         return self.system_running and self.current_mode == mode
     
-    def manual_mode(self, mode=0):
-        if self.current_mode != mode:
+    def manual_mode(self, mode = 0):
+        if not self.is_can_control(mode):
             return
         if self._auto_switch_auto_mode['value']:
             self._switch_auto_mode()
@@ -172,6 +176,8 @@ class ControlMode:
         # delay = self._auto_switch_auto_mode.get('delay', 60)
         times_config = self._auto_switch_auto_mode.get('children', [])
         timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+        if timeout_interval <= 0:
+            return
         def __switch_auto_mode():
             if self._auto_switch_auto_mode.get('value'):
                 emiter.emit('change_control_mode', mode)
@@ -227,9 +233,12 @@ class ControlMode:
         if pid_obj is None:
             print(f"pid_obj is None, plugin_name: {plugin_name}")
             return -1
-        sensor_id = get_run_pump_id() if plugin_name == 'Pumps' else None
         def _seek_task():
             if self.is_can_control(mode):
+                if self._pause_pid:
+                    _task = set_timeout(_seek_task, 1)
+                    return
+                sensor_id = get_run_pump_id() if plugin_name == 'Pumps' else None
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
                 dt = self._seek(config, pid_obj, sensor_id, current_value, target_value)
@@ -242,7 +251,7 @@ class ControlMode:
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
         emiter.emit('plugin_control_by_name', plugin_name, {
             "DutyCycle": duty_cycle
-        }, sensor_id)
+        }, sensor_id, False, True)
 
         config['last_value'] = duty_cycle
         return pid_obj.dt
@@ -312,7 +321,7 @@ class ControlMode:
                 return 1
 
         def _check_light_state():
-            if self.current_mode == 0:
+            if self.current_mode == 0 or self.current_mode is None:
                 emiter.emit('change_light_state', None, 0)
                 return
             if self.system_running:

@@ -45,6 +45,7 @@ podman run -d \
   --device /dev/com3:/dev/com3 \
   -v ~/code/cdu_workbenrch_for_python/app/:/app/app \
   -v ~/code/cdu_workbenrch_for_python/logs/:/app/logs \
+  -v ~/code/cdu_workbenrch_for_python/configuration/:/app/configuration \
   -v ~/code/cdu_workbenrch_for_python/static_resources/:/app/static_resources \
   --name cdu cdu-workbench:1.0.14
    ```

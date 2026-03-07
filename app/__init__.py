@@ -72,7 +72,7 @@ async def switch_run_sensor(plugin_name, stop_sensor: Sensor, start_sensor: Sens
                 target_duty = stop_sensor._format_data('DutyCycle')
                 start_duty = start_sensor._format_data('DutyCycle')
                 end_duty = target_duty
-                emiter.emit('on_change_system_run_state', True)
+                emiter.emit('change_pause_pid', True)
                 while True:
                     end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
                     start_duty = min(target_duty, start_duty + step * 2)
@@ -85,7 +85,7 @@ async def switch_run_sensor(plugin_name, stop_sensor: Sensor, start_sensor: Sens
             import traceback
             traceback.print_exc()
         finally:
-            emiter.emit('on_change_system_run_state', False)
+            emiter.emit('change_pause_pid', False)
 
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
@@ -288,7 +288,6 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             
             # 初始化控制模式
             control_mode = ControlMode(
-                app, 
                 plugin_manager=plugin_manager, 
                 pid_controllers=pid_objects,
                 params_config=params_config,
