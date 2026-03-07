@@ -120,6 +120,7 @@ class PluginManager:
                 is_write = False
                 if res == config.get('last_value'):
                     continue
+                config['last_value'] = res
                 if sensor_name is not None:
                     sensor = plugin.get_sensor_by_name(sensor_name)
                     if sensor is not None:
@@ -136,7 +137,6 @@ class PluginManager:
                     if not is_success:
                         print(f"警告: 传感器 {sensor_name} 写入失败, 错误信息: {msg}")
                         continue
-                    config['last_value'] = res
                 # plugin.update_date_by_result({address: res[key]})
 
         self.check_sensor_state()
