@@ -33,7 +33,7 @@ class PluginManager:
         self._has_warning = False
 
     def init_plugins(self):
-        with open('app/configuration/sensors.yaml', 'r', encoding='utf-8') as file:
+        with open('configuration/sensors.yaml', 'r', encoding='utf-8') as file:
             self.sensors_config = yaml.safe_load(file)
 
         for plugin_config in self.sensors_config.get('plugins', []):
@@ -267,7 +267,7 @@ class PluginManager:
     def register_finish(self):
         from app import global_config
 
-        with open('app/configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
+        with open('configuration/error_backup_sensor.yaml', 'r', encoding='utf-8') as file:
             self.error_backup_sensor_config = yaml.safe_load(file)
         
         data_storage = global_config['data_storage']
@@ -406,8 +406,9 @@ class PluginManager:
                 
                 return _expression
             _expression = replace_value(expression)
-            if _expression is None and value_confg.get('expression_backup') is not None:
-                _expression = replace_value(value_confg.get('expression_backup'))
+            expression_backup = value_confg.get('expression_backup')
+            if _expression is None and expression_backup is not None:
+                _expression = replace_value(expression_backup)
             if _expression is not None:
                 try:
                     value = evaluate_expression(_expression)
@@ -419,6 +420,8 @@ class PluginManager:
                 formula_value = value
                 if calculate_decimal_places:
                     formula_value = value * (10 ** decimal_places)
+                formula_value = max(formula_value, value_confg.get('min', float('-inf')))
+                formula_value = min(formula_value, value_confg.get('max', float('inf')))
                 result.append({
                     'Id': id, 
                     'name': cfg.get('name', ''), 

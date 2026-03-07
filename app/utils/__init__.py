@@ -74,7 +74,6 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
     task = asyncio.create_task(timeout_task())
     return task
 
-
 def run_async_scheduler(func, *args, **kwargs):
     """
     运行异步任务调度器
@@ -207,10 +206,10 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
 def get_global_config():
     default_config, global_config = {}, {}
     try:
-        with open('app/configuration/global_config/default.yaml', 'r') as file:
+        with open('configuration/global_config/default.yaml', 'r') as file:
             default_config = yaml.safe_load(file) or {}
         
-        with open('app/configuration/global_config/config.yaml', 'r') as file:
+        with open('configuration/global_config/config.yaml', 'r') as file:
             global_config = yaml.safe_load(file) or {}
         
         # 递归合并默认配置和实际配置
