@@ -65,7 +65,7 @@ class Sensor(ABC):
     # @abstractmethod
     def calcul_state(self) -> int:
         """计算传感器状态"""
-        from app import alarm_config
+        from app import alarm_config, system_info
         from app.models.utils import compare
         
         configs = alarm_config.config['single'].get(self.name, None)
@@ -77,7 +77,9 @@ class Sensor(ABC):
                 print('key "{key}" is not in data. {self.keys}')
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
-            if not compare(value, item.get(key), item['comparator']):
+            is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 是否停机检查
+            is_continuous_comparison = not is_shutdown_comparison and not system_info["run"]
+            if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 level = item.get('level', 'warning')
                 return sensor_state[level]
