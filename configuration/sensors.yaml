@@ -392,6 +392,7 @@ computed_devices:
     name: CAP
     address: 1602
     value:
+      min: 0
       expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * 4.2 / 60
   Differential_Pressure:
     unit: PSi

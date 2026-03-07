@@ -295,7 +295,7 @@ class ControlMode:
                 last_current_value = get_current_value()
                 current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
                 sensor_id = get_run_pump_id()
-                pump_id = sensor_id or 'Pump'
+                pump_id = sensor_id or 'Pump1'
                 current_pump_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
                 if current_pump_duty > pump_min_duty or (target_value >= last_current_value and current_valve_duty < valve_min_duty):
                     """
