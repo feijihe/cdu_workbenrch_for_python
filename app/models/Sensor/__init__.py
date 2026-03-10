@@ -91,6 +91,7 @@ class Sensor(ABC):
     def _format_data(self, key: str, data = None):
         """格式化数据"""
         from app import sensor_config
+        from app.models.plugins.utils import get_formula
 
         conection_config = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {})
         conection_k = conection_config.get('k', {}).get('value', 1)
@@ -107,7 +108,10 @@ class Sensor(ABC):
         param_config = params_config.get(key, None)
         if param_config is None:
             return value
-        formula: str = self.config.get('formula', None) or param_config.get('formula', None)
+        _formula = self.config.get('formula', None) or param_config.get('formula', None)
+        formula = get_formula(_formula, value)
+        if isinstance(formula, int) or isinstance(formula, float):
+            return formula
         decimal_places: int = param_config.get('decimal_places', 0)
         # 处理decimal_places参数
         try:
