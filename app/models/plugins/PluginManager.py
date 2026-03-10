@@ -167,9 +167,11 @@ class PluginManager:
                 alarm_address = item.get('alarm_address', item['address'])
                 if not compare(value, item.get(key), item['comparator']):
                     has_warning = True
-                    emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
+                    # emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
+                    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [1], 1)
                 else:
-                    emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
+                    # emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
+                    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [0], 1)
         linkages = alarm_config.config.get('Linkages')
         if linkages is not None:
             def _check_warn(plugin: Plugin, sensor_cfg):
@@ -200,12 +202,14 @@ class PluginManager:
                     result = _check_warn(plugin, sensor_cfg)
                     if not result:
                         flag = False
-                        emiter.emit('mb_server_set_values', 'coils', address, [0])
+                        # emiter.emit('mb_server_set_values', 'coils', address, [0])
+                        emiter.emit('modbus_client_write', get_write_method_by_type('coils'), address, [0], 1)
                         break
                     else:
                         flag = True
                 if flag:
-                    emiter.emit('mb_server_set_values', 'coils', address, [1])
+                    # emiter.emit('mb_server_set_values', 'coils', address, [1])
+                    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), address, [1], 1)
                     if config.get('level', 'warning') == 'error':
                         has_error = True
                     else:
