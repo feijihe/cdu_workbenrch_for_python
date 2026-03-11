@@ -296,10 +296,10 @@ class ControlMode:
                 sensitivity_key = 'flow_params.sensitivity.value' if is_flow else 'diff_pressure_params.sensitivity.value'
                 sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
                 last_current_value = get_current_value()
-                current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+                current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening') or 0
                 sensor_id = get_run_pump_id()
                 pump_id = sensor_id or 'Pump1'
-                current_pump_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
+                current_pump_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle') or 0
                 if current_pump_duty > pump_min_duty or (target_value >= last_current_value and current_valve_duty < valve_min_duty):
                     """
                     调水泵
@@ -355,7 +355,7 @@ class ControlMode:
         }, sensor_id, False, True)
 
         if sensor_id == 'Valve1':
-            current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening') or 0
             config['last_value'] = current_duty if abs(current_duty - _duty_cycle) > valve_min_duty and _duty_cycle != 0 else _duty_cycle
         else:
             config['last_value'] = _duty_cycle
@@ -367,7 +367,7 @@ class ControlMode:
             "DutyCycle": 0
         }, None, False)
         while True:
-            current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening') or 0
             if current_valve_duty < valve_min_duty:
                 break
             await asyncio.sleep(1)
@@ -378,7 +378,7 @@ class ControlMode:
         # current_duty = pump_config['last_value']
         sensor_id = get_run_pump_id()
         pump_id = sensor_id or 'Pump1'
-        current_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
+        current_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle') or 0
         is_decrease = current_duty > target_duty
         if is_decrease:
             step *= -1
@@ -409,10 +409,10 @@ class ControlMode:
         return self._get_current_temperature('T1')
 
     def _get_current_temperature(self, sensor_name: str):
-        return self._get_sensor_value('Temperatures', sensor_name)
+        return self._get_sensor_value('Temperatures', sensor_name) or 0
 
     def _get_current_flow(self):
-        return self._get_sensor_value('Flows', 'F1')
+        return self._get_sensor_value('Flows', 'F1') or 0
     
     def _get_current_diff_pressure(self):
         diff_pressure_key_config = get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.target_value_key')
@@ -448,18 +448,18 @@ class ControlMode:
             duty_cycle = valve_min_duty if flag else 0
         return min(max(duty_cycle, min_value), max_value)
     
-    def _get_sensor_value(self, plugin_name, sensor_name, key = 'value'):
+    def _get_sensor_value(self, plugin_name, sensor_name, key = 'value') -> float | None:
         plugin = self.plugin_manager.get_plugin_by_name(plugin_name)
         if plugin is None:
-            return 0
+            return None
         sensor = plugin.get_sensor_by_name(sensor_name)
         if sensor is None:
-            return 0
+            return None
         if sensor.is_error:
             print(f"Sensor {sensor_name} is error, switch to error mode")
             self.set_current_mode(5)
-            return 0
-        return sensor.get_cdu_data()[key]
+            return None
+        return sensor.formula_value.get(key) or sensor._format_data(key)
 
 def get_run_pump_id():
     from app import run_config
