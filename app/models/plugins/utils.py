@@ -251,8 +251,7 @@ def get_formula(formula: str | dict | None, value) -> str | None:
                 range = config['range']
                 if value >= range["from"] and value < range["to"]:
                     return config["formula"]
-        except Exception as e:
-            print('e', formula)
+        except:
             return None
     return None
 

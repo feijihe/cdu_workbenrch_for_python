@@ -89,12 +89,15 @@ def init_plugin_manager():
             if not plugin:
                 print(f'未找到索引为{plugin_index}的插件')
                 return False
-            key = config.get('key') 
             sensor_name = config.get('name')
-            is_success, msg = plugin.write_modbus({ key: values[0] }, sensor_name)
-            if not is_success:
-                print(msg)
-            return is_success
+            
+            if sensor_name is None:
+                sensor_list = plugin.get_sensors
+            else:
+                sensor_list = [sensor for sensor in plugin.get_sensors if sensor.name == sensor_name]
+            for sensor in sensor_list:
+                sensor.open(values[0])
+            return True
         except Exception as e:
             print(f'插件控制异常: {str(e)}')
             return False

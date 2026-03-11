@@ -58,9 +58,9 @@ class PumpSensor(Sensor):
             set_timeout(close_pump, 0.5, duty - 5)
         close_pump(current_duty_cycle - 5)
     
-    def open(self, duty_cycle: int = 20):
+    def open(self, value: int = 20):
         emiter.emit('plugin_control_by_name', 'Pumps', {
-            'DutyCycle': duty_cycle
+            'DutyCycle': value
         }, self.name, False)
     
     def calcul_state(self) -> int:
