@@ -33,7 +33,7 @@ class Sensor(ABC):
         pass
 
     @abstractmethod
-    def open(self):
+    def open(self, value: int):
         pass
 
     # @abstractmethod
