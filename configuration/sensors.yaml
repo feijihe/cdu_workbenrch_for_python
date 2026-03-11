@@ -113,6 +113,9 @@ plugins:
               unit: A
               decimal_places: 1
               formula: $Current / 1000
+            Fg:
+              read_method: read_holding_registers
+              ignore: True
         devices:
           Pump1:
             attrs:
@@ -122,12 +125,12 @@ plugins:
                 address: 2064
               Current:
                 address: 2065
-              # Fg:
-              #   address: 2048
-              # # Temperature:
-              # #   address: 2113
-              # # Voltage:
-              # #   address: 2112
+              Fg:
+                address: 2048
+              # Temperature:
+              #   address: 2113
+              # Voltage:
+              #   address: 2112
           Pump2:
             attrs:
               DutyCycle:
@@ -136,8 +139,8 @@ plugins:
                 address: 2066
               Current:
                 address: 2067
-              # Fg:
-              #   address: 2049
+              Fg:
+                address: 2049
               # Temperature:
               #   address: 2117
               # Voltage:

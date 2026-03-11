@@ -10,6 +10,40 @@ class PumpSensor(Sensor):
         super().__init__(name, parent_path, config, default_config)
         self.count = 0
         self.param_defaults = self.default_config.get('param_defaults', {})
+        self.error_config = {
+            5500: {
+                "value": 4,
+                "description": "堵转故障",
+            },
+            6000: {
+                "value": 5,
+                "description": "欠压故障",
+            },
+            6500: {
+                "value": 6,
+                "description": "过压故障",
+            },
+            7000: {
+                "value": 7,
+                "description": "过流故障",
+            },
+            7500: {
+                "value": 8,
+                "description": "空转故障",
+            },
+            8000: {
+                "value": 9,
+                "description": "过温故障",
+            },
+            8500: {
+                "value": 10,
+                "description": "缺相故障",
+            },
+            9000: {
+                "value": 11,
+                "description": "PWM通讯信号丢失",
+            },
+        }
 
     def close(self):
         from app.utils import set_timeout
@@ -30,6 +64,10 @@ class PumpSensor(Sensor):
         }, self.name, False)
     
     def calcul_state(self) -> int:
+        if 'Fg' in self.data:
+            fg = self.data['Fg']
+            if fg in self.error_config:
+                return self.error_config[fg]['value']
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
         if 'Voltage' in self.data and self.data['Voltage'] == 0:
             return sensor_state['error']

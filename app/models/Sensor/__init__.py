@@ -22,7 +22,7 @@ class Sensor(ABC):
         self.parent_path = parent_path
         self.type = default_config.get('type', '')
         self.default_config = default_config
-        self.keys = list(self.default_config.get('param_defaults', {}).keys())
+        self.keys = [key for key in self.default_config.get('param_defaults', {}).keys() if not self.default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         self.formula_value = {
             key: None for key in self.keys
         }
