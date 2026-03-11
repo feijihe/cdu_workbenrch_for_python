@@ -248,6 +248,15 @@ class PluginManager:
 
         return data
 
+    def get_sensor_value(self, plugin_name: str, sensor_name: str, key: str):
+        plugin = self.get_plugin_by_name(plugin_name)
+        if plugin is None:
+            return None
+        sensor = plugin.sensors.get(sensor_name)
+        if sensor is None:
+            return None
+        return sensor.formula_value.get(key) or sensor._format_data(key)
+
     # 检查插件是否支持写入
     def check_plugin_can_write(self, plugin_name: str) -> bool:
         plugin = self.get_plugin_by_name(plugin_name)
