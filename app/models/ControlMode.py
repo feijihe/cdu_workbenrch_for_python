@@ -246,39 +246,16 @@ class ControlMode:
         return pid_obj.dt
 
     def _get_current_flow(self):
-        flow_plugin = self.plugin_manager.get_plugin_by_name("Flows")
-        if flow_plugin is None:
-            return 0
-        sensor = flow_plugin.get_sensor_by_name('F2')
-        if sensor is None:
-            return 0
-        current_flow = sensor.get_cdu_data()["value"]
-        return current_flow
+        return self.plugin_manager.get_sensor_value('Flows', 'F2', 'value') or 0
     
     def _get_current_diff_pressure(self):
-        pressure_plugin = self.plugin_manager.get_plugin_by_name("Pressures")
-        if pressure_plugin is None:
-            return 0
-        P3 = pressure_plugin.get_sensor_by_name('P3')
-        if P3 is None:
-            return 0
-        P4 = pressure_plugin.get_sensor_by_name('P4')
-        if P4 is None:
-            return 0
-        P3_value = P3.get_cdu_data()["value"]
-        P4_value = P4.get_cdu_data()["value"]
+        P3_value = self.plugin_manager.get_sensor_value('Pressures', 'P3', 'value') or 0
+        P4_value = self.plugin_manager.get_sensor_value('Pressures', 'P4', 'value') or 0
         current_diff_pressure = P4_value - P3_value
         return current_diff_pressure
 
     def _get_current_temperature(self):
-        temperature_plugin = self.plugin_manager.get_plugin_by_name('Temperatures')
-        if temperature_plugin is None:
-            return 0
-        sensor = temperature_plugin.get_sensor_by_name('T4')
-        if sensor is None:
-            return 0
-        current_temperature = sensor.get_cdu_data()["value"]
-        return current_temperature
+        return self.plugin_manager.get_sensor_value('Temperatures', 'T4', 'value') or 0
 
     def _get_target_temp(self):
         _target_temp = get_dict_value_by_path(self.params_config.config, 'target_temp.value')
@@ -344,13 +321,7 @@ class ControlMode:
         from app import alarm_config
 
         dew_point_temp = alarm_config.config['single']['T4-DewPoint'][0]['value']
-        pht_plugin = self.plugin_manager.get_plugin_by_name('PHTs')
-        if pht_plugin is None:
-            return 0
-        sensor = pht_plugin.get_sensor_by_name('PHT1')
-        if sensor is None:
-            return 0
-        dew_point = sensor.get_cdu_data()["DewPoint"]
+        dew_point = self.plugin_manager.get_sensor_value('PHTs', 'PHT1', 'DewPoint') or 0
         
         return dew_point_temp + dew_point
 

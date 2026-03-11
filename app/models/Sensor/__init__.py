@@ -13,7 +13,7 @@ class Sensor(ABC):
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
-    formula_value = {}
+    formula_value: dict[str, float | None] = {}
     keys = []
 
     def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
@@ -87,7 +87,7 @@ class Sensor(ABC):
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         return sensor_state['work']
 
-    def _format_data(self, key: str, data = None):
+    def _format_data(self, key: str, data = None) -> float:
         """格式化数据"""
         from app import sensor_config
         from app.models.plugins.utils import get_formula
