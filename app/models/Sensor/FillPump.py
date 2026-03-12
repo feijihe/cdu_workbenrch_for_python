@@ -17,6 +17,9 @@ class FillPumpSensor(Sensor):
         }, self.name, False)
     
     def open(self, value: int = 1):
+        if value == 0:
+            self.close()
+            return
         from app import plugin_manager
 
         liquid_state = plugin_manager.get_sensor_value('Liquids', 'LI1', 'state')
