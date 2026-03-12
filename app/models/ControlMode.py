@@ -493,6 +493,7 @@ class ControlMode:
 
 def get_run_pump_id():
     from app import run_config
+    from app.utils import get_next_item_in_list
 
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_mode = mbs_cfg["HotBackupMode"]['value']
@@ -500,5 +501,21 @@ def get_run_pump_id():
         return None
     
     run_pump_id = mbs_cfg["RunPump"]['value']
+    pump_name = f'Pump{run_pump_id}'
 
-    return f'Pump{run_pump_id}'
+    from app import plugin_manager
+
+    pump_plugin = plugin_manager.get_plugin_by_name("Pumps")
+    if pump_plugin is None:
+        return None
+    
+    pump_sensor = pump_plugin.get_sensor_by_name(pump_name)
+    if pump_sensor is None:
+        return None
+    if pump_sensor.state >= 4:
+        next_sensor = get_next_item_in_list(pump_plugin.get_sensors, pump_sensor)
+        if next_sensor is None:
+            return None
+        return next_sensor.name
+
+    return pump_name

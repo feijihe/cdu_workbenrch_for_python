@@ -248,11 +248,15 @@ class PluginManager:
 
         return data
 
-    def get_sensor_value(self, plugin_name: str, sensor_name: str, key: str = 'value'):
+    def get_sensor(self, plugin_name: str, sensor_name: str):
         plugin = self.get_plugin_by_name(plugin_name)
         if plugin is None:
             return None
         sensor = plugin.sensors.get(sensor_name)
+        return sensor
+
+    def get_sensor_value(self, plugin_name: str, sensor_name: str, key: str = 'value'):
+        sensor = self.get_sensor(plugin_name, sensor_name)
         if sensor is None:
             return None
         if key == 'state':
