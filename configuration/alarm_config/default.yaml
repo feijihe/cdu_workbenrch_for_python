@@ -48,10 +48,16 @@ single:
     description: 设备漏液
     level: error
     value: 0
+  # LI1:
+  # - address: 2602
+  #   comparator: '!='
+  #   description: 二次侧缺水
+  #   level: error
+  #   value: 0
   LI1:
   - address: 2602
     comparator: '!='
-    description: 二次侧缺水
+    description: 二次侧液位低
     level: error
     value: 0
     trigger:
@@ -59,17 +65,12 @@ single:
       plugin: FillPumps
       sensor: FP1
       value: 0
-  LI2:
-  - address: 2603
-    comparator: '!='
-    description: 二次侧液位低
-    level: error
-    value: 0
   P1:
   - address: 2604
     comparator: '>'
     decimal_places: 1
     description: 二次侧水压过低
+    is_shutdown_comparison: false
     value: 7.3 # 7.25
   - address: 2605
     comparator: <
@@ -81,6 +82,7 @@ single:
     comparator: '>'
     decimal_places: 1
     description: 二次侧水压过低
+    is_shutdown_comparison: false
     value: 14.5
   - address: 2607
     comparator: <
@@ -104,12 +106,13 @@ single:
     comparator: '>'
     decimal_places: 1
     description: 二次侧水压过低
+    is_shutdown_comparison: false
     value: 14.5
   - address: 2611
     comparator: <
     decimal_places: 1
     description: 二次侧水压过高
-    value: 65.3 #
+    value: 65.3
   P5-P3:
   - address: 2612
     comparator: <
