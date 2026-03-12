@@ -281,7 +281,7 @@ class ControlMode:
         valve_config = self.control_config['valve']
 
         pump_min_duty = get_dict_value_by_path(self.params_config.config, 'pump_params.min.value')
-        await asyncio.gather(self._set_pump_duty_step(mode, pump_min_duty), self._close_valve())
+        # await asyncio.gather(self._set_pump_duty_step(mode, pump_min_duty), self._close_valve())
         if not self.is_can_control(mode):
             return
         pump_config['last_value'] = pump_min_duty
