@@ -1,9 +1,11 @@
 import asyncio
 from app.models.PID import PID
 from app.models.Emiter import emiter
-from typing import Any, Tuple
+from typing import Any, Tuple, TypeVar
 from .cronScheduler import cron_scheduler
 import yaml
+
+R = TypeVar('R')
 
 async def async_scheduler(task_function, interval=2.0):
     """
@@ -142,7 +144,7 @@ def format_times(s: int) -> Tuple[list[int], list[str]]:
         s = s % 60
         return [d, h, m, s], ["天", "小时", "分钟", "秒"]
 
-def get_next_item_in_list(item_list: list, cur_item: Any=None) -> Any:
+def get_next_item_in_list(item_list: list[R], cur_item: R | None = None) -> R | None:
     """
     获取列表中当前项的下一项
     """
