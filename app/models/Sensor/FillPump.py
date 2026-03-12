@@ -1,5 +1,5 @@
 from . import Sensor, sensor_state
-# from app.models.Emiter import emiter
+from app.models.Emiter import emiter
 
 class FillPumpSensor(Sensor):
     name: str = ''
@@ -12,13 +12,20 @@ class FillPumpSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        pass
+        emiter.emit('plugin_control_by_name', 'FillPumps', {
+            'Status': 0
+        }, self.name, False)
     
-    def open(self, duty_cycle: int = 20):
-        pass
-        # emiter.emit('plugin_control_by_name', 'FillPumps', {
-        #     'Status': Status
-        # }, self.name)
+    def open(self, value: int = 1):
+        from app import plugin_manager
+
+        liquid_state = plugin_manager.get_sensor_value('Liquids', 'LI1', 'state')
+        if liquid_state == sensor_state['error']:
+            print(f'[{self.name}- open] Liquid error, can not open fill pump.')
+            return
+        emiter.emit('plugin_control_by_name', 'FillPumps', {
+            'Status': value
+        }, self.name, False)
 
     def calcul_state(self) -> int:
         return super().calcul_state()

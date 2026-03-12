@@ -33,7 +33,8 @@ class Sensor(ABC):
         pass
 
     @abstractmethod
-    def open(self, value: int=100):
+    def open(self, value: int = 100):
+        """打开传感器"""
         pass
 
     # @abstractmethod
@@ -80,6 +81,11 @@ class Sensor(ABC):
             is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 是否停机检查
             is_continuous_comparison = not is_shutdown_comparison and not system_info["run"]
             if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
+                trigger = item.get('trigger', None)
+                if trigger is not None:
+                    from app.models.plugins.utils import handle_trigger
+                    
+                    handle_trigger(trigger)
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 level = item.get('level', 'warning')
                 return sensor_state[level]
