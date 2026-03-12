@@ -65,7 +65,9 @@ class PumpSensor(Sensor):
     
     def calcul_state(self) -> int:
         if 'Fg' in self.data:
-            fg = self.data['Fg']
+            fg = int(round(self.data['Fg'] / 100, 0) * 100)
+            if fg == 0:
+                return sensor_state['no_work']
             if fg in self.error_config:
                 return self.error_config[fg]['value']
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V

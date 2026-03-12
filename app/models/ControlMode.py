@@ -516,6 +516,8 @@ def get_run_pump_id():
         next_sensor = get_next_item_in_list(pump_plugin.get_sensors, pump_sensor)
         if next_sensor is None:
             return None
+        mbs_cfg["RunPump"]['value'] = int(next_sensor.name[4:])
+        emiter.emit('on_backup_mode_change', is_hot_mode)
         return next_sensor.name
 
     return pump_name

@@ -315,6 +315,8 @@ class PluginManager:
                 write_method = params_config.get('write_method', None)
                 if read_method:
                     self._config['read'].setdefault(read_method, []).append(address)
+                if params_config.get('ignore', False):
+                    continue
                 if write_method:
                     self._config['write'].setdefault(write_method, []).append(address)
                     write_config = {

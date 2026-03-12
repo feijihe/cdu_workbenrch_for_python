@@ -303,11 +303,11 @@ class Plugin():
 
     def validate_body(self, values):
         """校验请求体是否合法"""
-        if values.get("Power") or values.get("Status"):
-            power_value = values.get("Power", values.get("Status"))
-            if power_value not in ['On', 'Off']:
-                return False, "Invalid Power/Status value"
-            values['Status'] = True if power_value == 'On' else False
+        # if values.get("Power") or values.get("Status"):
+        #     power_value = values.get("Power", values.get("Status"))
+        #     if power_value not in ['On', 'Off']:
+        #         return False, "Invalid Power/Status value"
+        #     values['Status'] = True if power_value == 'On' else False
 
         if values.get("DutyCycle"):
             duty_cycle = values["DutyCycle"]
