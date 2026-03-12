@@ -11,8 +11,8 @@ class ReadOnlySensor(Sensor):
     def close(self):
         pass
 
-    # def open(self, value: int):
-    #     pass
+    def open(self, value: int): # type: ignore
+        pass
 
     def calcul_state(self) -> int:
         key = self.keys[0]
