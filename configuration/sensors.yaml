@@ -126,7 +126,7 @@ plugins:
                 - range:
                     from: 0
                     to: 1
-                  formula: 0
+                  formula: 600
                 - range:
                     from: 1
                     to: 50
@@ -388,7 +388,7 @@ plugins:
           LE1:
             attrs:
               value:
-                address: 10
+                address: 9
   - liquid: # 液位
       properties:
         name: Liquids
