@@ -54,6 +54,11 @@ single:
     description: 二次侧缺水
     level: error
     value: 0
+    trigger:
+      key: Status
+      plugin: FillPumps
+      sensor: FP1
+      value: 0
   LI2:
   - address: 2603
     comparator: '!='
@@ -89,7 +94,7 @@ single:
     description: 二次侧水力阻抗过高
     value: 4.4
   - address: 2609
-    comparator: <
+    comparator: '>'
     decimal_places: 1
     description: 二次侧接管有误
     level: error

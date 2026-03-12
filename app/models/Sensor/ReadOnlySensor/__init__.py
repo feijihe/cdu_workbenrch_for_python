@@ -11,8 +11,8 @@ class ReadOnlySensor(Sensor):
     def close(self):
         pass
 
-    def open(self):
-        pass
+    # def open(self, value: int):
+    #     pass
 
     def calcul_state(self) -> int:
         key = self.keys[0]
@@ -20,9 +20,9 @@ class ReadOnlySensor(Sensor):
         if value is None:
             return sensor_state['no_work']
         value = to_i16(value)
-        if self.name == 'LE1' or self.name == 'LI1':
-            return sensor_state['work']
-        if abs(value - 0) < 30 or abs(value + 2000) < 30:
+        # if self.name == 'LE1' or self.name == 'LI1':
+        #     return sensor_state['work']
+        if self.name not in ['LE1', 'LI1'] and (abs(value - 0) < 30 or abs(value + 2000) < 30):
             return sensor_state['error']
     
         return super().calcul_state()

@@ -1,3 +1,29 @@
+auto_mode_trigger:
+  - tracks:
+    - address: 2050
+      comparator: <
+      description: 回液压力低于设定值
+      plugin: Pressures
+      sensor: P1
+      value: 8
+    trigger:
+      key: Status
+      plugin: FillPumps
+      sensor: FP1
+      value: 1
+  - tracks:
+    - address: 2051
+      comparator: '>'
+      description: 回液压力低于设定值
+      plugin: Pressures
+      sensor: P1
+      value: 8
+    trigger:
+      key: Status
+      plugin: FillPumps
+      sensor: FP1
+      value: 0
+
 correction:
   F1:
     value:

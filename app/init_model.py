@@ -283,6 +283,14 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     @mb_server_app.interceptors('write')
     def write_interceptor(name, address, values):
         if name == 'coils':
+            if address == 700 and values[0] == 1: # 补液泵
+                from app import plugin_manager
+                from app.models.Sensor import sensor_state
+
+                liquid_state = plugin_manager.get_sensor_value('Liquids', 'LI1', 'state')
+                if liquid_state == sensor_state['error']:
+                    print(f'[fill pump - open] Liquid error, can not open fill pump.')
+                    return False
             return True
         if address in [SYSTEM_RUN_STATE_ADDRESS, RUN_PUMP_ADDRESS, CONTROL_MODE_ADDRESS, TIME_ZONE_ADDRESS]:
             return True

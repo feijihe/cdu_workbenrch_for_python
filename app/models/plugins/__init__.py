@@ -315,7 +315,7 @@ class Plugin():
             #     return False, "DutyCycle must be an integer",
             if duty_cycle < 0 or duty_cycle > 100:
                 return False, f"DutyCycle must be between 0 and 100, DutyCycle is {duty_cycle}",
-        if 'Power' not in values and 'DutyCycle' not in values:
+        if 'Status' not in values and 'DutyCycle' not in values:
             return False, "Invalid body"
 
         return True, None

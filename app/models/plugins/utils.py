@@ -255,3 +255,16 @@ def get_formula(formula: str | dict | None, value) -> str | None:
             return None
     return None
 
+def handle_trigger(trigger: dict):
+    from app import plugin_manager
+
+    plugin_name = trigger['plugin']
+    sensor_name = trigger['sensor']
+    # key = trigger.get('key', 'value')
+    plugin = plugin_manager.get_plugin_by_name(plugin_name)
+    if plugin is None:
+        return
+    sensor = plugin.get_sensor_by_name(sensor_name)
+    if sensor is None:
+        return
+    sensor.open(trigger['value'])

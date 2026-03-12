@@ -112,6 +112,7 @@ class ControlMode:
             5: self.error_mode,
         }
         self.current_mode = None
+        self.auto_trigger_task = None
         self.set_current_mode(option["mode"])
 
         @emiter.on('on_change_system_run_state')
@@ -147,6 +148,8 @@ class ControlMode:
             return True
         if mode == 0:
             self.reset_state()
+            if self.auto_trigger_task is not None:
+                self.auto_trigger_task.cancel()
         # if mode == 0:
         #     if self._check_light_state_task is not None:
         #         self._check_light_state_task.cancel()
@@ -157,6 +160,7 @@ class ControlMode:
         try:
             # 取消当前任务
             self._cancel_task()
+            self._auto_mode_trigger()
             self.mode_handlers[mode]()
         except Exception as e:
             self.logger.error(f"Error in mode {mode}: {e}")
@@ -450,6 +454,42 @@ class ControlMode:
     
     def _get_sensor_value(self, plugin_name, sensor_name, key = 'value') -> float:
         return self.plugin_manager.get_sensor_value(plugin_name, sensor_name, key) or 0
+
+    def _auto_mode_trigger(self):
+        from app import sensor_config
+        from app.models.plugins.utils import handle_trigger
+        from app.models.utils import compare
+
+        if self.auto_trigger_task is not None:
+            self.auto_trigger_task.cancel()
+        auto_mode_trigger_config = sensor_config.config.get('auto_mode_trigger', [])
+        if len(auto_mode_trigger_config) == 0:
+            return
+        def _trigger():
+            if not self.system_running or self.current_mode == 0:
+                return
+            for track in auto_mode_trigger_config:
+                tracks = track.get('tracks', [])
+                trigger = track.get('trigger')
+                if len(tracks) == 0 or trigger is None:
+                    continue
+                flag = True
+                for track in tracks:
+                    comparator = track.get('comparator', '<')
+                    value = track.get('value', 0)
+                    plugin_name = track.get('plugin', '')
+                    sensor_name = track.get('sensor', '')
+                    current_value = self.plugin_manager.get_sensor_value(plugin_name, sensor_name)
+                    if current_value is None:
+                        flag = False
+                        break
+                    if not compare(current_value, value, comparator):
+                        flag = False
+                        break
+                if flag:
+                    handle_trigger(trigger)
+            self.auto_trigger_task = set_timeout(_trigger, 2)
+        self.auto_trigger_task = set_timeout(_trigger, 1)
 
 def get_run_pump_id():
     from app import run_config
