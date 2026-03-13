@@ -198,18 +198,24 @@ class ControlMode:
     
     def _seek_temp(self, mode):
         pid_key = get_dict_value_by_path(self.params_config.config, 'temp_params.pid_config.pid_key')
+        if not pid_key:
+            return
         def get_target_temp():
             return get_dict_value_by_path(self.params_config.config, 'temp_params.target_value.value')
         self._seek_by_sensor(mode, self.control_config['valve'], pid_key, self._get_current_temperature, get_target_temp)
 
     def _seek_flow(self, mode):
         pid_key = get_dict_value_by_path(self.params_config.config, 'flow_params.pid_config.pid_key')
+        if not pid_key:
+            return
         def get_target_flow():
             return get_dict_value_by_path(self.params_config.config, 'flow_params.target_value.value')
         self._seek_by_sensor(mode, self.control_config['pump'], pid_key, self._get_current_flow, get_target_flow)
 
     def _seek_diff_pressure(self, mode):
         pid_key = get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.pid_config.pid_key')
+        if not pid_key:
+            return
         def get_target_DP():
             return get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.target_value.value')
         self._seek_by_sensor(mode, self.control_config['pump'], pid_key, self._get_current_diff_pressure, get_target_DP)
