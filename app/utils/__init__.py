@@ -1,15 +1,16 @@
 import asyncio
-from numbers import Number
 from app.models.PID import PID
 from app.models.Emiter import emiter
-from typing import Any, TypeVar, Literal
+from typing import Any, Callable, TypeVar, ParamSpec
 from app.utils.types import TimeZoneConstant, ConfigType
+from collections.abc import Awaitable
 from .cronScheduler import cron_scheduler
 import yaml
 
+P = ParamSpec('P')
 R = TypeVar('R')
 
-async def async_scheduler(task_function, interval=2.0):
+async def async_scheduler(task_function: Callable[..., None], interval: float=2.0):
     """
     异步任务调度器，按指定间隔执行传入的函数
     
@@ -49,7 +50,7 @@ async def async_scheduler(task_function, interval=2.0):
     task = asyncio.create_task(schedule_task())
     return task
 
-def set_timeout(func, timeout=1.0, *args, **kwargs):
+def set_timeout(func: Callable[P, R], timeout: float=1.0, *args: P.args, **kwargs: P.kwargs) -> asyncio.Task[R | None] | None:
     """
     设置函数超时时间
     
@@ -78,7 +79,7 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
     task = asyncio.create_task(timeout_task())
     return task
 
-def run_async_scheduler(func, *args, **kwargs):
+def run_async_scheduler(func: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs):
     """
     运行异步任务调度器
     
@@ -100,13 +101,15 @@ def run_async_scheduler(func, *args, **kwargs):
         if loop is not None:  # 只有当loop被成功定义时才关闭
             loop.close()
 
-def unit_convert(value, unit):
+def unit_convert(value: int, unit: str) -> int:
     if unit == "S":
         return value * 1000
     elif unit == "MS":
         return value
+    else:
+        return -1
 
-def get_pid_object(config, target_value):
+def get_pid_object(config: Any, target_value: float):
     [Kp, Ki, Kd, Dt, *rest] = config
     [min_value, max_value] = [0, 100]
     if len(rest) == 2:
@@ -164,7 +167,7 @@ def get_next_item_in_list(item_list: list[R], cur_item: R | None = None) -> R | 
     else:
         return item_list[current_index + 1]
 
-def get_formatted_datetime(timestamp: float | None=None, tz_offset: TimeZoneConstant = 8):
+def get_formatted_datetime(timestamp: float | None = None, tz_offset: TimeZoneConstant = 8):
     """
     获取格式为 '[YYYY-MM-DD HH:MM:SS +TZOFFSET]' 的时间字符串
     
@@ -192,7 +195,7 @@ def get_formatted_datetime(timestamp: float | None=None, tz_offset: TimeZoneCons
     return formatted_time
 
 # 辅助函数
-def schedule_cron_job(func, cron_expression, *args, **kwargs):
+def schedule_cron_job(func: Callable[P, R], cron_expression: str, *args: P.args, **kwargs: P.kwargs) -> str:
     """
     辅助函数：根据 cron 表达式执行任务函数
     
@@ -205,9 +208,9 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
         job_id: 任务ID
     """
     
-    return cron_scheduler.add_cron_job(func, cron_expression, *args, **kwargs)
+    return cron_scheduler.add_cron_job(func, cron_expression, job_id=None, *args, **kwargs)
 
-def get_global_config():
+def get_global_config() -> dict[Any, Any]:
     default_config, global_config = {}, {}
     try:
         with open('configuration/global_config/default.yaml', 'r') as file:
@@ -217,7 +220,7 @@ def get_global_config():
             global_config = yaml.safe_load(file) or {}
         
         # 递归合并默认配置和实际配置
-        def merge_configs(default, actual):
+        def merge_configs(default: dict[str, Any], actual: Any):
             if not isinstance(actual, dict):
                 return default
             
@@ -305,7 +308,7 @@ def _parse_path(path: str) -> list[str | int]:
     
     return keys
 
-def get_dict_value_by_path(dict_data: ConfigType, path: str) -> Any | None:
+def get_dict_value_by_path(dict_data: dict[str, Any], path: str) -> Any | None:
     """
     根据路径获取字典中的值，支持[]格式的数组索引
     
@@ -324,7 +327,7 @@ def get_dict_value_by_path(dict_data: ConfigType, path: str) -> Any | None:
         is_in = False
         if isinstance(value, dict):
             is_in = key in value
-        elif isinstance(value, list):
+        elif isinstance(value, list):  # pyright: ignore[reportUnnecessaryIsInstance]
             # 对于列表，检查key是否是有效的整数索引
             if isinstance(key, int):
                 is_in = 0 <= key < len(value)  # pyright: ignore[reportUnknownArgumentType]
@@ -385,7 +388,7 @@ def set_dict_value_by_path(dict_data: ConfigType, path: str, value: Any):
     else:
         raise TypeError(f"路径最后节点必须是字典或列表，路径: {'.'.join(str(k) if isinstance(k, int) else k for k in keys)}, 当前类型: {type(current).__name__}")
 
-def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
+def get_key_map_path(dict_data: dict[str, Any], key: str, default_path: str = '') -> dict[str, list[str]]:
     """
     获取字典中所有指定键的路径
     
@@ -399,7 +402,7 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     """
     res = {}
     
-    def search_path(current_data, current_path=''):
+    def search_path(current_data: dict[str, Any] | list[Any], current_path: str=''):
         # 如果是字典
         if isinstance(current_data, dict):
             # 检查当前字典是否包含目标键
@@ -417,7 +420,7 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
                 search_path(v, new_path)
         
         # 如果是列表
-        elif isinstance(current_data, list):
+        elif isinstance(current_data, list):  # pyright: ignore[reportUnnecessaryIsInstance]
             # 遍历列表中的每个元素
             for i, item in enumerate(current_data):
                 # 构建新路径，使用[i]格式表示数组索引
@@ -427,17 +430,17 @@ def get_key_map_path(dict_data: dict, key: str, default_path: str = '') -> dict:
     search_path(dict_data, default_path)
     return res
 
-def get_path_and_type_with_address(dict_data: dict) -> dict[int, dict[str, str]]:
+def get_path_and_type_with_address(dict_data: dict[str, Any]) -> dict[int, dict[str, str]]:
     res = {}
     address_path = get_key_map_path(dict_data, 'address')
     for address, path_list in address_path.items():
         for path in path_list:
-            config = get_dict_value_by_path(dict_data, path)
+            config: dict[str, Any] | None = get_dict_value_by_path(dict_data, path)
             if config is None:
                 continue
             if address not in res:
                 res[address] = {}
-            data_type = config.get('data_type', 'holding_registers')
+            data_type: str = config.get('data_type', 'holding_registers')
             res[address][data_type] = path
     return res
 
@@ -447,11 +450,12 @@ def calc_times(hour: int, minute: int, second: int) -> int:
     """
     return hour * 3600 + minute * 60 + second
 
-def get_time_zone_offset(index: TimeZoneConstant):
+from app.models.TimeZoneClock import TimerZone
+def get_time_zone_offset(index: TimeZoneConstant) -> TimerZone:
     """
     获取时区偏移量（秒）
     """
-    from app.models.TimeZoneClock import TimerZone
+    # from app.models.TimeZoneClock import TimerZone
 
     time_zone_list: list[TimerZone] = [
         TimerZone.UTC_MINUS_12, 
@@ -487,7 +491,7 @@ def get_time_zone_offset(index: TimeZoneConstant):
         print(f"无效的时区索引: {index}")
         return TimerZone.UTC
 
-def set_registers_values(config, child_key='children'):
+def set_registers_values(config: dict[str, Any] | list[Any], child_key: str='children'):
     if isinstance(config, list):
         for cfg in config:
             set_registers_values(cfg, child_key)
@@ -515,7 +519,7 @@ def calc_config_value(value: int, decimal_places: int = 0) -> int | float:
         value = round(value / (10 ** decimal_places), decimal_places)
     return value
 
-def set_config_value_by_path(config: ConfigType, path: str, new_value: Any) -> bool:
+def set_config_value_by_path(config: dict[str, Any], path: str, new_value: Any) -> bool:
     """
     根据路径设置寄存器值
     """
@@ -523,8 +527,8 @@ def set_config_value_by_path(config: ConfigType, path: str, new_value: Any) -> b
     if _config is None:
         print(f'{path} not exit.')
         return False
-    key = config.get('key', 'value')
-    decimal_places = _config.get('decimal_places', 0)
+    key: str = config.get('key', 'value')
+    decimal_places: int = _config.get('decimal_places', 0)
     if decimal_places > 0:
         new_value = calc_config_value(new_value, decimal_places)
     old_value = _config.get(key)
@@ -534,5 +538,5 @@ def set_config_value_by_path(config: ConfigType, path: str, new_value: Any) -> b
     if old_value == new_value:
         print(f'{path} value not change.')
         return False
-    set_dict_value_by_path(config, f"{path}.{key}", new_value)
+    set_dict_value_by_path(config, f"{path}.{key}", new_value) # type: ignore
     return True

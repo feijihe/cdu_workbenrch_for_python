@@ -1,4 +1,4 @@
-def evaluate_expression(expression):
+def evaluate_expression(expression: str) -> float:
     """
     计算四则运算表达式的结果
     支持加减乘除和括号
@@ -12,11 +12,11 @@ def evaluate_expression(expression):
     # 移除空格
     expr = expression.replace(' ', '')
     
-    def parse_expression(tokens):
+    def parse_expression(tokens: list[str]):
         """解析表达式"""
         return parse_add_sub(tokens)
     
-    def parse_add_sub(tokens):
+    def parse_add_sub(tokens: list[str]):
         """解析加减法"""
         left = parse_mul_div(tokens)
         
@@ -29,7 +29,7 @@ def evaluate_expression(expression):
                 left -= right
         return left
     
-    def parse_power(tokens):
+    def parse_power(tokens: list[str]):
         """解析幂运算"""
         left = parse_factor(tokens)
         
@@ -39,7 +39,7 @@ def evaluate_expression(expression):
             left = left ** right
         return left
     
-    def parse_mul_div(tokens):
+    def parse_mul_div(tokens: list[str]) -> float:
         """解析乘除法"""
         left = parse_power(tokens)
         
@@ -54,7 +54,7 @@ def evaluate_expression(expression):
                 left /= right
         return left
     
-    def parse_factor(tokens):
+    def parse_factor(tokens: list[str]) -> float:
         """解析因子（数字或括号表达式）"""
         if not tokens:
             raise ValueError("表达式不完整")
@@ -75,9 +75,9 @@ def evaluate_expression(expression):
         else:
             raise ValueError(f"无效的token: {token}")
     
-    def tokenize(expr):
+    def tokenize(expr: str) -> list[str]:
         """将表达式字符串转换为token列表"""
-        tokens = []
+        tokens: list[str] = []
         i = 0
         while i < len(expr):
             # 检查是否为负数的情况

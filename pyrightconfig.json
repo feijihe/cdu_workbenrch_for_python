@@ -2,6 +2,10 @@
     "reportUnusedImport": "warning",
     "reportUnusedVariable": "warning",
     "reportUnusedFunction": "none",
+    "reportUnknownArgumentType": "none",
+    "reportUnknownMemberType": "none",
+    "reportUnusedCallResult": "none",
+    "reportUnknownVariableType": "none",
     "reportExplicitAny": "none",
     "reportAny": "none",
     "reportRedeclaration": "none"

@@ -12,6 +12,7 @@ import re
 
 class PluginManager:
     computed_sensors: list[dict[str, Any]] = []
+    sensors_config: dict[str, Any] = {}
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -436,7 +437,7 @@ class PluginManager:
                     'is_sensor': 0
                 })
             else:
-                print(f'computed sensor {id} expression error: {expression}')
+                # print(f'computed sensor {id} expression error: {expression}')
                 result.append(None)
         return result
 
