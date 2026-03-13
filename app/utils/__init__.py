@@ -7,6 +7,8 @@ from app.utils.types import TimeZoneConstant, ConfigType
 from .cronScheduler import cron_scheduler
 import yaml
 
+R = TypeVar('R')
+
 async def async_scheduler(task_function, interval=2.0):
     """
     异步任务调度器，按指定间隔执行传入的函数
@@ -72,24 +74,9 @@ def set_timeout(func, timeout=1.0, *args, **kwargs):
             # 同步函数直接调用
             func(*args, **kwargs)
     
-    # 尝试获取当前运行的事件循环，如果没有则创建一个新的
-    try:
-        loop = asyncio.get_event_loop()
-    except RuntimeError:
-        # 没有运行中的事件循环，创建一个新的
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        # 在新的事件循环中运行任务
-        def run_task():
-            loop.run_until_complete(timeout_task())
-        import threading
-        threading.Thread(target=run_task, daemon=True).start()
-        return None
-    
     # 创建并启动任务
-    task = loop.create_task(timeout_task())
+    task = asyncio.create_task(timeout_task())
     return task
-
 
 def run_async_scheduler(func, *args, **kwargs):
     """
@@ -159,9 +146,7 @@ def format_times(s: int) -> tuple[list[int], list[str]]:
         s = s % 60
         return [d, h, m, s], ["天", "小时", "分钟", "秒"]
 
-T = TypeVar('T')
-
-def get_next_item_in_list(item_list: list[T], cur_item: T | None = None) -> T | None:
+def get_next_item_in_list(item_list: list[R], cur_item: R | None = None) -> R | None:
     """
     获取列表中当前项的下一项
     """
@@ -225,10 +210,10 @@ def schedule_cron_job(func, cron_expression, *args, **kwargs):
 def get_global_config():
     default_config, global_config = {}, {}
     try:
-        with open('app/configuration/global_config/default.yaml', 'r') as file:
+        with open('configuration/global_config/default.yaml', 'r') as file:
             default_config = yaml.safe_load(file) or {}
         
-        with open('app/configuration/global_config/config.yaml', 'r') as file:
+        with open('configuration/global_config/config.yaml', 'r') as file:
             global_config = yaml.safe_load(file) or {}
         
         # 递归合并默认配置和实际配置

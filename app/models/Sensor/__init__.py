@@ -13,7 +13,7 @@ class Sensor(ABC):
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
-    formula_value = {}
+    formula_value: dict[str, float | None] = {}
     keys = []
 
     def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
@@ -33,7 +33,7 @@ class Sensor(ABC):
         pass
 
     @abstractmethod
-    def open(self):
+    def open(self, value: int):
         pass
 
     # @abstractmethod
@@ -65,7 +65,7 @@ class Sensor(ABC):
     # @abstractmethod
     def calcul_state(self) -> int:
         """计算传感器状态"""
-        from app import alarm_config
+        from app import alarm_config, system_info
         from app.models.utils import compare
         
         configs = alarm_config.config['single'].get(self.name, None)
@@ -77,7 +77,9 @@ class Sensor(ABC):
                 print('key "{key}" is not in data. {self.keys}')
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
-            if not compare(value, item.get(key), item['comparator']):
+            is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 是否停机检查
+            is_continuous_comparison = not is_shutdown_comparison and not system_info["run"]
+            if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 level = item.get('level', 'warning')
                 return sensor_state[level]
@@ -85,9 +87,10 @@ class Sensor(ABC):
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         return sensor_state['work']
 
-    def _format_data(self, key: str, data = None):
+    def _format_data(self, key: str, data = None) -> float:
         """格式化数据"""
         from app import sensor_config
+        from app.models.plugins.utils import get_formula
 
         conection_config = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {})
         conection_k = conection_config.get('k', {}).get('value', 1)
@@ -104,7 +107,10 @@ class Sensor(ABC):
         param_config = params_config.get(key, None)
         if param_config is None:
             return value
-        formula: str = self.config.get('formula', None) or param_config.get('formula', None)
+        _formula = self.config.get('formula', None) or param_config.get('formula', None)
+        formula = get_formula(_formula, value)
+        if isinstance(formula, int) or isinstance(formula, float):
+            return formula
         decimal_places: int = param_config.get('decimal_places', 0)
         # 处理decimal_places参数
         try:

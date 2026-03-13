@@ -213,9 +213,12 @@ def get_sensor_class_by_name(name:str) -> type[Sensor]:
 
 def get_write_value(value, config):
     write_value = value
-    write_formula = config.get('write_formula')
+    _write_formula = config.get('write_formula')
+    write_formula = get_formula(_write_formula, value)
     if write_formula is not None:
         try:
+            if isinstance(write_formula, int) or isinstance(write_formula, float):
+                return write_formula
             expression = re.sub(r'\$([A-Za-z0-9_]+)', str(write_value), write_formula)
             write_value = int(evaluate_expression(expression))
         except Exception as e:
@@ -237,3 +240,17 @@ def get_variable_value(var_name):
     except Exception as e:
         print(f"获取变量值失败: {str(e)}")
         return None
+
+def get_formula(formula: str | dict | None, value) -> str | None:
+    if isinstance(formula, str) or formula is None:
+        return formula
+    elif isinstance(formula, list):
+        try:
+            for config in formula:
+                range = config['range']
+                if value >= range["from"] and value < range["to"]:
+                    return config["formula"]
+        except:
+            return None
+    return None
+

@@ -20,7 +20,7 @@ log "启动容器..."
 podman run -d \
   -p 5000:5000 -p 1161:1161 -p 5020:5020 \
   --device /dev/com4:/dev/com4 \
-  -v ~/code/cdu_workbenrch_for_python/app/configuration/:/app/app/configuration \
+  -v ~/code/cdu_workbenrch_for_python/configuration/:/app/configuration \
   --name cdu cdu-workbench:1.0.12
 
 # 设置开机自启动
