@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-def save_data_2_csv(data, path: str, file_path=None):
+def save_data_2_csv(data: dict[str, float], path: str, file_path: str | None=None):
     from app.models.TimeZoneClock import clock
     if file_path is None:
         file_path = datetime.now().strftime("%Y-%m-%d") + "_data_log.csv"

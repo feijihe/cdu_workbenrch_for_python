@@ -4,7 +4,6 @@ import threading
 import logging
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import Optional
 from app.models.MBServerApp.address import (
     TIME_YEAR_ADDRESS,
     TIME_MONTH_ADDRESS,
@@ -53,7 +52,9 @@ class TimerZone(IntEnum):
     UTC_PLUS_11 = 11
     UTC_PLUS_12 = 12
 
-def get_time_fields(target_time: datetime.datetime=datetime.datetime.now()) -> list[int]:
+def get_time_fields(target_time: datetime.datetime | None = None) -> list[int]:
+    if target_time is None:
+        target_time = datetime.datetime.now()
     return [
         target_time.year,
         target_time.month,
@@ -96,11 +97,17 @@ class RegisterBank:
             self.write(address, value)
 
 class TimeZoneClock:
+    timezone: TimerZone
+    registers: RegisterBank
+    _running: bool
+    _lock: threading.Lock
+    _thread: threading.Thread | None
     def __init__(self, initial_timezone: TimerZone = TimerZone.UTC):
         self.timezone = initial_timezone
         self.registers = RegisterBank()
         self._running = False
         self._lock = threading.Lock()
+        self._thread = None
         
     def _update_from_system_time(self):
         utc_now = datetime.datetime.now(datetime.timezone.utc)
@@ -136,7 +143,7 @@ class TimeZoneClock:
 
         self._update_registers(dt)
         
-    def _update_registers(self, dt: Optional[datetime.datetime] = None):
+    def _update_registers(self, dt: datetime.datetime | None = None):
         with self._lock:
             if dt is None:
                 dt = self.get_datetime()
@@ -177,7 +184,7 @@ class TimeZoneClock:
 
     def stop(self):
         self._running = False
-        if hasattr(self, '_thread'):
+        if hasattr(self, '_thread') and self._thread is not None:
             self._thread.join(timeout = 2)  #wait max 2s
         logger.info("Clock stopped")
         
