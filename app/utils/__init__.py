@@ -50,7 +50,7 @@ async def async_scheduler(task_function: Callable[..., None], interval: float=2.
     task = asyncio.create_task(schedule_task())
     return task
 
-def set_timeout(func: Callable[P, R], timeout: float=1.0, *args: P.args, **kwargs: P.kwargs) -> asyncio.Task[R | None] | None:
+def set_timeout(func: Callable[P, R], timeout: float=1.0, *args: P.args, **kwargs: P.kwargs) -> asyncio.Task[None] | None:
     """
     设置函数超时时间
     
@@ -540,3 +540,15 @@ def set_config_value_by_path(config: dict[str, Any], path: str, new_value: Any) 
         return False
     set_dict_value_by_path(config, f"{path}.{key}", new_value) # type: ignore
     return True
+
+def get_cpu_temperature() -> float:
+    """
+    获取CPU温度（摄氏度）
+    """
+    try:
+        with open('/sys/class/thermal/thermal_zone0/temp', 'r') as file:
+            temp = int(file.read().strip()) / 1000.0
+        return temp
+    except Exception as e:
+        print(f"获取CPU温度失败: {e}")
+        return 0.0

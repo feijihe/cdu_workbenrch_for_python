@@ -17,8 +17,7 @@ class FanSensor(Sensor):
     def close(self):
         return self.open(0)
     
-    @override
-    def open(self, value: int = 20):
+    def open(self, value: float = 20):
         emiter.emit('plugin_control_by_name', 'Fans', {
             'DutyCycle': value
         }, self.name, False)

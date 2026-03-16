@@ -13,7 +13,7 @@ class ValveSensor(Sensor):
     def close(self):
         self.open(0)
     
-    def open(self, value: int = 100):
+    def open(self, value: float = 100):
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": value
         }, self.name, False)

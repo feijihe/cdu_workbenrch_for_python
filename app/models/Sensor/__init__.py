@@ -35,7 +35,7 @@ class Sensor(ABC):
         pass
 
     @abstractmethod
-    def open(self, value: int):
+    def open(self, value: float):
         pass
 
     # @abstractmethod
