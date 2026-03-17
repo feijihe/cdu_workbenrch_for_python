@@ -428,7 +428,8 @@ computed_devices:
     address: 1602
     value:
       min: 0
-      expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * 4.2 / 60
+      # expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * 4.2 / 60
+      expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * $SpecificHeat / 60000
   Differential_Pressure:
     unit: PSi
     type: pressure
