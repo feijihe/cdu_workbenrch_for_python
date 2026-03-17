@@ -37,7 +37,7 @@ diff_pressure_params:
       description: 压差可设置值的下限
       value: 4.0
     value: 44.0
-  target_value_key: 
+  target_value_key:
     address: 2027
     description: 目标压差选定值
     value: 0
