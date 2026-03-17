@@ -250,7 +250,7 @@ class ControlMode:
                 _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
                 dew_point_temp = _dew_point_temp or 0
             return max(supply_temp, dew_point_temp + save_value)
-        self._seek_temp(self._get_current_SLT, get_target_supply_temp, mode, sensitivity_value)
+        self._seek_temp(self._get_current_SLT, self._create_get_filtering_vlaue(get_target_supply_temp), mode, sensitivity_value)
     
     def _seek_return_liquid_temperature(self, mode):
         sensitivity_key = 'return_temp_params.sensitivity.value'
@@ -263,7 +263,7 @@ class ControlMode:
                 _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
                 dew_point_temp = _dew_point_temp or 0
             return max(return_temp, dew_point_temp + save_value)
-        self._seek_temp(self._get_current_RLT, get_target_return_temp, mode, sensitivity_value)
+        self._seek_temp(self._get_current_RLT, self._create_get_filtering_vlaue(get_target_return_temp), mode, sensitivity_value)
 
     def _seek_temp(self, get_current_temp: Callable, get_target_value: Callable, mode, sensitivity_value):
         self._seek_by_sensor(mode, self.control_config['fan'], 'fan_pid', get_current_temp, get_target_value, sensitivity_value)
@@ -490,6 +490,19 @@ class ControlMode:
                     handle_trigger(trigger)
             self.auto_trigger_task = set_timeout(_trigger, 2)
         self.auto_trigger_task = set_timeout(_trigger, 1)
+
+    def _create_get_filtering_vlaue(self, get_value: Callable[[], float], filter_count: int = 5):
+        data: list[float] = []
+        def _get_filtering_value():
+            value = get_value()
+            data.append(value)
+            if len(data) < filter_count:
+                return value
+            else:
+                res = sum(data) / filter_count
+                _ = data.pop(0)
+                return res
+        return _get_filtering_value
 
 def get_run_pump_id():
     from app import run_config
