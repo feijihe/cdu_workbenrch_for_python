@@ -4,7 +4,7 @@ from typing import Any
 from app.models.utils import merge_contiguous_addresses
 from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
-from app.utils.save_data_2_csv import save_data_2_csv
+from app.utils.save_data_2_csv import save_data_2_csv, cleanup_old_files
 from app.models.plugins.utils import get_variable_value
 import yaml
 import re
@@ -12,6 +12,7 @@ import re
 
 class PluginManager:
     computed_sensors: list[dict[str, Any]] = []
+    sensors_config: dict[str, Any] = {}
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -288,6 +289,9 @@ class PluginManager:
         data_storage = global_config['data_storage']
         if data_storage['enable']:
             schedule_cron_job(self._save_data_2_file, data_storage['cron'], path=data_storage['path'])
+            # 每天凌晨1点清理旧文件
+            schedule_cron_job(cleanup_old_files, '0 0 1 * * *', path=data_storage['path'], n=data_storage['save_days'])
+
 
     @property
     def data(self):

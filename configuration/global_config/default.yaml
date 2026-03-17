@@ -37,3 +37,4 @@ data_storage:
   enable: True
   cron: '*/15 * * * * *'
   path: logs/datas
+  save_days: 15

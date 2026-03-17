@@ -1,14 +1,15 @@
+from typing import Any
 from . import Sensor, sensor_state
 from app.models.Emiter import emiter
 
 class PumpSensor(Sensor):
     name: str = ''
-    data: dict = {}
+    data: dict[str, Any] = {}
     type: str = 'pump'
+    param_defaults: dict[str, Any]
 
-    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+    def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         super().__init__(name, parent_path, config, default_config)
-        self.count = 0
         self.param_defaults = self.default_config.get('param_defaults', {})
         self.error_config = {
             5500: {
@@ -58,7 +59,7 @@ class PumpSensor(Sensor):
             set_timeout(close_pump, 0.5, duty - 5)
         close_pump(current_duty_cycle - 5)
     
-    def open(self, value: int = 20):
+    def open(self, value: float = 20):
         emiter.emit('plugin_control_by_name', 'Pumps', {
             'DutyCycle': value
         }, self.name, False)
@@ -143,21 +144,3 @@ class PumpSensor(Sensor):
         res["Name"] = f'Pump {self.name}'
 
         return res
-
-    # def update_data(self, data: dict):
-    #     self.data = data
-    #     from app import alarm_log
-    #     if 'Speed' in self.data and self.state == sensor_state['error']:
-    #         self.count += 1
-    #         print(f'Pump {self.name} 产生告警')
-    #         alarm_log.add_real_time_alarm(options={
-    #             'type': 'LeakageLiquid',
-    #             'severity': 'Low',
-    #             'description': f'Pump {self.name} is working abnormal',
-    #             'value': self.data['Speed'],
-    #             'status': 'Active'
-    #         })
-    #         if self.count == 10:
-    #             print('save log to file')
-    #             alarm_log.save_log_2_file()
-    #     return super().update_data(data)

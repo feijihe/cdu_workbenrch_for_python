@@ -1,21 +1,30 @@
 import threading
-from apscheduler.schedulers.background import BackgroundScheduler
-from apscheduler.triggers.cron import CronTrigger
+from apscheduler.schedulers.background import BackgroundScheduler  # pyright: ignore[reportMissingTypeStubs]
+from apscheduler.triggers.cron import CronTrigger  # pyright: ignore[reportMissingTypeStubs]
+from apscheduler.job import Job  # pyright: ignore[reportMissingTypeStubs]
 import logging
+from typing import Callable, TypeVar, ParamSpec
+
+P = ParamSpec('P')
+R = TypeVar('R')
 
 # 设置日志
 logging.basicConfig()
 logging.getLogger('apscheduler').setLevel(logging.ERROR)
 
 class CronScheduler:
+    jobs: dict[str, Job] = {}
+    job_id_counter: int = 0
+    lock: threading.Lock = threading.Lock()
+    scheduler: BackgroundScheduler = BackgroundScheduler()
     def __init__(self):
-        self.scheduler = BackgroundScheduler()
+        # self.scheduler = BackgroundScheduler()
         self.scheduler.start()
         self.jobs = {}
-        self.job_id_counter = 0
-        self.lock = threading.Lock()
+        # self.job_id_counter = 0
+        # self.lock = threading.Lock()
     
-    def add_cron_job(self, func, cron_expression, job_id=None, *args, **kwargs):
+    def add_cron_job(self, func: Callable[P, R], cron_expression: str, job_id: str | None = None, *args: P.args, **kwargs: P.kwargs) -> str:
         """
         添加 cron 任务
         
@@ -62,9 +71,9 @@ class CronScheduler:
             print(f"添加任务失败: {e}")
             import traceback
             traceback.print_exc()
-            return None
+            return ''
     
-    def _parse_cron_expression(self, cron_expression):
+    def _parse_cron_expression(self, cron_expression: str) -> list[str]:
         """解析 cron 表达式"""
         parts = cron_expression.split()
         if len(parts) not in [5, 6]:
@@ -72,7 +81,7 @@ class CronScheduler:
         
         return parts if len(parts) == 6 else ['0'] + parts
     
-    def remove_job(self, job_id):
+    def remove_job(self, job_id: str) -> bool:
         """移除任务"""
         with self.lock:
             if job_id in self.jobs:
@@ -82,7 +91,7 @@ class CronScheduler:
                 return True
             return False
     
-    def list_jobs(self):
+    def list_jobs(self) -> list[str]:
         """列出所有任务"""
         with self.lock:
             return list(self.jobs.keys())

@@ -3,20 +3,22 @@ import re
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
 from app.models.Emiter import emiter
+from typing import Any
 
 class Sensor(ABC):
     name: str
-    config: dict
-    default_config: dict
+    config: dict[str, Any]
+    parent_path: str
+    default_config: dict[str, Any]
     state: int
-    data: dict
+    data: dict[str, Any]
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
     formula_value: dict[str, float | None] = {}
     keys = []
 
-    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+    def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         self.name = name
         self.config = config
         self.parent_path = parent_path
@@ -33,22 +35,21 @@ class Sensor(ABC):
         pass
 
     @abstractmethod
-    def open(self, value: int = 100):
-        """打开传感器"""
+    def open(self, value: float):
         pass
 
     # @abstractmethod
-    def update_data(self, data: dict):
+    def update_data(self, data: dict[str, Any]):
         self.data = data
         self.state = self.calcul_state()
 
     @abstractmethod
-    def get_redfish_data(self) -> dict:
+    def get_redfish_data(self) -> dict[str, Any]:
         """格式化传感器数据"""
         pass
 
     @abstractmethod
-    def get_cdu_data(self) -> dict:
+    def get_cdu_data(self) -> dict[str, Any]:
         """格式化传感器数据"""
         pass
 
@@ -93,7 +94,7 @@ class Sensor(ABC):
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
         return sensor_state['work']
 
-    def _format_data(self, key: str, data = None) -> float:
+    def _format_data(self, key: str, data: dict[str, Any] | None = None) -> float:
         """格式化数据"""
         from app import sensor_config
         from app.models.plugins.utils import get_formula
@@ -135,7 +136,7 @@ class Sensor(ABC):
                 print(f'format_data error: {e}')
                 return value
 
-        def replace_variable(match):
+        def replace_variable(match: re.Match[str]):
             var_name = match.group(1)
             if data is not None:
                 value = data.get(var_name, 0) or 0
@@ -157,7 +158,7 @@ class Sensor(ABC):
             self.formula_value[key] = None
             return value
         
-    def _formate_hmi_data(self, key: str, data = None):
+    def _formate_hmi_data(self, key: str, data: dict[str, Any] | None = None) -> int:
         """格式化HMI数据"""
         value = self._format_data(key, data)
         params_config = self.default_config.get('param_defaults', None)
@@ -165,7 +166,7 @@ class Sensor(ABC):
             return int(value)
         param_config = params_config.get(key, None)
         if param_config is None:
-            return value
+            return int(value)
         
         decimal_places: int = param_config.get('decimal_places', 0)
         res = value * (10 ** decimal_places)

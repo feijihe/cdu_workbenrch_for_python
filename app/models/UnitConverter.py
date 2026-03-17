@@ -1,6 +1,8 @@
 
 
 class UnitConverter:
+    ratios: list[float]
+    units: list[str]
     def __init__(self, ratios: list[float], units: list[str]):
         self.ratios = ratios
         self.units = units

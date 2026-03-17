@@ -243,9 +243,9 @@ class ControlMode:
         sensitivity_key = 'supply_temp_params.sensitivity.value'
         sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
         def get_target_supply_temp():
-            supply_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.target_value.value')
+            supply_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.target_value.value') or 0
             dew_point_temp = self._get_dew_point_temp()
-            save_value = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.dewPoint.value')
+            save_value = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.dewPoint.value') or 0
             if dew_point_temp is None:
                 _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
                 dew_point_temp = _dew_point_temp or 0
@@ -256,9 +256,9 @@ class ControlMode:
         sensitivity_key = 'return_temp_params.sensitivity.value'
         sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
         def get_target_return_temp():
-            return_temp = get_dict_value_by_path(self.params_config.config, 'return_temp_params.target_value.value')
+            return_temp = get_dict_value_by_path(self.params_config.config, 'return_temp_params.target_value.value') or 0
             dew_point_temp = self._get_dew_point_temp()
-            save_value = get_dict_value_by_path(self.params_config.config, 'return_temp_params.dewPoint.value')
+            save_value = get_dict_value_by_path(self.params_config.config, 'return_temp_params.dewPoint.value') or 0
             if dew_point_temp is None:
                 _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
                 dew_point_temp = _dew_point_temp or 0
@@ -284,7 +284,7 @@ class ControlMode:
         pump_config = self.control_config['pump']
         valve_config = self.control_config['valve']
 
-        pump_min_duty = get_dict_value_by_path(self.params_config.config, 'pump_params.min.value')
+        pump_min_duty = get_dict_value_by_path(self.params_config.config, 'pump_params.min.value') or 50
         # await asyncio.gather(self._set_pump_duty_step(mode, pump_min_duty), self._close_valve())
         if not self.is_can_control(mode):
             return
@@ -298,7 +298,7 @@ class ControlMode:
                 target_value = get_dict_value_by_path(self.params_config.config, target_value_key)
                 current_value = get_current_value()
                 sensitivity_key = 'flow_params.sensitivity.value' if is_flow else 'diff_pressure_params.sensitivity.value'
-                sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
+                sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key) or 0
                 last_current_value = get_current_value()
                 current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
                 sensor_id = get_run_pump_id()

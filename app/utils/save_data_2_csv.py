@@ -1,7 +1,7 @@
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
-def save_data_2_csv(data, path: str, file_path=None):
+def save_data_2_csv(data: dict[str, float], path: str, file_path: str | None=None):
     from app.models.TimeZoneClock import clock
     if file_path is None:
         file_path = datetime.now().strftime("%Y-%m-%d") + "_data_log.csv"
@@ -34,4 +34,29 @@ def save_data_2_csv(data, path: str, file_path=None):
         with open(full_file_path, 'w') as f:
             f.write(header + "\n")
             f.write(data_line + "\n")
+
+def cleanup_old_files(path: str, n: int) -> None:
+    """
+    删除 n 天之前的文件
+    
+    Args:
+        path: 文件所在目录路径
+        n: 保留最近 n 天的文件，删除 n 天之前的文件
+    """
+    if not os.path.exists(path):
+        return
+    
+    cutoff_date = datetime.now() - timedelta(days=n)
+    
+    for filename in os.listdir(path):
+        if filename.endswith('_data_log.csv'):
+            try:
+                file_date_str = filename.split('_')[0]
+                file_date = datetime.strptime(file_date_str, "%Y-%m-%d")
+                
+                if file_date < cutoff_date:
+                    file_path = os.path.join(path, filename)
+                    os.remove(file_path)
+            except (ValueError, IndexError):
+                continue
     

@@ -57,7 +57,7 @@ def connected_change(is_connected: bool):
         print('Modbus连接已断开, 取消插件数据更新任务')
 
 @emiter.on('switch_run_sensor')
-async def switch_run_sensor(plugin_name, stop_sensor: Sensor, start_sensor: Sensor, step = 5):
+async def switch_run_sensor(plugin_name: str, stop_sensor: Sensor, start_sensor: Sensor, step: int = 10):
     """
     切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
     等新水泵运行到指定时间，再关闭旧水泵，
