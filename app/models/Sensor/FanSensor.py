@@ -1,7 +1,6 @@
 from typing import Any
 from app.models.Emiter import emiter
 from . import Sensor, sensor_state
-from typing_extensions import override
 
 
 class FanSensor(Sensor):
@@ -13,7 +12,6 @@ class FanSensor(Sensor):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
 
-    @override
     def close(self):
         return self.open(0)
     
@@ -22,13 +20,11 @@ class FanSensor(Sensor):
             'DutyCycle': value
         }, self.name, False)
 
-    @override
     def calcul_state(self) -> int:
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:
             return sensor_state['no_work']
         return super().calcul_state()
     
-    @override
     def get_cdu_data(self) -> dict[str, Any]:
         res = {}
         for key in self.keys:
@@ -40,7 +36,6 @@ class FanSensor(Sensor):
 
         return res
 
-    @override
     def get_redfish_data(self) -> dict[str, Any]:
         res = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
