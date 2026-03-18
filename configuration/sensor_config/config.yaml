@@ -181,14 +181,17 @@ unit_config:
     description: 压力单位
     value: 1
 variables:
-  SpecificHeat:
+  Cp:
     address: 2072
     description: 特定比热容
     value: 0
     values:
     - description: 水
       id: 0
-      value: 4200
+      value: 1164
     - description: PG25
       id: 1
-      value: 4010
+    - value: 1113
+    - description: EG25
+      id: 2
+      value: 1096
