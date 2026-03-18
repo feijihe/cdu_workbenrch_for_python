@@ -68,7 +68,7 @@ class Sensor(ABC):
     def calcul_state(self) -> int:
         """计算传感器状态"""
         from app import alarm_config, system_info
-        from app.models.utils import compare
+        from app.models.utils import compare, is_pump_open
         
         configs = alarm_config.config['single'].get(self.name, None)
         if configs is None:
@@ -79,8 +79,9 @@ class Sensor(ABC):
                 print('key "{key}" is not in data. {self.keys}')
                 return sensor_state['no_work']
             value = self.formula_value.get(key) or self._format_data(key)
-            is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 是否停机检查
-            is_continuous_comparison = not is_shutdown_comparison and not system_info["run"]
+            is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 停机后是否检查
+            is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
+            is_continuous_comparison = (not is_shutdown_comparison and not system_info["run"]) or (not is_pump_close_comparison and not is_pump_open())
             if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
                 trigger = item.get('trigger', None)
                 if trigger is not None:
