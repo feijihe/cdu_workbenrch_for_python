@@ -197,6 +197,7 @@ def on_backup_mode_change(value: bool):
     if not pump_plugin:
         return
     if not value:
+        pump_plugin.cancel_auto_switch()
         pump_start_auto_switch()
     else:
         pump_plugin.cancel_auto_switch()
