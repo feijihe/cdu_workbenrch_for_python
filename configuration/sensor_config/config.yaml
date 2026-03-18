@@ -191,7 +191,7 @@ variables:
       value: 1164
     - description: PG25
       id: 1
-    - value: 1113
+      value: 1113
     - description: EG25
       id: 2
       value: 1096
