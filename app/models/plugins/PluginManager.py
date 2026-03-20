@@ -110,9 +110,9 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self):
-        from app import alarm_config
+        from app import alarm_config, system_info
         from app.models.Sensor import sensor_state
-        from app.models.utils import compare
+        from app.models.utils import compare, is_pump_open
 
         has_error = False
         has_warning = False
@@ -161,23 +161,28 @@ class PluginManager:
                 sensors = config.get('sensors', [])
                 address = config.get('address')
                 flag = False
-                for sensor_cfg in sensors:
-                    plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
-                    if plugin is None:
-                        continue
-                    result = _check_warn(plugin, sensor_cfg)
-                    if not result:
-                        flag = False
-                        emiter.emit('mb_server_set_values', 'coils', address, [0])
-                        break
-                    else:
-                        flag = True
+                is_shutdown_comparison = config.get('is_shutdown_comparison', True) # 停机后是否检查
+                is_pump_close_comparison = config.get('is_pump_close_comparison', True) # 关闭泵后是否检查
+                is_continuous_comparison = (not is_shutdown_comparison and not system_info["run"]) or (not is_pump_close_comparison and not is_pump_open())
+                if not is_continuous_comparison:
+                    for sensor_cfg in sensors:
+                        plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
+                        if plugin is None:
+                            continue
+                        result = _check_warn(plugin, sensor_cfg)
+                        if not result:
+                            flag = False
+                            break
+                        else:
+                            flag = True
                 if flag:
                     emiter.emit('mb_server_set_values', 'coils', address, [1])
                     if config.get('level', 'warning') == 'error':
                         has_error = True
                     else:
                         has_warning = True
+                else:
+                    emiter.emit('mb_server_set_values', 'coils', address, [0])
         if has_error != self._has_error:
             self._has_error = has_error
             emiter.emit('on_plugin_error_change', has_error)
