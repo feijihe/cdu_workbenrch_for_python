@@ -11,6 +11,36 @@ class PumpSensor(Sensor):
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
+        self.error_config = {
+            0: {
+                "value": 4,
+                "description": "欠压故障",
+            },
+            2: {
+                "value": 5,
+                "description": "过压故障",
+            },
+            4: {
+                "value": 6,
+                "description": "过电流故障",
+            },
+            8: {
+                "value": 7,
+                "description": "过温故障",
+            },
+            16: {
+                "value": 8,
+                "description": "空转故障",
+            },
+            32: {
+                "value": 9,
+                "description": "堵转故障",
+            },
+            64: {
+                "value": 10,
+                "description": "通讯故障",
+            }
+        }
 
     def close(self):
         return self.open(0)
@@ -21,6 +51,10 @@ class PumpSensor(Sensor):
         }, self.name, False)
     
     def calcul_state(self) -> int:
+        if 'Fg' in self.data:
+            fg = self.data['Fg']
+            if fg in self.error_config:
+                return self.error_config[fg]['value']
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
         if 'Voltage' in self.data and self.data['Voltage'] == 0:
             return sensor_state['error']

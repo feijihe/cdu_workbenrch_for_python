@@ -80,6 +80,9 @@ plugins:
               unit: V
               formula: $Voltage / 10
               decimal_places: 3
+            Fg:
+              read_method: read_holding_registers
+              ignore: True
         devices:
           Pump1:
             attrs:
@@ -94,6 +97,8 @@ plugins:
                 address: 2113
               Voltage:
                 address: 2112
+              Fg:
+                address: 2114
           Pump2:
             attrs:
               DutyCycle:
@@ -107,6 +112,8 @@ plugins:
                 address: 2117
               Voltage:
                 address: 2116
+              Fg:
+                address: 2118
         switch_list:
           - devices:
               - '1'
