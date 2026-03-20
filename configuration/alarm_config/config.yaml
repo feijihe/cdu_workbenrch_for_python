@@ -83,7 +83,7 @@ single:
     decimal_places: 1
     description: 二次侧水压过低(P3)
     # is_shutdown_comparison: false
-    is_pump_close_comparison: false
+    # is_pump_close_comparison: false
     value: 14.5
   - address: 2607
     comparator: <
@@ -96,33 +96,32 @@ single:
     decimal_places: 1
     description: 二次侧水力阻抗过高
     is_pump_close_comparison: false
-    value: 4.4
+    value: 36.3
   - address: 2609
     comparator: '>'
     decimal_places: 1
-    description: 压差过低
+    description: 二次侧水力阻抗过低
     is_pump_close_comparison: false
     level: error
-    value: 36.3
-  P5:
-  - address: 2610
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧水压过低(P5)
-    is_pump_close_comparison: false
-    value: 14.5
-  - address: 2611
-    comparator: <
-    decimal_places: 1
-    description: 二次侧水压过高(P5)
-    value: 65.3
-  P5-P3:
+    value: 4.4
+  P3-P5:
   - address: 2612
     comparator: <
     decimal_places: 1
     description: 滤网脏堵
     level: error
     value: 14.5
+  P5:
+  - address: 2610
+    comparator: '>'
+    decimal_places: 1
+    description: 二次侧水压过低(P5)
+    value: 14.5
+  - address: 2611
+    comparator: <
+    decimal_places: 1
+    description: 二次侧水压过高(P5)
+    value: 65.3
   PHT1:
   - Temperature: 10
     address: 2613

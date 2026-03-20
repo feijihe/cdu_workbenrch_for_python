@@ -94,13 +94,20 @@ single:
     comparator: <
     decimal_places: 1
     description: 二次侧水力阻抗过高
-    value: 4.4
+    value: 36.3
   - address: 2609
     comparator: '>'
     decimal_places: 1
-    description: 二次侧接管有误
+    description: 二次侧水力阻抗过低
     level: error
-    value: 36.3 # 36.3
+    value: 4.4
+  P3-P5:
+  - address: 2612
+    comparator: <
+    decimal_places: 1
+    description: 滤网脏堵
+    level: error
+    value: 14.5
   P5:
   - address: 2610
     comparator: '>'
@@ -113,13 +120,6 @@ single:
     decimal_places: 1
     description: 二次侧水压过高
     value: 65.3
-  P5-P3:
-  - address: 2612
-    comparator: <
-    decimal_places: 1
-    description: 滤网脏堵
-    level: error
-    value: 14.5
   PHT1:
   - Temperature: 10
     address: 2613
