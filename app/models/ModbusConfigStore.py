@@ -1,5 +1,6 @@
 from typing import TypedDict, Callable
 from app.models import FileStore
+from app.utils.types import ConfigType
 from app.models.Emiter import emiter
 from app.utils import get_path_and_type_with_address, get_dict_value_by_path, calc_config_value, set_config_value_by_path
 from app.models.types import RegishtersType, AddressItem, MergeConfig
@@ -7,11 +8,12 @@ from app.models.utils import get_write_method_by_type, get_read_method_by_type
 
 class StoreConfig(TypedDict):
     store: FileStore
-    config: dict
+    config: ConfigType
     address_map: dict[int, dict]
     path_key: str | None
 
 class ModbusConfigStore():
+    _first_write: bool
     def __init__(self):
         self._first_write = True
         self.datas: dict[str, StoreConfig] = {}
@@ -37,7 +39,6 @@ class ModbusConfigStore():
             'address_map': get_path_and_type_with_address(config),
             'path_key': path_key
         }
-
     def _get_store_config(self, store: FileStore, key: str | None = None):
         if key is None:
             return store.config

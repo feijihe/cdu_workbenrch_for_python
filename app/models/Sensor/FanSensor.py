@@ -1,21 +1,23 @@
-from . import Sensor, sensor_state
+from typing import Any
 from app.models.Emiter import emiter
+from . import Sensor, sensor_state
 
 
 class FanSensor(Sensor):
-    data: dict = {}
+    data: dict[str, Any] = {}
     type: str = 'fan'
+    param_defaults: dict[str, Any]
 
-    def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
+    def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
         return self.open(0)
     
-    def open(self, duty_cycle: int = 20):
+    def open(self, value: float = 20):
         emiter.emit('plugin_control_by_name', 'Fans', {
-            'DutyCycle': duty_cycle
+            'DutyCycle': value
         }, self.name, False)
 
     def calcul_state(self) -> int:
@@ -23,7 +25,7 @@ class FanSensor(Sensor):
             return sensor_state['no_work']
         return super().calcul_state()
     
-    def get_cdu_data(self):
+    def get_cdu_data(self) -> dict[str, Any]:
         res = {}
         for key in self.keys:
             res[key] = self._format_data(key)
@@ -34,7 +36,7 @@ class FanSensor(Sensor):
 
         return res
 
-    def get_redfish_data(self) -> dict:
+    def get_redfish_data(self) -> dict[str, Any]:
         res = {}
         res['@odata.context'] = f'/redfish/v1/$metadata#Thermal.{self.redfish_version}.Thermal'
         res['@odata.id'] = f'/redfish/v1/Chassis/1/Thermal/Fans/{self.name}'

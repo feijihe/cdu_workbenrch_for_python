@@ -1,4 +1,5 @@
-from typing import Any, Optional
+from asyncio import Task
+from typing import Any, TypedDict
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
 from ..Sensor import Sensor, sensor_state
 from app.models.Emiter import emiter
@@ -6,10 +7,13 @@ from app.models.utils import get_write_method_by_type
 from app.utils import get_next_item_in_list, set_timeout
 from .GroupManager import GroupManager
 
+class AddressConfigItem(TypedDict):
+    address: int
+    description: str
 
 class Plugin():
     config: dict[str, Any] = {}
-    merged_config: list
+    merged_config: list[dict[str, Any]] = []
     is_sensor: bool = False
     name: str = ''
     can_write: bool = False
@@ -21,8 +25,8 @@ class Plugin():
         if not hasattr(cls, "name"):
             raise TypeError(f"子类 {cls.__name__} 必须定义静态属性 'name'")
         # 可选：检查 'name' 是否为字符串类型
-        if not isinstance(cls.name, str):
-            raise TypeError(f"子类 {cls.__name__} 的 'name' 属性必须是字符串类型")
+        # if not isinstance(cls.name, str):
+        #     raise TypeError(f"子类 {cls.__name__} 的 'name' 属性必须是字符串类型")
         super().__init_subclass__()
 
     def __init__(self, properties: dict[str, Any], config: dict[str, Any]) -> None:
@@ -37,26 +41,26 @@ class Plugin():
         self.sensors: dict[str, Sensor] = {}
         self.data = []
 
-        self._address_config_list: list = []
+        self._address_config_list: list[AddressConfigItem] = []
         self.group_manager_list: list[GroupManager] = []
-        self.switch_sensor_task = None
+        self.switch_sensor_task: Task[None] | None = None
 
         self.init_sensors()
         self.init_config()
 
-    def get_sensor_by_name(self, name):
+    def get_sensor_by_name(self, name: str) -> Sensor | None:
         for group in self.group_manager_list:
             if group.name == name:
                 return group.sensor
         return self.sensors.get(name)
 
-    def get_redfish_data(self) -> list[dict]:
+    def get_redfish_data(self) -> list[Any]:
         return [sensor.get_redfish_data() for sensor in self.sensors.values()]
 
-    def get_redfish_data_by_id(self, id: str) -> dict:
+    def get_redfish_data_by_id(self, id: str) -> Any:
         return self.sensors[id].get_redfish_data()
 
-    def get_cdu_data(self) -> list[dict]:
+    def get_cdu_data(self) -> list[Any]:
         result = []
         for sensor in self.get_sensors:
             result.append(sensor.get_cdu_data())
@@ -344,14 +348,18 @@ class Plugin():
         set_timeout(fn, 0)
         # emiter.emit('switch_run_sensor', self.name, stop_sensor, start_sensor)
     
-    def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: Optional[list[str]]):
+    def _get_next_valid_sensor_name(self, current_sensor_name: str, sensor_name_list: list[str] | None=None):
         """获取下一个可用的传感器ID"""
         if sensor_name_list is None:
             sensor_name_list = list(self.sensors.keys())
         next_sensor_name = get_next_item_in_list(sensor_name_list, current_sensor_name)
+        if next_sensor_name is None:
+            return None
         next_sensor = self.sensors[next_sensor_name]
         while next_sensor.state == sensor_state['error']:
             next_sensor_name = get_next_item_in_list(sensor_name_list, next_sensor_name)
+            if next_sensor_name is None:
+                return None
             next_sensor = self.sensors[next_sensor_name]
             if next_sensor_name == current_sensor_name:
                 # 所有传感器都错误，无法切换
@@ -365,7 +373,7 @@ class Plugin():
             self.switch_sensor_task.cancel()
             self.switch_sensor_task = None
 
-    def auto_switch(self, current_sensor_name: Optional[str]=None, sensor_name_list: Optional[list[str]]=None, time_interval: int=60):
+    def auto_switch(self, current_sensor_name: str | None=None, sensor_name_list: list[str] | None=None, time_interval: int=60):
         """切换传感器的状态"""
         self.cancel_auto_switch()
         if sensor_name_list is None:

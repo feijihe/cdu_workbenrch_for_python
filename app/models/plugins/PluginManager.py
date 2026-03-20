@@ -4,7 +4,7 @@ from typing import Any
 from app.models.utils import merge_contiguous_addresses, get_write_method_by_type
 from app.utils import to_u16, schedule_cron_job
 from app.utils.evaluate_expression import evaluate_expression
-from app.utils.save_data_2_csv import save_data_2_csv
+from app.utils.save_data_2_csv import save_data_2_csv, cleanup_old_files
 from app.models.plugins.utils import get_variable_value
 import yaml
 import re
@@ -12,6 +12,7 @@ import re
 
 class PluginManager:
     computed_sensors: list[dict[str, Any]] = []
+    sensors_config: dict[str, Any] = {}
     def __init__(self):
         self.plugin_dict: dict[str, Plugin] = {}
         self._config = {
@@ -142,9 +143,9 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self):
-        from app import alarm_config
+        from app import alarm_config, system_info
         from app.models.Sensor import sensor_state
-        from app.models.utils import compare
+        from app.models.utils import compare, is_pump_open
 
         has_error = False
         has_warning = False
@@ -195,18 +196,20 @@ class PluginManager:
                 sensors = config.get('sensors', [])
                 address = config.get('address')
                 flag = False
-                for sensor_cfg in sensors:
-                    plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
-                    if plugin is None:
-                        continue
-                    result = _check_warn(plugin, sensor_cfg)
-                    if not result:
-                        flag = False
-                        # emiter.emit('mb_server_set_values', 'coils', address, [0])
-                        emiter.emit('modbus_client_write', get_write_method_by_type('coils'), address, [0], 1)
-                        break
-                    else:
-                        flag = True
+                is_shutdown_comparison = config.get('is_shutdown_comparison', True) # 停机后是否检查
+                is_pump_close_comparison = config.get('is_pump_close_comparison', True) # 关闭泵后是否检查
+                is_continuous_comparison = (not is_shutdown_comparison and not system_info["run"]) or (not is_pump_close_comparison and not is_pump_open())
+                if not is_continuous_comparison:
+                    for sensor_cfg in sensors:
+                        plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
+                        if plugin is None:
+                            continue
+                        result = _check_warn(plugin, sensor_cfg)
+                        if not result:
+                            flag = False
+                            break
+                        else:
+                            flag = True
                 if flag:
                     # emiter.emit('mb_server_set_values', 'coils', address, [1])
                     emiter.emit('modbus_client_write', get_write_method_by_type('coils'), address, [1], 1)
@@ -214,6 +217,8 @@ class PluginManager:
                         has_error = True
                     else:
                         has_warning = True
+                else:
+                    emiter.emit('mb_server_set_values', 'coils', address, [0])
         if has_error != self._has_error:
             self._has_error = has_error
             emiter.emit('on_plugin_error_change', has_error)
@@ -281,6 +286,21 @@ class PluginManager:
 
         return data
 
+    def get_sensor(self, plugin_name: str, sensor_name: str):
+        plugin = self.get_plugin_by_name(plugin_name)
+        if plugin is None:
+            return None
+        sensor = plugin.sensors.get(sensor_name)
+        return sensor
+
+    def get_sensor_value(self, plugin_name: str, sensor_name: str, key: str = 'value'):
+        sensor = self.get_sensor(plugin_name, sensor_name)
+        if sensor is None:
+            return None
+        if key == 'state':
+            return sensor.state
+        return sensor.formula_value.get(key) or sensor._format_data(key)
+
     # 检查插件是否支持写入
     def check_plugin_can_write(self, plugin_name: str) -> bool:
         plugin = self.get_plugin_by_name(plugin_name)
@@ -306,6 +326,9 @@ class PluginManager:
         data_storage = global_config['data_storage']
         if data_storage['enable']:
             schedule_cron_job(self._save_data_2_file, data_storage['cron'], path=data_storage['path'])
+            # 每天凌晨1点清理旧文件
+            schedule_cron_job(cleanup_old_files, '0 0 1 * * *', path=data_storage['path'], n=data_storage['save_days'])
+
 
     @property
     def data(self):

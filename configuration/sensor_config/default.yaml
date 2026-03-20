@@ -27,14 +27,17 @@ unit_config:
       ratios: [1, 6.895]
       units: ['kPa', 'PSI']
 variables:
-  SpecificHeat:
-    # address: 2037
+  Cp:
+    address: 2037
     description: 特定比热容
     value: 0
     values:
-      - value: 4200
+      - value: 1164  # 4200 * 998 / 3600
         description: 水
         id: 0
-      - value: 4010
+      - value: 1113 # 3968 * 1010 / 3600
         description: PG25
         id: 1
+      - value: 1096 # 3856 * 1023 / 3600
+        description: EG25
+        id: 2
