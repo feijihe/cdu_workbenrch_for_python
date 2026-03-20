@@ -1,0 +1,122 @@
+import asyncio
+from app.models.Sensor import Sensor
+from typing import Literal
+from app.utils import set_timeout, get_next_item_in_list
+
+
+BackupMode = Literal[0, 1]
+
+"""
+水泵管理类
+
+一泵一用一备
+自动轮询
+故障自动切换
+
+0: 冷备
+1: 热备
+"""
+
+class PumpManager():
+    def __init__(self, mode: BackupMode, pumps: list[Sensor], times: int):
+        self.mode = mode
+        self.pumps = pumps
+        self.polling_times = times
+        self.polling_task: asyncio.Task[None] | None = None
+        # self.current_run_pump: str | None = None
+    
+    def change_mode(self, mode):
+        if self.mode == mode:
+            return
+        self.mode = mode
+        if mode == 1:
+            # 热备，关闭自动轮询
+            self._close_polling_task()
+        else:
+            # 冷备，开启自动轮询, 关闭多余水泵
+            self._start_polling_task()
+            current_pump = self.get_run_pump()
+            for pump in self.pumps:
+                if pump is current_pump:
+                    continue
+                pump.open(0)
+    
+    def change_polling_times(self, times: int):
+        self.polling_times = times
+        if self.mode == 0:
+            self._restart_polling_task()
+
+    def get_run_pump(self):
+        from app import run_config
+
+        run_pump_value: int = run_config.config['MB_server_config']['RunPump']['value']
+        try:
+            run_pump = self.pumps[run_pump_value - 1]
+            if run_pump.state >= 4:
+                # 运行泵故障，切换到下一个  
+                run_pump = self._get_next_valid_pump(run_pump)
+                if run_pump is None:
+                    # 所有水泵故障，切换到第一个
+                    return self.pumps[0]
+                new_run_pump_value = self.pumps.index(run_pump) + 1
+                if new_run_pump_value != run_pump_value:
+                    run_config.config['MB_server_config']['RunPump']['value'] = new_run_pump_value
+                    run_config.save_config()
+                # self._restart_polling_task()
+            return run_pump
+        except IndexError:
+            return self.pumps[0]
+
+    def set_duty(self, duty: int):
+        if self.mode == 0:
+            current_pump = self.get_run_pump()
+            current_pump.open(duty)
+        else:
+            # 热备, 开启所有水泵
+            for pump in self.pumps:
+                pump.open(duty)
+    
+    async def _polling(self, step = 10):
+        current_pump = self.get_run_pump()
+        next_pump = self._get_next_valid_pump(current_pump)
+        if next_pump is None:
+            return
+        target_duty = current_pump.formula_value['DutyCycle'] or current_pump._format_data('DutyCycle')
+        start_duty = next_pump.formula_value['DutyCycle'] or next_pump._format_data('DutyCycle')
+        end_duty = target_duty
+        while start_duty == target_duty and end_duty == 0:
+            end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
+            start_duty = min(target_duty, start_duty + step * 2)
+            next_pump.open(start_duty)
+            current_pump.open(end_duty)
+            await asyncio.sleep(1)
+
+    def _restart_polling_task(self):
+        if self.polling_task:
+            self._close_polling_task()
+        self._start_polling_task()
+
+    def _start_polling_task(self):
+        if self.polling_task:
+            self._close_polling_task()
+            return
+        self.polling_task = set_timeout(self._polling, self.polling_times)
+
+    def _close_polling_task(self):
+        if self.polling_task:
+            self.polling_task.cancel()
+            self.polling_task = None
+
+    def _get_next_valid_pump(self, current_pump: Sensor):
+        """获取下一个可用的传感器ID"""
+        next_pump = get_next_item_in_list(self.pumps, current_pump)
+        if next_pump is None:
+            return None
+        
+        while next_pump.state >= 4: # type: ignore
+            next_pump = get_next_item_in_list(self.pumps, next_pump)
+            if next_pump is current_pump:
+                # 所有传感器都错误，无法切换  
+                print(f'所有传感器故障，无法切换')
+                return None
+        return next_pump
