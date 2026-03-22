@@ -10,6 +10,7 @@ class PumpSensor(Sensor):
 
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         super().__init__(name, parent_path, config, default_config)
+        self.is_init = True
         self.param_defaults = self.default_config.get('param_defaults', {})
         self.error_config = {
             5500: {
@@ -70,6 +71,9 @@ class PumpSensor(Sensor):
             if fg == 0:
                 return sensor_state['no_work']
             if fg in self.error_config:
+                if self.is_init and fg == 9000:
+                    self.is_init = False
+                    self.open(0)
                 return self.error_config[fg]['value']
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
         if 'Voltage' in self.data and self.data['Voltage'] == 0:
