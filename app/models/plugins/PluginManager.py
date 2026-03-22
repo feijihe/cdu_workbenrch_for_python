@@ -133,7 +133,10 @@ class PluginManager:
                 key = item.get('key', 'value')
                 value = computed_sensor['original_value']
                 alarm_address = item.get('alarm_address', item['address'])
-                if not compare(value, item.get(key), item['comparator']):
+                is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 停机后是否检查
+                is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
+                is_continuous_comparison = (not is_shutdown_comparison and not system_info["run"]) or (not is_pump_close_comparison and not is_pump_open())
+                if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
                     has_warning = True
                     emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
                 else:
@@ -172,7 +175,6 @@ class PluginManager:
                         result = _check_warn(plugin, sensor_cfg)
                         if not result:
                             flag = False
-                            emiter.emit('mb_server_set_values', 'coils', address, [0])
                             break
                         else:
                             flag = True
@@ -182,6 +184,8 @@ class PluginManager:
                         has_error = True
                     else:
                         has_warning = True
+                else:
+                    emiter.emit('mb_server_set_values', 'coils', address, [0])
         if has_error != self._has_error:
             self._has_error = has_error
             emiter.emit('on_plugin_error_change', has_error)

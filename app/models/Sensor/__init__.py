@@ -69,6 +69,7 @@ class Sensor(ABC):
         """计算传感器状态"""
         from app import alarm_config, system_info
         from app.models.utils import compare, is_pump_open
+        from app.models.plugins.utils import handle_trigger
         
         configs = alarm_config.config['single'].get(self.name, None)
         if configs is None:
@@ -85,8 +86,6 @@ class Sensor(ABC):
             if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
                 trigger = item.get('trigger', None)
                 if trigger is not None:
-                    from app.models.plugins.utils import handle_trigger
-                    
                     handle_trigger(trigger)
                 emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 level = item.get('level', 'warning')
