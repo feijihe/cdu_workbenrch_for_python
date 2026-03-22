@@ -69,6 +69,7 @@ class Sensor(ABC):
         """计算传感器状态"""
         from app import alarm_config, system_info
         from app.models.utils import compare, is_pump_open
+        from app.models.plugins.utils import handle_trigger
         
         configs = alarm_config.config['single'].get(self.name, None)
         if configs is None:
@@ -83,6 +84,9 @@ class Sensor(ABC):
             is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
             is_continuous_comparison = (not is_shutdown_comparison and not system_info["run"]) or (not is_pump_close_comparison and not is_pump_open())
             if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
+                trigger = item.get('trigger', None)
+                if trigger is not None:
+                    handle_trigger(trigger)
                 emiter.emit('modbus_client_write', 'write_coils', item['alarm_address'], [1], 1)
                 # emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
                 level = item.get('level', 'warning')
