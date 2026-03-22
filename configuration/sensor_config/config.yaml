@@ -2,6 +2,7 @@ auto_mode_trigger:
 - tracks:
   - address: 2050
     comparator: <
+    decimal_places: 1
     description: 回液压力低于设定值
     plugin: Pressures
     sensor: P1
@@ -14,10 +15,11 @@ auto_mode_trigger:
 - tracks:
   - address: 2051
     comparator: '>'
+    decimal_places: 1
     description: 回液压力高于设定值
     plugin: Pressures
     sensor: P1
-    value: 8
+    value: 29
   trigger:
     key: Status
     plugin: FillPumps
@@ -85,6 +87,20 @@ correction:
         description: 二次侧供水(滤网后)压力修正系数 k 值
         value: 1
   PHT1:
+    DewPoint:
+      b:
+        address: 2036
+        decimal_places: 1
+        description: 露点温度修正值
+        range:
+          from: -50
+          to: 50
+        value: 0
+      k:
+        address: 2046
+        decimal_places: 3
+        description: 露点温度修正系数 k 值
+        value: 1
     Humidity:
       b:
         address: 2037
@@ -96,7 +112,7 @@ correction:
         value: 0
       k:
         address: 2047
-        decimal_places: 3 
+        decimal_places: 3
         description: 相对湿度修正系数 k 值
         value: 1
     Temperature:
@@ -112,20 +128,6 @@ correction:
         address: 2045
         decimal_places: 3
         description: 环境温度修正系数 k 值
-        value: 1
-    DewPoint:
-      b:
-        address: 2036
-        decimal_places: 1
-        description: 露点温度修正值
-        range:
-          from: -50
-          to: 50
-        value: 0
-      k:
-        address: 2046
-        decimal_places: 3
-        description: 露点温度修正系数 k 值
         value: 1
   T1:
     value:

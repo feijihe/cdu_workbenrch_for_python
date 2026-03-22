@@ -60,12 +60,12 @@ single:
     comparator: '!='
     description: 二次侧液位低
     level: error
-    value: 0
     trigger:
       key: Status
       plugin: FillPumps
       sensor: FP1
       value: 0
+    value: 0
   P1:
   - address: 2604
     comparator: '>'
@@ -100,7 +100,7 @@ single:
   - address: 2609
     comparator: '>'
     decimal_places: 1
-    description: 二次侧水力阻抗过低
+    description: 压差过低
     is_pump_close_comparison: false
     level: error
     value: 4.4
@@ -109,6 +109,7 @@ single:
     comparator: <
     decimal_places: 1
     description: 滤网脏堵
+    is_pump_close_comparison: false
     level: error
     value: 14.5
   P5:
@@ -116,6 +117,7 @@ single:
     comparator: '>'
     decimal_places: 1
     description: 二次侧水压过低(P5)
+    is_shutdown_comparison: false
     value: 14.5
   - address: 2611
     comparator: <

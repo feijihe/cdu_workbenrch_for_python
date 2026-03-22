@@ -39,12 +39,12 @@ MB_server_config:
       description: 冷备模式水泵轮询时间间隔(s)
       value: 0
     data_type: holding_registers
-    description: 冷不模式运行的水泵
+    description: 冷备模式运行的水泵
     value: 1
   TimeZone:
     address: 41
     description: 时区设置
-    value: 0
+    value: 20
   control_mode:
     address: 11
     description: 控制模式

@@ -44,7 +44,7 @@ MB_server_config:
   TimeZone:
     address: 41
     description: 时区设置
-    value: 0
+    value: 20
   control_mode:
     address: 11
     description: 控制模式
