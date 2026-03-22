@@ -152,4 +152,4 @@ def is_pump_open():
 
     pump1_duty = plugin_manager.get_sensor_value('Pumps', 'Pump1', 'Speed') or 0
     pump2_duty = plugin_manager.get_sensor_value('Pumps', 'Pump2', 'Speed') or 0
-    return pump1_duty > 0 or pump2_duty > 0
+    return pump1_duty > 1000 or pump2_duty > 1000
