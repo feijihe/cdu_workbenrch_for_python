@@ -159,9 +159,9 @@ def create_components_routes(app: Quart, path: str):
 
     @app.route(f"{path}/system-state", methods=["GET"])
     async def get_system_state():
-        from app import system_info
+        from app import system_state
         return jsonify(get_response_data({
-            "status": 1 if system_info['run'] else 0
+            "status": 1 if system_state.state else 0
         })), 200
     
     @app.route(f"{path}/system-state", methods=["POST"])

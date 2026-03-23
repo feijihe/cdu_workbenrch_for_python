@@ -383,9 +383,9 @@ class Plugin():
         cur_run_sensor = self.sensors[current_sensor_name]
 
         def switch_sensor_run():
-            from app import system_info, run_config
+            from app import system_state, run_config
             
-            if not system_info['run'] or run_config.config['MB_server_config']['HotBackupMode']['value']:
+            if not system_state.state or run_config.config['MB_server_config']['HotBackupMode']['value']:
                 return
              # 时间为0时不切换
             if time_interval == 0:

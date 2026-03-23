@@ -143,7 +143,7 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self):
-        from app import alarm_config, system_info
+        from app import alarm_config, system_state
         from app.models.Sensor import sensor_state
         from app.models.utils import compare, is_pump_open
 
@@ -165,10 +165,10 @@ class PluginManager:
             for item in items:
                 key = item.get('key', 'value')
                 value = computed_sensor['original_value']
-                alarm_address = item.get('alarm_address', item['address'])
+                alarm_address = item.get('alarm_address', item.get('address'))
                 is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 停机后是否检查
                 is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-                is_continuous_comparison = (not is_shutdown_comparison and not system_info["run"]) or (not is_pump_close_comparison and not is_pump_open())
+                is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
                 if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
                     has_warning = True
                     # emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
@@ -197,11 +197,11 @@ class PluginManager:
 
             for config in linkages:
                 sensors = config.get('sensors', [])
-                address = config.get('address')
+                alarm_address = config.get('alarm_address', config.get('address'))
                 flag = False
                 is_shutdown_comparison = config.get('is_shutdown_comparison', True) # 停机后是否检查
                 is_pump_close_comparison = config.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-                is_continuous_comparison = (not is_shutdown_comparison and not system_info["run"]) or (not is_pump_close_comparison and not is_pump_open())
+                is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
                 if not is_continuous_comparison:
                     for sensor_cfg in sensors:
                         plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
@@ -214,14 +214,14 @@ class PluginManager:
                         else:
                             flag = True
                 if flag:
-                    # emiter.emit('mb_server_set_values', 'coils', address, [1])
-                    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), address, [1], 1)
+                    # emiter.emit('mb_server_set_values', 'coils', addralarm_addressess, [1])
+                    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [1], 1)
                     if config.get('level', 'warning') == 'error':
                         has_error = True
                     else:
                         has_warning = True
                 else:
-                    emiter.emit('mb_server_set_values', 'coils', address, [0])
+                    emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
         if has_error != self._has_error:
             self._has_error = has_error
             emiter.emit('on_plugin_error_change', has_error)
