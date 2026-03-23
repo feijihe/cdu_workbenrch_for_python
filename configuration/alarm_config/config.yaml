@@ -108,7 +108,7 @@ single:
     comparator: '>'
     decimal_places: 1
     description: 二次侧水压过低(P5)
-    is_shutdown_comparison: false
+    # is_shutdown_comparison: false
     value: 14.5
   - address: 2611
     comparator: <
