@@ -125,6 +125,7 @@ class ControlMode:
             else:
                 if self.current_mode is not None:
                     self.mode_handlers[self.current_mode]()
+                    self._auto_mode_trigger()
         
         @emiter.on('change_pause_pid')
         def change_pause_pid(value: bool):
@@ -488,7 +489,7 @@ class ControlMode:
                         break
                 if flag:
                     handle_trigger(trigger)
-            self.auto_trigger_task = set_timeout(_trigger, 2)
+            self.auto_trigger_task = set_timeout(_trigger, 1)
         self.auto_trigger_task = set_timeout(_trigger, 1)
 
     def _create_get_filtering_vlaue(self, get_value: Callable[[], float], filter_count: int = 5):

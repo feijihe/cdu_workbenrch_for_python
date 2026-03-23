@@ -163,7 +163,8 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     (params_config_key, run_config_key, alarm_config_key, sensor_config_key) = ('params_config', 'run_config', 'alarm_config', 'sensor_config')
     mb_config_store.add_store(params_config_key, params_config)
     mb_config_store.add_store(run_config_key, run_config)
-    mb_config_store.add_store(alarm_config_key, alarm_config, 'single')
+    mb_config_store.add_store(alarm_config_key, alarm_config)
+    # mb_config_store.add_store(alarm_config_key, alarm_config, 'single')
     mb_config_store.add_store(sensor_config_key, sensor_config)
 
     @mb_server_app.add_event_listener('read', 'holding_registers')

@@ -393,7 +393,7 @@ class Plugin():
             if next_sensor is None:
                 return
             # 手动模式不切换
-            if run_config.config['MB_server_config']['control_mode']['value'] == 0:
+            if run_config.config['MB_server_config']['control_mode']['value'] != 0:
                 self._switch_run(cur_run_sensor, next_sensor)
             cur_run_sensor = next_sensor
             self.switch_sensor_task = set_timeout(switch_sensor_run, time_interval)

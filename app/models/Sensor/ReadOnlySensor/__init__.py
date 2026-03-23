@@ -7,6 +7,7 @@ class ReadOnlySensor(Sensor):
     def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
+        self.error_count = 0
 
     def close(self):
         pass
@@ -22,7 +23,14 @@ class ReadOnlySensor(Sensor):
         value = to_i16(value)
         # if self.name == 'LE1' or self.name == 'LI1':
         #     return sensor_state['work']
-        if self.name not in ['LE1', 'LI1'] and (abs(value - 0) < 30 or abs(value + 2000) < 30):
+        if self.name not in ['LE1', 'LI1'] and (abs(value - 0) < 40):
+            self.error_count = 0
+            return sensor_state['error']
+        if self.type == 'temperature' and (value < -200 or value > 1200):
+            self.error_count = 0
+            return sensor_state['error']
+        self.error_count += 1
+        if self.state == sensor_state['error'] and self.error_count <= 3:
             return sensor_state['error']
     
         return super().calcul_state()

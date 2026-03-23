@@ -1,5 +1,5 @@
 Linkages:
-- address: 2622
+- alarm_address: 2622
   description: 二次侧流量异常
   is_pump_close_comparison: false
   level: error
@@ -11,34 +11,39 @@ Linkages:
     plugin: Pumps
   - address: 2623
     comparator: <
+    decimal_places: 1
     plugin: Flows
     sensor: F1
     value: 10
-- address: 2624
+- alarm_address: 2624
   description: 二次侧存在冻结风险
   level: error
   sensors:
   - address: 2624
     comparator: <
+    decimal_places: 1
     plugin: Temperatures
     sensor: T1
     value: 0
   - address: 2625
     comparator: <
+    decimal_places: 1
     plugin: Flows
     sensor: F1
     value: 5
-- address: 2626
+- alarm_address: 2626
   description: 二次侧存在冻结风险
   level: error
   sensors:
   - address: 2626
     comparator: <
+    decimal_places: 1
     plugin: Temperatures
     sensor: T3
     value: 0
   - address: 2627
     comparator: <
+    decimal_places: 1
     plugin: Flows
     sensor: F1
     value: 5
@@ -89,21 +94,7 @@ single:
     comparator: <
     decimal_places: 1
     description: 二次侧水压过高(P3)
-    value: 72.3
-  P3-P1:
-  - address: 2608
-    comparator: <
-    decimal_places: 1
-    description: 二次侧水力阻抗过高
-    is_pump_close_comparison: false
-    value: 36.3
-  - address: 2609
-    comparator: '>'
-    decimal_places: 1
-    description: 压差过低
-    is_pump_close_comparison: false
-    level: error
-    value: 4.4
+    value: 73.0
   P3-P5:
   - address: 2612
     comparator: <
@@ -124,6 +115,20 @@ single:
     decimal_places: 1
     description: 二次侧水压过高(P5)
     value: 65.3
+  P5-P1:
+  - address: 2608
+    comparator: <
+    decimal_places: 1
+    description: 二次侧水力阻抗过高
+    is_pump_close_comparison: false
+    value: 36.5
+  - address: 2609
+    comparator: '>'
+    decimal_places: 1
+    description: 压差过低
+    is_pump_close_comparison: false
+    level: error
+    value: 4.4
   PHT1:
   - Temperature: 10
     address: 2613
