@@ -48,9 +48,9 @@ def get_response_data(result):
     }
 
 def validate_system_run():
-    from app import system_info
+    from app import system_state
     
-    return system_info.get('run')
+    return system_state.state
 
 def human_readable_size(size_bytes):
     """将字节大小转换为人类可读的格式"""

@@ -10,7 +10,7 @@ from quart import Quart
 # 项目内导入
 from .controllers import create_routes
 from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
-from .models import ControlMode
+from .models import ControlMode, SystemState
 from .models.Emiter import emiter
 from .init_model import (
     init_config, 
@@ -38,9 +38,7 @@ alarm_config = init_alarm_config()
 
 _is_update_data = False  # 是否更新插件数据
 
-system_info = {
-    "run": run_config.config['MB_server_config']['system_run']['value'],
-}
+system_state = SystemState()
 
 @emiter.on("modbus_connected_change")
 def connected_change(is_connected: bool):
@@ -110,7 +108,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
             # light_manager.open('r')
             
         # 检查是否需要更新状态
-        if system_info['run'] == run_state:
+        if system_state.state == run_state:
             return False
             
         if write2mbs:
@@ -121,7 +119,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         print(f'切换系统运行状态为: {run_state}')
         
         # 更新系统信息并触发状态变化事件
-        system_info['run'] = run_state
+        # system_state.set_state(run_state)
         emiter.emit('on_change_system_run_state', run_state)
         
         return True
@@ -146,7 +144,7 @@ def on_plugin_error_change(has_error: bool):
     else:
         if buzzer:
             buzzer.close()
-        if system_info['run']:
+        if system_state.state:
             emiter.emit('change_light_state', 'r', 0)
 
 @emiter.on('on_plugin_warning_change')
@@ -249,7 +247,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # light_manager.init_lights()
             
             # 如果系统运行, 则启动插件
-            if system_info['run']:
+            if system_state.state:
                 plugin_manager.system_run()
                 on_backup_mode_time_change()
                 # light_manager.only_open('g')
