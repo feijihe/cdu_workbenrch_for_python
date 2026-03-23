@@ -313,6 +313,11 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         'special_rules': {1: [0, 1], 11: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
 
+    if system_state.state:
+        shutdown_error_address = config.get('shutdown_error', {}).get('address')
+        if shutdown_error_address:
+            mb_server_app.set_values('coils', shutdown_error_address, [1], False)
+
     mb_config_store.write_register_all()
 
     mbs_cfg = run_config.config['MB_server_config']

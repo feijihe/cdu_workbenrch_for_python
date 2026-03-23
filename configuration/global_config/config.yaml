@@ -44,3 +44,6 @@ data_storage:
   cron: '*/15 * * * * *'
   path: logs/datas
   save_days: 15
+
+shutdown_error:
+  address: 2099
