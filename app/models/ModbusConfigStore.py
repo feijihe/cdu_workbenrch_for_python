@@ -79,6 +79,7 @@ class ModbusConfigStore():
             for child in config.values():
                 if isinstance(child, dict) or isinstance(child, list):
                     self.write_register(child, key)
+            return
         address = config.get('address')
 
         data_type = config.get('data_type', 'holding_registers')
@@ -105,9 +106,9 @@ class ModbusConfigStore():
                 self.write_register(config['max'], key)
             if 'min' in config and isinstance(config['min'], dict):
                 self.write_register(config['min'], key)
-        # if 'children' in config and isinstance(config['children'], list):
-        #     for child in config['children']:
-        #         self.write_register(child, key)
+        if 'children' in config and isinstance(config['children'], list):
+            for child in config['children']:
+                self.write_register(child, key)
 
     def write_register_all(self):
         for key, data in self.datas.items():

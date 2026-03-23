@@ -72,9 +72,9 @@ def init_plugin_manager():
         Returns:
             bool: 操作是否成功
         """
-        from app import system_info
+        from app import system_state
         
-        if not system_info.get('run'):
+        if not system_state.state:
             print('系统未运行，无法控制插件')
             return False
             
@@ -278,7 +278,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
             values = [values]
         mb_server_app.set_values(data_type, address, values, is_listen)
 
-    from app import system_info
+    from app import system_state
 
     @mb_server_app.interceptors('write')
     def write_interceptor(name, address, values):
@@ -289,7 +289,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         if mb_config_store.address_in_config(name, address):
             return mb_config_store.write_interceptors(name, address, values)
 
-        if not system_info['run']:
+        if not system_state.state:
             print('系统未运行，不允许写入')
             return False
 
