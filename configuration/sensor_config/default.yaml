@@ -1,163 +1,211 @@
-auto_mode_trigger:
-  - tracks:
-    - address: 2050
-      comparator: <
-      decimal_places: 1
-      description: 回液压力低于设定值
-      plugin: Pressures
-      sensor: P1
-      value: 8
-    trigger:
-      key: Status
-      plugin: FillPumps
-      sensor: FP1
-      value: 1
-  - tracks:
-    - address: 2051
-      comparator: '>'
-      decimal_places: 1
-      description: 回液压力高于设定值
-      plugin: Pressures
-      sensor: P1
-      value: 29
-    trigger:
-      key: Status
-      plugin: FillPumps
-      sensor: FP1
-      value: 0
-correction: 
-  T1:
+correction:
+  F1:
     value:
       b:
         address: 2030
         decimal_places: 1
-        description: 二次侧回水温度修正值
-        value: 0
+        description: 一次侧流量修正值 b
         range:
-          from: -30
-          to: 30
+          from: -100
+          to: 100
+        value: 0
       k:
-        address: 2040
+        address: 2050
         decimal_places: 3
-        description: 二次侧回水温度修正系数 k 值
+        description: 一次侧流量修正系数 k
         value: 1
-  T3:
+  F2:
     value:
       b:
         address: 2031
         decimal_places: 1
-        description: 二次侧供水温度修正值
-        value: 0
+        description: 二次侧流量修正值 b
         range:
-          from: -30
-          to: 30
+          from: -100
+          to: 100
+        value: 0
       k:
-        address: 2041
+        address: 2051
         decimal_places: 3
-        description: 二次侧供水温度修正系数 k 值
+        description: 二次侧流量修正系数 k
         value: 1
   P1:
     value:
       b:
         address: 2032
         decimal_places: 1
-        description: 二次侧回水压力修正值
-        value: 0
-        range: 
-          from: -145
-          to: 145
-      k:
-        address: 2042
-        decimal_places: 3
-        description: 二次侧回水压力修正系数 k 值
-        value: 1
-  P3:
-    value:
-      b:
-        address: 2033
-        decimal_places: 1
-        description: 二次侧供水压力修正值
-        value: 0
-        range: 
-          from: -145
-          to: 145
-      k:
-        address: 2043
-        decimal_places: 3
-        description: 二次侧供水压力修正系数 k 值
-        value: 1
-  P5:
-    value:
-      b:
-        address: 2038
-        decimal_places: 1
-        description: 二次侧供水(滤网后)压力修正值
+        description: 一次侧供水压力P1修正值
         range:
           from: -145
           to: 145
         value: 0
       k:
-        address: 2048
+        address: 2052
         decimal_places: 3
-        description: 二次侧供水(滤网后)压力修正系数 k 值
+        description: 一次侧供水压力P1修正系数 k
         value: 1
-  F1:
+  P2:
+    value:
+      b:
+        address: 2033
+        decimal_places: 1
+        description: 一次侧出水压力P2修正值
+        range:
+          from: -145
+          to: 145
+        value: 0
+      k:
+        address: 2053
+        decimal_places: 3
+        description: 一次侧出水压力P2修正系数 k
+        value: 1
+  P3:
     value:
       b:
         address: 2034
         decimal_places: 1
-        description: 二次侧流量修正截距 b
+        description: 二次侧回水压力P3修正值
+        range:
+          from: -145
+          to: 145
         value: 0
-        range: 
-          from: -100
-          to: 100
       k:
-        address: 2044
+        address: 2054
         decimal_places: 3
-        description: 二次侧流量修正系数 k 值
+        description: 二次侧回水压力P3修正系数 k
         value: 1
-  PHT1:
-    Temperature:
+  P4:
+    value:
       b:
         address: 2035
         decimal_places: 1
-        description: 环境温度修正值
+        description: 二次侧供水压力P4修正值
+        range:
+          from: -145
+          to: 145
         value: 0
-        range: 
-          from: -50
-          to: 50
       k:
-        address: 2045
+        address: 2055
         decimal_places: 3
-        description: 环境温度修正系数 k 值
+        description: 二次侧供水压力P4修正系数 k
         value: 1
-    DewPoint:
+  PH1:
+    value:
       b:
         address: 2036
         decimal_places: 1
-        description: 露点温度修正值
+        description: PH值修正值
+        range:
+          from: -145
+          to: 145
         value: 0
-        range: 
+      k:
+        address: 2056
+        decimal_places: 3
+        description: PH值修正系数 k
+        value: 1
+  PHT1:
+    DewPoint:
+      b:
+        address: 2037
+        decimal_places: 1
+        description: 露点温度修正值
+        range:
           from: -50
           to: 50
+        value: 0
       k:
-        address: 2046
+        address: 2057
         decimal_places: 3
         description: 露点温度修正系数 k 值
         value: 1
     Humidity:
       b:
-        address: 2037
+        address: 2038
         decimal_places: 1
         description: 相对湿度修正值
-        value: 0
-        range: 
+        range:
           from: 0
           to: 100
+        value: 0
       k:
-        address: 2047
-        decimal_places: 3 
+        address: 2058
+        decimal_places: 3
         description: 相对湿度修正系数 k 值
+        value: 1
+    Temperature:
+      b:
+        address: 2039
+        decimal_places: 1
+        description: 环境温度修正值
+        range:
+          from: -50
+          to: 50
+        value: 0
+      k:
+        address: 2059
+        decimal_places: 3
+        description: 环境温度修正系数 k 值
+        value: 1
+  T1:
+    value:
+      b:
+        address: 2040
+        decimal_places: 1
+        description: 一次侧供水温度T1修正值
+        range:
+          from: -30
+          to: 30
+        value: 0
+      k:
+        address: 2060
+        decimal_places: 3
+        description: 一次侧供水温度T1修正系数 k 值
+        value: 1
+  T2:
+    value:
+      b:
+        address: 2041
+        decimal_places: 1
+        description: 一次侧出水温度T2修正值
+        range:
+          from: -30
+          to: 30
+        value: 0
+      k:
+        address: 2061
+        decimal_places: 3
+        description: 一次侧出水温度T2修正系数 k 值
+        value: 1
+  T3:
+    value:
+      b:
+        address: 2042
+        decimal_places: 1
+        description: 二次侧回水温度T3修正值
+        range:
+          from: -30
+          to: 30
+        value: 0
+      k:
+        address: 2062
+        decimal_places: 3
+        description: 二次侧回水温度T3修正系数 k 值
+        value: 1
+  T4:
+    value:
+      b:
+        address: 2043
+        decimal_places: 1
+        description: 二次侧供水温度T4修正值
+        range:
+          from: -30
+          to: 30
+        value: 0
+      k:
+        address: 2063
+        decimal_places: 3
+        description: 二次侧供水温度T4修正系数 k 值
         value: 1
 unit_config:
   Flows:

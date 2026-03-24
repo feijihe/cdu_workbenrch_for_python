@@ -23,7 +23,7 @@ diff_pressure_params:
     description: 压差灵敏度
     value: 0
   target_value:
-    address: 2003
+    address: 2001
     decimal_places: 1
     description: 目标压差
     max:
@@ -35,47 +35,8 @@ diff_pressure_params:
       address: 2011
       decimal_places: 1
       description: 压差可设置值的下限
-      value: 4.0
-    value: 44.0
-  target_value_key:
-    address: 2027
-    description: 目标压差选定值
-    value: 0
-    values:
-    - description: P5 - P1
-      id: 0
-      value: P5-P1
-    - description: P3 - P1
-      id: 1
-      value: P3-P1
-fan_params:
-  max:
-    address: 2025
-    description: 风扇转速上限
-    value: 100
-  min:
-    address: 2026
-    description: 风扇转速下限
-    value: 20
-  pid_config:
-    children:
-    - address: 51
-      decimal_places: 2
-      param_key: Kp
-      value: 0.85
-    - address: 52
-      decimal_places: 2
-      param_key: Ki
-      value: 0
-    - address: 53
-      decimal_places: 2
-      param_key: Kd
-      value: 0.01
-    - address: 54
-      param_key: Dt
-      value: 1
-    control: Fans
-    pid_key: fan_pid
+      value: 15
+    value: 25
 flow_params:
   pid_config:
     children:
@@ -108,13 +69,13 @@ flow_params:
       address: 2012
       decimal_places: 1
       description: 流量可设置值的上限
-      value: 60
+      value: 300
     min:
       address: 2013
       decimal_places: 1
       description: 流量可设置值的下限
-      value: 10
-    value: 30.0
+      value: 100
+    value: 189
 pump_params:
   max:
     address: 2021
@@ -124,32 +85,15 @@ pump_params:
     address: 2022
     description: 水泵转速下限
     value: 50
-return_temp_params:
+temp_params:
   dewPoint:
-    address: 2020
+    address: 2016
     decimal_places: 1
-    description: 回水温度T1防凝露安全值ΔT露
+    description: 供水温度T4防凝露安全值ΔT露
     max: 10
     value: 3
   sensitivity:
     address: 98
-    decimal_places: 1
-    description: 回水温度灵敏度
-    value: 0
-  target_value:
-    address: 2001
-    decimal_places: 1
-    description: 目标回水温度
-    value: 40.0
-supply_temp_params:
-  dewPoint:
-    address: 2016
-    decimal_places: 1
-    description: 供水温度T2防凝露安全值ΔT露
-    max: 10
-    value: 3
-  sensitivity:
-    address: 99
     decimal_places: 1
     description: 供水温度灵敏度
     value: 0
@@ -188,10 +132,10 @@ valve_params:
     max: 100
     value: 0
   opening:
-    address: 2024
+    address: 2020
     description: 待机时默认开度
     max: 100
-    value: 0
+    value: 100
   pid_config:
     children:
     - address: 65
