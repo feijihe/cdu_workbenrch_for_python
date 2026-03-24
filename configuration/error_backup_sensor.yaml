@@ -1,20 +1,20 @@
 P1:
   address: 2100
-P2:
-  address: 2101
-P3:
-  address: 2102
-P4:
-  address: 2103
-P5:
-  address: 2104
-P6:
-  address: 2105
-T1:
-  address: 2112
-T2:
-  address: 2113
-T3:
-  address: 2114
-T4:
-  address: 2115
+# P2:
+#   address: 2101
+# P3:
+#   address: 2102
+# P4:
+#   address: 2103
+# P5:
+#   address: 2104
+# P6:
+#   address: 2105
+# T1:
+#   address: 2112
+# T2:
+#   address: 2113
+# T3:
+#   address: 2114
+# T4:
+#   address: 2115

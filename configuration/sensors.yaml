@@ -332,7 +332,7 @@ plugins:
           LE1:
             attrs:
               value:
-                address: 9
+                address: 2
   - liquid: # 液位
       properties:
         name: Liquids
@@ -351,7 +351,7 @@ plugins:
           LI1:
             attrs:
               value:
-                address: 1
+                address: 0
 
 computed_devices:
   Apporach_Temperature:
