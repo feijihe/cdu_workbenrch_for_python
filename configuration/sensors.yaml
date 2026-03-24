@@ -1,51 +1,5 @@
 ---
 plugins:
-  - fan:
-      properties:
-        name: Fans
-        is_sensor: False
-        can_write: True
-        index: 100
-      config:
-        defaults:
-          count: 1
-          slave: 1
-          type: valve
-          param_defaults:
-            DutyCycle:
-              read_method: read_holding_registers
-              write_method: write_registers
-              formula: $DutyCycle / 100
-              write_formula: $value * 100
-              batch_address: 10
-              unit: '%'
-              min: 0
-              max: 100
-            Speed:
-              read_method: read_holding_registers
-              unit: V
-            Current:
-              read_method: read_holding_registers
-              unit: A
-              formula: $Current / 1000
-              decimal_places: 1
-        devices:
-          Fan1:
-            attrs:
-              DutyCycle: 
-                address: 2579
-              Speed:
-                address: 2070
-              Current:
-                address: 2071
-          Fan2:
-            attrs:
-              DutyCycle: 
-                address: 2580
-              Speed:
-                address: 2072
-              Current:
-                address: 2073
   - valve:
       properties:
         name: Valves
@@ -81,9 +35,9 @@ plugins:
           Valve1:
             attrs:
               DutyCycle:
-                address: 3424
+                address: 3426
               Voltage:
-                address: 3404
+                address: 3400
   - pump:
       properties:
         name: 'Pumps'
@@ -145,38 +99,47 @@ plugins:
               unit: A
               decimal_places: 1
               formula: $Current / 1000
-            Fg:
+            # Fg:
+            #   read_method: read_holding_registers
+            #   ignore: True
+            Temperature:
               read_method: read_holding_registers
-              ignore: True
+              unit: °C
+              decimal_places: 1
+            Voltage:
+              read_method: read_holding_registers
+              unit: V
+              formula: $Voltage / 10
+              decimal_places: 3
         devices:
           Pump1:
             attrs:
               DutyCycle:
-                address: 2576
+                address: 2192
               Speed:
-                address: 2064
+                address: 2080
               Current:
-                address: 2065
-              Fg:
-                address: 2048
-              # Temperature:
-              #   address: 2113
-              # Voltage:
-              #   address: 2112
+                address: 2081
+              # Fg:
+              #   address: 2048
+              Temperature:
+                address: 2113
+              Voltage:
+                address: 2112
           Pump2:
             attrs:
               DutyCycle:
-                address: 2577
+                address: 2193
               Speed:
-                address: 2066
+                address: 2082
               Current:
-                address: 2067
-              Fg:
-                address: 2049
-              # Temperature:
-              #   address: 2117
-              # Voltage:
-              #   address: 2116
+                address: 2083
+              # Fg:
+              #   address: 2049
+              Temperature:
+                address: 2117
+              Voltage:
+                address: 2116
   - flow:
       properties:
         name: Flows
@@ -192,7 +155,7 @@ plugins:
             value:
               read_method: read_holding_registers
               # formula: ($value - 4000) / 1000 / 16 * 595
-              formula: ($value - 4000) / 160
+              formula: ($value - 4000) / 1000 * 18.6875
               unit: L/min
               min: 0
               max: 1000
@@ -202,6 +165,10 @@ plugins:
             attrs:
               value:
                 address: 3397
+          F2:
+            attrs:
+              value:
+                address: 3398
   - pressure:
       properties:
         name: Pressures
@@ -239,27 +206,6 @@ plugins:
             attrs:
               value:
                 address: 3395
-          P5:
-            attrs:
-              value:
-                address: 3396
-          P6:
-            attrs:
-              value:
-                address: 3398
-        group_list:
-          - devices:
-              - P1
-              - P2
-            name: P1
-          - devices:
-              - P3
-              - P4
-            name: P3
-          - devices:
-              - P5
-              - P6
-            name: P5
   - temperature:
       properties:
         name: Temperatures
@@ -296,36 +242,34 @@ plugins:
             attrs:
               value:
                 address: 3331
-        group_list:
-          - devices:
-              - T1
-              - T2
-            name: T1
-          - devices:
-              - T3
-              - T4
-            name: T3
-  - fillPump: 
+          env:
+            attrs:
+              value:
+                address: 3376
+  - ph:
       properties:
-        name: FillPumps
-        is_sensor: False
-        can_write: True
+        name: PHs
+        is_sensor: True
+        can_write: False
         index: 700
       config:
         defaults:
           count: 1
           slave: 1
-          type: fillPump
+          type: ph
           param_defaults:
-            Status:
-              read_method: read_coils
-              write_method: write_coils
-              batch_address: 70
+            value:
+              read_method: read_holding_registers
+              formula: $value / 1000 * 0.875 - 3.5
+              unit: pH
+              min: 0
+              max: 14
+              decimal_places: 1
         devices:
-          FP1:
+          PH1:
             attrs:
-              Status:
-                address: 784
+              value:
+                address: 3399
   - pht: # 温湿度传感器
       properties:
         name: PHTs
@@ -415,10 +359,10 @@ computed_devices:
     type: temperature
     label: 'Approach Temperature'
     decimal_places: 1
-    name: T1-T2
+    name: T4-T1
     address: 1601
     value:
-      expression: Temperatures.T2.value - PHTs.PHT1.Temperature
+      expression: Temperatures.T4.value - Temperatures.T1.value
   Cooling_Capacity:
     unit: kW
     type: other
@@ -429,16 +373,15 @@ computed_devices:
     value:
       min: 0
       expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * $Cp * 0.6 / 10000
-  P5-P1:
+  P4-P3:
     unit: PSi
     type: pressure
     label: 'Differential Pressure'
     decimal_places: 1
-    name: P5-P1
+    name: P4-P3
     address: 1603
     value:
-      expression: Pressures.P5.value - Pressures.P1.value
-      expression_backup: Pressures.P3.value - Pressures.P1.value
+      expression: Pressures.P4.value - Pressures.P3.value
   Total_Flow:
     unit: L/Min
     type: flow
@@ -448,36 +391,27 @@ computed_devices:
     address: 1604
     value:
       expression: Flows.F1.value
-  P3-P1:
+  P1-P2:
     unit: PSI
     type: pressure
     decimal_places: 1
-    name: P3-P1
-    address: 1605
-    value:
-      expression: Pressures.P3.value - Pressures.P1.value
-      expression_backup: Pressures.P5.value - Pressures.P1.value
-  P3-P5:
-    unit: PSI
-    type: pressure
-    decimal_places: 1
-    name: P3-P5
+    name: P1-P2
     address: 1606
     value:
-      expression: Pressures.P3.value - Pressures.P5.value
-  T1-DewPoint:
-    unit: ℃
-    type: temperature
-    decimal_places: 1
-    name: T1-DewPoint
-    address: 1607
-    value:
-      expression: Temperatures.T1.value - PHTs.PHT1.DewPoint
+      expression: Pressures.P1.value - Pressures.P2.value
   T3-DewPoint:
     unit: ℃
     type: temperature
     decimal_places: 1
     name: T3-DewPoint
-    address: 1608
+    address: 1607
     value:
       expression: Temperatures.T3.value - PHTs.PHT1.DewPoint
+  T4-DewPoint:
+    unit: ℃
+    type: temperature
+    decimal_places: 1
+    name: T4-DewPoint
+    address: 1608
+    value:
+      expression: Temperatures.T4.value - PHTs.PHT1.DewPoint
