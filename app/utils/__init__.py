@@ -1,3 +1,4 @@
+from email.policy import default
 import asyncio
 from app.models.PID import PID
 from app.models.Emiter import emiter
@@ -308,7 +309,7 @@ def _parse_path(path: str) -> list[str | int]:
     
     return keys
 
-def get_dict_value_by_path(dict_data: dict[str, Any], path: str) -> Any | None:
+def get_dict_value_by_path(dict_data: dict[str, Any], path: str) -> Any:
     """
     根据路径获取字典中的值，支持[]格式的数组索引
     
