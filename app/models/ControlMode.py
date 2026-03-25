@@ -94,8 +94,8 @@ class ControlMode:
         self.mode_handlers = {
             0: self.manual_mode,
             1: self.flow_temp,
-            3: self.flow,
-            4: self.diff_pressure_temp
+            2: self.flow,
+            3: self.diff_pressure_temp
         }
         self.current_mode = None
         self.set_current_mode(option["mode"])
