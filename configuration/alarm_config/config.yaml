@@ -6,11 +6,13 @@ Linkages:
   - DutyCycle: 30
     address: 2634
     comparator: '>'
+    description: 二次侧流量异常--水泵开度
     key: DutyCycle
     plugin: Pumps
   - address: 2635
     comparator: <
     decimal_places: 1
+    description: 二次侧流量异常--二次侧流量
     plugin: Flows
     sensor: F1
     value: 10
@@ -21,12 +23,14 @@ Linkages:
   - address: 2636
     comparator: <
     decimal_places: 1
+    description: 一次侧存在冻结风险(T1)--一次测供水温度
     plugin: Temperatures
     sensor: T1
     value: 0
   - address: 2637
     comparator: <
     decimal_places: 1
+    description: 一次侧存在冻结风险(T1)--一次侧流量
     plugin: Flows
     sensor: F1
     value: 10
@@ -37,12 +41,14 @@ Linkages:
   - address: 2638
     comparator: <
     decimal_places: 1
+    description: 一次侧存在冻结风险(T2)--一次测出水温度
     plugin: Temperatures
     sensor: T2
     value: 0
   - address: 2639
     comparator: <
     decimal_places: 1
+    description: 一次侧存在冻结风险(T2)--一次侧流量
     plugin: Flows
     sensor: F1
     value: 10
@@ -53,12 +59,14 @@ Linkages:
   - address: 2640
     comparator: <
     decimal_places: 1
+    description: 二次侧存在冻结风险(T3)--二次测回水温度
     plugin: Temperatures
     sensor: T3
     value: 0
   - address: 2641
     comparator: <
     decimal_places: 1
+    description: 二次侧存在冻结风险(T3)--二次侧回水流量
     plugin: Flows
     sensor: F1
     value: 10
@@ -69,12 +77,14 @@ Linkages:
   - address: 2642
     comparator: <
     decimal_places: 1
+    description: 二次侧存在冻结风险(T4)--二次测供水温度
     plugin: Temperatures
     sensor: T4
     value: 0
   - address: 2643
     comparator: <
     decimal_places: 1
+    description: 二次侧存在冻结风险(T4)--二次侧供水流量
     plugin: Flows
     sensor: F1
     value: 10
