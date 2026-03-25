@@ -55,40 +55,8 @@ plugins:
               write_method: write_registers
               batch_address: 30
               unit: '%'
-              formula: 
-                - range: 
-                    from: 0
-                    to: 1
-                  formula: 0
-                - range: 
-                    from: 1
-                    to: 500
-                  formula: 100
-                - range: 
-                    from: 500
-                    to: 1500
-                  formula: 0
-                - range:
-                    from: 1500
-                    to: 8500
-                  formula: ($DutyCycle / 100) * 5 / 7 + 39.3
-                - range:
-                    from: 8500
-                    to: 10000
-                  formula: 100
-              write_formula: 
-                - range:
-                    from: 0
-                    to: 1
-                  formula: 600
-                - range:
-                    from: 1
-                    to: 50
-                  formula: 1500
-                - range: 
-                    from: 50
-                    to: 100
-                  formula: '($value * 1.4 - 55) * 100'
+              # formula: $DutyCycle
+              # write_formula: $value
               min: 0
               max: 100
             Speed:
@@ -110,7 +78,7 @@ plugins:
               read_method: read_holding_registers
               unit: V
               formula: $Voltage / 10
-              decimal_places: 3
+              decimal_places: 1
         devices:
           Pump1:
             attrs:
