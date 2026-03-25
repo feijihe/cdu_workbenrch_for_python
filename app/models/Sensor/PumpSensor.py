@@ -51,6 +51,8 @@ class PumpSensor(Sensor):
         from app.utils import set_timeout
 
         current_duty_cycle = self._format_data('DutyCycle')
+        if current_duty_cycle == 0:
+            return
 
         def close_pump(duty):
             if duty <= 0:
