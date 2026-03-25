@@ -9,6 +9,7 @@ from .GroupManager import GroupManager
 
 class AddressConfigItem(TypedDict):
     address: int
+    type: str
     description: str
 
 class Plugin():
@@ -148,6 +149,7 @@ class Plugin():
                     emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), map_address, write_value, 1)
                     self._address_config_list.append({
                         "address": map_address,
+                        "type": "holding_registers",
                         "description": f"{sensor.name} {key}"
                     })
                 else:
@@ -163,6 +165,7 @@ class Plugin():
             if is_init:
                 self._address_config_list.append({
                     "address": state_address,
+                    "type": "holding_registers",
                     "description": f"{sensor.name} State"
                 })
             state = sensor.state
