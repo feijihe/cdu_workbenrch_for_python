@@ -190,7 +190,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
                 pass
 
         address_handlers = {
-            SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0]), False),
+            # SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0]), False),
             RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
             # CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False)
         }
@@ -231,6 +231,9 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
             if values[0]:
                 mb_config_store.reset_register_config_by_key(params_config_key)
             return
+        
+        if address == SYSTEM_RUN_STATE_ADDRESS: 
+            emiter.emit('change_system_run_state', bool(values[0]), False),
 
         def change_BACKUP_MODE(value):
             if not value:
