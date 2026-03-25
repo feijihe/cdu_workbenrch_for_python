@@ -37,17 +37,17 @@ diff_pressure_params:
       description: 压差可设置值的下限
       value: 4.0
     value: 44.0
-  target_value_key: 
+  target_value_key:
     address: 2027
     description: 目标压差选定值
     value: 0
     values:
-      - description: P5 - P1
-        id: 0
-        value: P5-P1
-      - description: P3 - P1
-        id: 1
-        value: P3-P1
+    - description: P5 - P1
+      id: 0
+      value: P5-P1
+    - description: P3 - P1
+      id: 1
+      value: P3-P1
 fan_params:
   max:
     address: 2025
@@ -129,29 +129,45 @@ return_temp_params:
     address: 2020
     decimal_places: 1
     description: 回水温度T1防凝露安全值ΔT露
-    max: 10
-    value: 3
+    max: 20
+    value: 15
   sensitivity:
     address: 98
     decimal_places: 1
     description: 回水温度灵敏度
+    max: 1
+    min: -1
     value: 0
   target_value:
     address: 2001
     decimal_places: 1
     description: 目标回水温度
+    max:
+      address: 2028
+      decimal_places: 1
+      description: 二次侧回水温度设定点范围上限
+      max: 100
+      value: 50
+    min:
+      address: 2029
+      decimal_places: 1
+      description: 二次侧回水温度设定点范围下限
+      max: 100
+      value: 0
     value: 40.0
 supply_temp_params:
   dewPoint:
     address: 2016
     decimal_places: 1
     description: 供水温度T2防凝露安全值ΔT露
-    max: 10
+    max: 20
     value: 3
   sensitivity:
     address: 99
     decimal_places: 1
     description: 供水温度灵敏度
+    max: 1
+    min: -1
     value: 0
   target_value:
     address: 2000
