@@ -222,6 +222,13 @@ unit_config:
     converter: 
       ratios: [1, 6.895]
       units: ['kPa', 'PSI']
+  Temperatures:
+    address: 2073
+    converter:
+      ratios: [1, 6.895]
+      units: ['kPa', 'PSI']
+    description: 温度单位
+    value: 0
 variables:
   Cp:
     address: 2072

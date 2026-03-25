@@ -96,6 +96,8 @@ temp_params:
     address: 98
     decimal_places: 1
     description: 供水温度灵敏度
+    max: 1
+    min: -1
     value: 0
   target_value:
     address: 2000
