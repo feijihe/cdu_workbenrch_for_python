@@ -223,7 +223,7 @@ def get_write_value(value, config):
             write_value = int(evaluate_expression(expression))
         except Exception as e:
             raise ValueError(f"写入公式计算失败: {str(e)}") from e
-    return write_value
+    return int(write_value)
 
 def get_variable_value(var_name):
     from app import sensor_config
