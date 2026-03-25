@@ -100,11 +100,12 @@ single:
     comparator: '!='
     description: 二次侧液位低
     level: error
-    trigger:
-      key: Status
-      plugin: FillPumps
-      sensor: FP1
-      value: 0
+    value: 0
+  LI2:
+  - address: 2603
+    comparator: '!='
+    description: 二次侧缺水
+    level: error
     value: 0
   P1:
   - address: 2604

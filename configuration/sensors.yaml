@@ -352,6 +352,10 @@ plugins:
             attrs:
               value:
                 address: 0
+          LI2:
+            attrs:
+              value:
+                address: 1
 
 computed_devices:
   Apporach_Temperature:
