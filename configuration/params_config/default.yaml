@@ -43,18 +43,18 @@ flow_params:
     - address: 61
       decimal_places: 2
       param_key: Kp
-      value: 0.12
+      value: 0.1
     - address: 62
       decimal_places: 2
       param_key: Ki
-      value: 0.0
+      value: 0
     - address: 63
       decimal_places: 2
       param_key: Kd
-      value: 0
+      value: 0.35
     - address: 64
       param_key: Dt
-      value: 1
+      value: 2
     pid_key: flow_pid
   sensitivity:
     address: 97
@@ -141,7 +141,7 @@ valve_params:
     - address: 65
       decimal_places: 2
       param_key: Kp
-      value: 0.3
+      value: 1
     - address: 66
       decimal_places: 2
       param_key: Ki
