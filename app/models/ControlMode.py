@@ -6,7 +6,7 @@ from typing import TypedDict, Literal, Callable
 from app.utils import set_timeout, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
-from app.models import PID
+from app.models import PID, PumpManager
 
 """
 {
@@ -48,6 +48,7 @@ class ControlMode:
     def __init__(self,
                  plugin_manager: PluginManager,
                  pid_controllers: dict[str, PID],
+                 pump_manager: PumpManager,
                  params_config: FileStore,
                  run_config: FileStore,
                  option: Option = {"mode": 0}):
@@ -71,9 +72,9 @@ class ControlMode:
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
-        self.pid_controllers = pid_controllers
+        self.pump_manager = pump_manager
+        self.pid_controllers = pid_controllers or {}
         self.params_config = params_config
-        self._pause_pid = False
         self.control_config = {
             'valve': {
                 "task": None,
@@ -113,11 +114,7 @@ class ControlMode:
             else:
                 if self.current_mode is not None:
                     self.mode_handlers[self.current_mode](self.current_mode)
-        
-        @emiter.on('change_pause_pid')
-        def change_pause_pid(value: bool):
-            self._pause_pid = value
-        
+
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
         self.plugin_manager = plugin_manager
@@ -227,9 +224,6 @@ class ControlMode:
             return -1
         def _seek_task():
             if self.is_can_control(mode):
-                if self._pause_pid:
-                    _task = set_timeout(_seek_task, 1)
-                    return
                 sensor_id = get_run_pump_id() if plugin_name == 'Pumps' else None
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None

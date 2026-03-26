@@ -1,8 +1,7 @@
 import asyncio
 from app.models.Sensor import Sensor
 from typing import Literal
-from app.utils import set_timeout, get_next_item_in_list
-
+from app.utils import get_next_item_in_list, set_interval_fn
 
 BackupMode = Literal[0, 1]
 
@@ -18,18 +17,28 @@ BackupMode = Literal[0, 1]
 """
 
 class PumpManager():
-    def __init__(self, mode: BackupMode, pumps: list[Sensor], times: int):
-        self.mode = mode
-        self.pumps = pumps
+    def __init__(self, times: int):
+        self.mode = 0
+        self.pumps: list[Sensor] = []
         self.polling_times = times
         self.polling_task: asyncio.Task[None] | None = None
+        self.switching: bool = False
         # self.current_run_pump: str | None = None
     
+    def init_pumps(self, pumps: list[Sensor]):
+        self.pumps = pumps
+        self.init_polling_task()
+
     def change_mode(self, mode):
+        mode = int(mode)
+        print('change mode to', mode)
         if self.mode == mode:
             return
         self.mode = mode
-        if mode == 1:
+        self.init_polling_task()
+    
+    def init_polling_task(self):
+        if self.mode == 1:
             # 热备，关闭自动轮询
             self._close_polling_task()
         else:
@@ -68,6 +77,8 @@ class PumpManager():
             return self.pumps[0]
 
     def set_duty(self, duty: int):
+        if self.switching:
+            return
         if self.mode == 0:
             current_pump = self.get_run_pump()
             current_pump.open(duty)
@@ -84,12 +95,18 @@ class PumpManager():
         target_duty = current_pump.formula_value['DutyCycle'] or current_pump._format_data('DutyCycle')
         start_duty = next_pump.formula_value['DutyCycle'] or next_pump._format_data('DutyCycle')
         end_duty = target_duty
-        while start_duty == target_duty and end_duty == 0:
+        if self.switching:
+            return
+        self.switching = True
+        while start_duty != target_duty or end_duty != 0:
             end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
             start_duty = min(target_duty, start_duty + step * 2)
             next_pump.open(start_duty)
             current_pump.open(end_duty)
             await asyncio.sleep(1)
+        from app import run_config
+        run_config.config['MB_server_config']['RunPump']['value'] = self.pumps.index(next_pump) + 1
+        self.switching = False
 
     def _restart_polling_task(self):
         if self.polling_task:
@@ -97,10 +114,11 @@ class PumpManager():
         self._start_polling_task()
 
     def _start_polling_task(self):
+        if not self.pumps:
+            return
         if self.polling_task:
             self._close_polling_task()
-            return
-        self.polling_task = set_timeout(self._polling, self.polling_times)
+        self.polling_task = set_interval_fn(self._polling, self.polling_times)
 
     def _close_polling_task(self):
         if self.polling_task:

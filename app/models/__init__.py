@@ -14,7 +14,8 @@ __all__ = [
     'TimeZoneClock',
     'IpControl',
     'ModbusConfigStore',
-    'SystemState'
+    'SystemState',
+    'PumpManager'
 ]
 
 from .ModbusClient.ModbusTcpClient import ModbusTcpClient
@@ -33,3 +34,4 @@ from .TimeZoneClock import TimeZoneClock
 from .Ip_ctl import IpControl
 from .ModbusConfigStore import ModbusConfigStore
 from .SystemState import SystemState
+from .PumpManager import PumpManager
