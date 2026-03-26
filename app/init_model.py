@@ -216,15 +216,9 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
             address: 寄存器地址
             values: 写入的值列表
         """
-        def change_RUN_PUMP_ADDRESS(value):
-            # 冷备模式关闭另一个水杯
-            if not run_config.config['MB_server_config']['HotBackupMode']['value']:
-                emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(value))
-                pass
 
         address_handlers = {
             SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0]), False),
-            # RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
             # CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False)
         }
         
