@@ -283,14 +283,6 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     @mb_server_app.interceptors('write')
     def write_interceptor(name, address, values):
         if name == 'coils':
-            if address == 700 and values[0] == 1: # 补液泵
-                from app import plugin_manager
-                from app.models.Sensor import sensor_state
-
-                liquid_state = plugin_manager.get_sensor_value('Liquids', 'LI1', 'state')
-                if liquid_state == sensor_state['error']:
-                    print(f'[fill pump - open] Liquid error, can not open fill pump.')
-                    return False
             return True
         if address in [SYSTEM_RUN_STATE_ADDRESS, RUN_PUMP_ADDRESS, CONTROL_MODE_ADDRESS, TIME_ZONE_ADDRESS]:
             return True
@@ -309,7 +301,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     
     mb_server_app.set_intercept_rules({
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
-        'special_rules': {1: [0, 1], 11: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
+        'special_rules': {1: [0, 1], 10: [0, 1, 2, 3]}  # 地址1的特殊值规则
     })
 
     if system_state.state:

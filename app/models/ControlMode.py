@@ -110,11 +110,12 @@ class ControlMode:
             if not run_state:
                 # 系统停止时，取消所有任务
                 self._cancel_task()
+                self.reset_state()
                 self.pump_manager._close_polling_task()
             else:
                 if self.current_mode is not None:
                     self.mode_handlers[self.current_mode](self.current_mode)
-                self.pump_manager._close_polling_task()
+                self.pump_manager._start_polling_task()
 
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""

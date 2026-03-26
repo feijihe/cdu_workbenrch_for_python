@@ -20,7 +20,7 @@ from .init_model import (
     init_modbus_server, 
     init_modbus_clients, 
     # init_run_config, 
-    # init_light_manager,
+    init_light_manager,
     init_alarm_config,
 )
 
@@ -37,7 +37,7 @@ times_config = run_config.config['MB_server_config']['RunPump']['children']
 timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
 pump_manager = PumpManager(timeout_interval)
 # run_config = init_run_config()
-# light_manager = init_light_manager()
+light_manager = init_light_manager()
 alarm_config = init_alarm_config()
 
 _is_update_data = False  # 是否更新插件数据
@@ -58,37 +58,6 @@ def connected_change(is_connected: bool):
     else:
         print('Modbus连接已断开, 取消插件数据更新任务')
 
-# @emiter.on('switch_run_sensor')
-# async def switch_run_sensor(plugin_name: str, stop_sensor: Sensor, start_sensor: Sensor, step: int = 10):
-#     """
-#     切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
-#     等新水泵运行到指定时间，再关闭旧水泵，
-#     最后把占空比调回原来的比例。
-#     """
-#     if plugin_name == 'Pumps':
-#         try:
-#             value = int(start_sensor.name[4:])
-#             if value != run_config.config['MB_server_config']['RunPump']['value']:
-#                 run_config.config['MB_server_config']['RunPump']['value'] = value
-#                 run_config.save_config()
-#                 target_duty = stop_sensor._format_data('DutyCycle')
-#                 start_duty = start_sensor._format_data('DutyCycle')
-#                 end_duty = target_duty
-#                 emiter.emit('change_pause_pid', True)
-#                 while True:
-#                     end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
-#                     start_duty = min(target_duty, start_duty + step * 2)
-#                     emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": start_duty}, start_sensor.name, False)
-#                     emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": end_duty}, stop_sensor.name, False)
-#                     if start_duty == target_duty and end_duty == 0:
-#                         break
-#                     await asyncio.sleep(1)
-#         except Exception:
-#             import traceback
-#             traceback.print_exc()
-#         finally:
-#             emiter.emit('change_pause_pid', False)
-
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     """切换系统运行状态
@@ -104,12 +73,12 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         if run_state:
             plugin_manager.system_run()
             # on_backup_mode_time_change()
-            # light_manager.close('r')
-            # light_manager.open('g')
+            light_manager.close('r')
+            light_manager.open('g')
         else:
             plugin_manager.system_stop()
-            # light_manager.close('g')
-            # light_manager.open('r')
+            light_manager.close('g')
+            light_manager.open('r')
             
         # 检查是否需要更新状态
         if system_state.state == run_state:
@@ -158,8 +127,7 @@ def on_plugin_warning_change(has_warning: bool):
     Args:
         has_warning: 是否有警告
     """
-    # light_manager.open('y') if has_warning else light_manager.close('r')
-    pass
+    light_manager.open('y') if has_warning else light_manager.close('r')
 
 def get_timeout_interval():
     """获取当前运行泵的超时时间间隔"""
@@ -179,7 +147,9 @@ def on_modbus_config_change(data_type, address: int, path: str, value: int):
         return
     if 'TimeZone' in path:
         emiter.emit('change_time_zone', value)
-    return True
+        return
+    if 'pid' in path:
+        emiter.emit('on_pid_change', path)
 
 def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
@@ -228,16 +198,15 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             global buzzer 
             buzzer = Buzzer()
             # 初始化插件
-            # light_manager.init_lights()
+            light_manager.init_lights()
             
             # 如果系统运行, 则启动插件
             if system_state.state:
                 plugin_manager.system_run()
                 # on_backup_mode_time_change()
-                # light_manager.only_open('g')
+                light_manager.only_open('g')
             else:
-                pass
-                # light_manager.only_open('r')
+                light_manager.only_open('r')
             
             # 定义插件数据更新函数
             def run_update_plugin_data():
