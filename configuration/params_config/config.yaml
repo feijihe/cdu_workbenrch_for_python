@@ -16,10 +16,10 @@ diff_pressure_params:
       value: 20
     - address: 76
       value: 100
+    pid_key: pressure_pid
   target_value:
     address: 2002
     decimal_places: 1
-    pid_key: pressure_pid
     value: 5.8
 flow_params:
   pid_config:
@@ -39,10 +39,10 @@ flow_params:
       value: 20
     - address: 66
       value: 100
+    pid_key: flow_pid
   target_value:
     address: 2000
     decimal_places: 1
-    pid_key: flow_pid
     value: 99.0
 temp_params:
   pid_config:
@@ -62,10 +62,10 @@ temp_params:
       value: 20
     - address: 56
       value: 100
+    pid_key: temp_pid
   target_value:
     address: 2001
     decimal_places: 1
-    pid_key: temp_pid
     value: 32
 valve_params:
   target_value:
