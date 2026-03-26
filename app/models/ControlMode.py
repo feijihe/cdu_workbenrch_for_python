@@ -110,10 +110,11 @@ class ControlMode:
             if not run_state:
                 # 系统停止时，取消所有任务
                 self._cancel_task()
-                self.reset_state()
+                self.pump_manager._close_polling_task()
             else:
                 if self.current_mode is not None:
                     self.mode_handlers[self.current_mode](self.current_mode)
+                self.pump_manager._close_polling_task()
 
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -224,7 +225,7 @@ class ControlMode:
             return -1
         def _seek_task():
             if self.is_can_control(mode):
-                sensor_id = get_run_pump_id() if plugin_name == 'Pumps' else None
+                sensor_id = None
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
                 dt = self._seek(config, pid_obj, sensor_id, current_value, target_value)
@@ -235,9 +236,12 @@ class ControlMode:
     def _seek(self, config, pid_obj: PID, sensor_id: str | None, current_value: float, target_value):
         plugin_name = config.get('plugin_name', '')
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
-        emiter.emit('plugin_control_by_name', plugin_name, {
-            "DutyCycle": duty_cycle
-        }, sensor_id, False, True)
+        if plugin_name == 'Pumps':
+            self.pump_manager.set_duty(duty_cycle)
+        else:
+            emiter.emit('plugin_control_by_name', plugin_name, {
+                "DutyCycle": duty_cycle
+            }, None)
 
         config['last_value'] = duty_cycle
         return pid_obj.dt
@@ -331,15 +335,3 @@ class ControlMode:
         dew_point = sensor.get_cdu_data()["DewPoint"]
         
         return dew_point_temp + dew_point
-
-def get_run_pump_id():
-    from app import run_config
-
-    mbs_cfg = run_config.config['MB_server_config']
-    is_hot_mode = mbs_cfg["HotBackupMode"]['value']
-    if is_hot_mode:
-        return None
-    
-    run_pump_id = mbs_cfg["RunPump"]['value']
-
-    return f'Pump{run_pump_id}'

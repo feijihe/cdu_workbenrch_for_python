@@ -23,7 +23,7 @@ diff_pressure_params:
     description: 压差灵敏度
     value: 0
   target_value:
-    address: 2001
+    address: 2000
     decimal_places: 1
     description: 目标压差
     max:
