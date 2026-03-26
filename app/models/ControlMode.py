@@ -134,6 +134,7 @@ class ControlMode:
         if self.current_mode == mode:
             return True
         if mode == 0:
+            self.reset_state()
             if self._check_light_state_task is not None:
                 self._check_light_state_task.cancel()
         else:
@@ -166,8 +167,15 @@ class ControlMode:
         return self.system_running and self.current_mode == mode
     
     def manual_mode(self, mode = 0):
-        if not self.is_can_control(mode):
-            return
+        emiter.emit('plugin_control_by_name', 'Fans', {
+            "DutyCycle": 0
+        })
+        emiter.emit('plugin_control_by_name', 'Valves', {
+            "DutyCycle": 0
+        })
+        for pump in self.pump_manager.pumps:
+            pump.open(0)
+        
         if self._auto_switch_auto_mode['value']:
             self._switch_auto_mode()
 
