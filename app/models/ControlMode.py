@@ -111,8 +111,10 @@ class ControlMode:
             if not run_state:
                 # 系统停止时，取消所有任务
                 self._cancel_task()
+                self.pump_manager._close_polling_task()
             else:
                 self._tasks = self.mode_handlers[self.current_mode]()
+                self.pump_manager._start_polling_task()
 
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -238,9 +240,12 @@ class ControlMode:
             print(f"pid_obj is None, plugin_name: {plugin_name}")
             return -1
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
-        emiter.emit('plugin_control_by_name', plugin_name, {
-            "DutyCycle": duty_cycle
-        }, get_run_pump_id() if plugin_name == 'Pumps' else None)
+        if plugin_name == 'Pumps':
+            self.pump_manager.set_duty(duty_cycle)
+        else:
+            emiter.emit('plugin_control_by_name', plugin_name, {
+                "DutyCycle": duty_cycle
+            }, None)
 
         config['last_value'] = duty_cycle
         return pid_obj.dt
@@ -324,32 +329,3 @@ class ControlMode:
         dew_point = self.plugin_manager.get_sensor_value('PHTs', 'PHT1', 'DewPoint') or 0
         
         return dew_point_temp + dew_point
-
-def get_run_pump_id():
-    from app import run_config
-    from app.utils import get_next_item_in_list
-
-    mbs_cfg = run_config.config['MB_server_config']
-    is_hot_mode = mbs_cfg["HotBackupMode"]['value']
-    if is_hot_mode:
-        return None
-    
-    run_pump_id = mbs_cfg["RunPump"]['value']
-    pump_name = f'Pump{run_pump_id}'
-
-    from app import plugin_manager
-
-    pump_plugin = plugin_manager.get_plugin_by_name("Pumps")
-    if pump_plugin is None:
-        return None
-    
-    pump_sensor = pump_plugin.get_sensor_by_name(pump_name)
-    if pump_sensor is None:
-        return None
-    if pump_sensor.state >= 4:
-        next_sensor = get_next_item_in_list(pump_plugin.get_sensors, pump_sensor)
-        if next_sensor is None:
-            return None
-        return next_sensor.name
-
-    return pump_name

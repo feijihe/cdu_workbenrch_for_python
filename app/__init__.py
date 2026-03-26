@@ -160,24 +160,13 @@ def on_plugin_warning_change(has_warning: bool):
     """
     light_manager.open('y') if has_warning else light_manager.close('r')
 
-# def pump_start_auto_switch():
-#     """启动自动切换泵"""
-#     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
-#     if not pump_plugin:
-#         return
-
-#     cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
-#     cur_run_pump_name = f'Pump{cur_run_pump}'
-#     all_pump_name_list = list(pump_plugin.sensors.keys())
-#     times_config = run_config.config['MB_server_config']['RunPump']['children']
-#     timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
-#     pump_plugin.auto_switch(cur_run_pump_name, all_pump_name_list, timeout_interval)
-
-@emiter.on('on_backup_mode_time_change')
-def on_backup_mode_time_change():
-    is_hot_backup_mode = run_config.config['MB_server_config']['HotBackupMode']['value']
-    # if not is_hot_backup_mode:
-    #     pump_start_auto_switch()
+def get_timeout_interval():
+    """获取当前运行泵的超时时间间隔"""
+    times_config = run_config.config['MB_server_config']['RunPump']['children']
+    timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+    if timeout_interval <= 0:
+        return 0
+    return timeout_interval
 
 @emiter.on('on_modbus_config_change')
 def on_modbus_config_change(data_type, address: int, path: str, value: int):
@@ -185,24 +174,13 @@ def on_modbus_config_change(data_type, address: int, path: str, value: int):
         emiter.emit('change_control_mode', value, False)
         return
     if 'RunPump.children' in path:
-        emiter.emit('on_backup_mode_time_change')
-        return 
+        pump_manager.change_polling_times(get_timeout_interval())
+        return
     if 'TimeZone' in path:
         emiter.emit('change_time_zone', value)
         return
     if 'pid' in path:
         emiter.emit('on_pid_change', path)
-
-# @emiter.on('on_backup_mode_change')
-# def on_backup_mode_change(value: bool):
-#     pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
-#     if not pump_plugin:
-#         return
-#     if not value:
-#         pump_plugin.cancel_auto_switch()
-#         pump_start_auto_switch()
-#     else:
-#         pump_plugin.cancel_auto_switch()
 
 def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
@@ -256,7 +234,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 如果系统运行, 则启动插件
             if system_state.state:
                 plugin_manager.system_run()
-                on_backup_mode_time_change()
+                # on_backup_mode_time_change()
                 light_manager.only_open('g')
             else:
                 light_manager.only_open('r')
