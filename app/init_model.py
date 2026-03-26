@@ -181,6 +181,7 @@ def init_modbus_config_store(run_config, params_config, alarm_config, sensor_con
 
 def init_modbus_server(config, run_config, params_config, alarm_config, sensor_config):
     """初始化Modbus服务器"""
+    from app import pump_manager
     from .models import MBServerApp
     from .models.ModbusConfigStore import mb_config_store
     mb_server_app = MBServerApp(
@@ -223,7 +224,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
 
         address_handlers = {
             SYSTEM_RUN_STATE_ADDRESS: lambda: emiter.emit('change_system_run_state', bool(values[0]), False),
-            RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
+            # RUN_PUMP_ADDRESS: lambda: change_RUN_PUMP_ADDRESS(values[0]),
             # CONTROL_MODE_ADDRESS: lambda: emiter.emit('change_control_mode', values[0], False)
         }
         
@@ -265,11 +266,12 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
             return
 
         def change_BACKUP_MODE(value):
-            if not value:
-                cur_pump = run_config.config['MB_server_config']['RunPump'].get('value', '0')
-                # 冷备模式关闭另一个水杯
-                emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(cur_pump))
-            emiter.emit('on_backup_mode_change', value)
+            # if not value:
+            #     cur_pump = run_config.config['MB_server_config']['RunPump'].get('value', '0')
+            #     # 冷备模式关闭另一个水杯
+            #     emiter.emit('plugin_control_close_other_sensors', 'Pumps', str(cur_pump))
+            # emiter.emit('on_backup_mode_change', value)
+            pump_manager.change_mode(value)
 
         # 执行对应的处理函数
         if address == BACKUP_MODE_ADDRESS:
@@ -357,8 +359,9 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     mb_config_store.read_register()
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
-    from app import on_backup_mode_change
-    on_backup_mode_change(is_hot_backup_mode)
+    # from app import on_backup_mode_change
+    # on_backup_mode_change(is_hot_backup_mode)
+    pump_manager.change_mode(is_hot_backup_mode)
 
     clock = init_time_zone_clock()
     clock.start()
