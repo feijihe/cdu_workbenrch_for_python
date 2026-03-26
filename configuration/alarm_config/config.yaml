@@ -219,7 +219,7 @@ single:
   - address: 2623
     comparator: <
     decimal_places: 1
-    description: 一次侧供水温度低温告警(T1)
+    description: 一次侧供水温度高温告警(T1)
     value: 45
   - address: 2624
     comparator: '>'
