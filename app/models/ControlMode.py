@@ -231,6 +231,10 @@ class ControlMode:
 
         def _seek_task():
             if self.is_can_control(mode):
+                # 当水泵切换中时，不控制水泵
+                if config['plugin_name'] == 'Pumps' and self.pump_manager.switching:
+                    set_timeout(_seek_task, 1)
+                    return
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
                 dt = self._seek(config, pid_name, current_value, target_value)
