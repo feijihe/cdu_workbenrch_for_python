@@ -176,9 +176,9 @@ class ControlMode:
         emiter.emit('plugin_control_by_name', 'Fans', {
             "DutyCycle": 0
         })
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": 0
-        })
+        # emiter.emit('plugin_control_by_name', 'Valves', {
+        #     "DutyCycle": 0
+        # })
         for pump in self.pump_manager.pumps:
             pump.open(0)
         
@@ -211,7 +211,7 @@ class ControlMode:
         self._seek_diff_pressure(mode)
     
     def _seek_temp(self, mode):
-        pid_key = get_dict_value_by_path(self.params_config.config, 'temp_params.pid_config.pid_key')
+        pid_key = get_dict_value_by_path(self.params_config.config, 'valve_params.pid_config.pid_key')
         def get_target_temp():
             return get_dict_value_by_path(self.params_config.config, 'temp_params.target_value.value')
         self._seek_by_sensor(mode, self.control_config['valve'], pid_key, self._get_current_temperature, get_target_temp)
