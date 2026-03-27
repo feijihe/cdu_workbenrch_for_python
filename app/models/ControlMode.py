@@ -309,6 +309,10 @@ class ControlMode:
                     """
                     调水泵
                     """
+                    # 当水泵切换中时，不控制水泵
+                    if self.pump_manager.switching:
+                        set_timeout(_flow, 1)
+                        return
                     # await self._close_valve() # 先关闭比例阀
                     pid_name = 'flow_pid' if is_flow else 'pressure_pid'
                     dt = self._seek(pump_config, pid_name, current_value, target_value, sensor_id, sensitivity_value)
@@ -333,7 +337,8 @@ class ControlMode:
 
         def _seek_task():
             if self.is_can_control(mode):
-                if self._pause_pid:
+                # 当水泵切换中时，不控制水泵
+                if config['plugin_name'] == 'Pumps' and self.pump_manager.switching:
                     set_timeout(_seek_task, 1)
                     return
                 current_value = get_current_value()
