@@ -40,6 +40,8 @@ light_config = {
     }
 }
 
+valve_min_duty = 5
+
 class Option(TypedDict):
     mode: Literal[0, 1, 2, 3]  # 控制模式
 
@@ -236,6 +238,10 @@ class ControlMode:
             return -1
         def _seek_task():
             if self.is_can_control(mode):
+                # 当水泵切换中时，不控制水泵
+                if config['plugin_name'] == 'Pumps' and self.pump_manager.switching:
+                    set_timeout(_seek_task, 1)
+                    return
                 sensor_id = None
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
@@ -253,8 +259,11 @@ class ControlMode:
             emiter.emit('plugin_control_by_name', plugin_name, {
                 "DutyCycle": duty_cycle
             }, None)
-
-        config['last_value'] = duty_cycle
+        if plugin_name == 'Valves':
+            current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            config['last_value'] = current_duty if abs(current_duty - duty_cycle) > valve_min_duty and duty_cycle != 0 else duty_cycle
+        else:
+            config['last_value'] = duty_cycle
         return pid_obj.dt
 
     def _get_current_flow(self):
@@ -303,7 +312,9 @@ class ControlMode:
                 return 1
 
         def _check_light_state():
-            if self.current_mode == 0 or self.current_mode is None:
+            if self.current_mode is None:
+                return
+            if self.current_mode == 0:
                 emiter.emit('change_light_state', None, 0)
                 return
             if self.system_running:
@@ -337,12 +348,9 @@ class ControlMode:
         from app import alarm_config
 
         dew_point_temp = alarm_config.config['single']['T4-DewPoint'][0]['value']
-        pht_plugin = self.plugin_manager.get_plugin_by_name('PHTs')
-        if pht_plugin is None:
-            return 0
-        sensor = pht_plugin.get_sensor_by_name('PHT1')
-        if sensor is None:
-            return 0
-        dew_point = sensor.get_cdu_data()["DewPoint"]
+        dew_point = self._get_sensor_value('PHTs', 'PHT1', 'DewPoint')
         
         return dew_point_temp + dew_point
+
+    def _get_sensor_value(self, plugin_name: str, sensor_name: str, key: str = 'value'):
+        return self.plugin_manager.get_sensor_value(plugin_name, sensor_name, key) or 0
