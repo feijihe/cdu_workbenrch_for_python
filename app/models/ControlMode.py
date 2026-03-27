@@ -115,7 +115,8 @@ class ControlMode:
             else:
                 if self.current_mode is not None:
                     self.mode_handlers[self.current_mode](self.current_mode)
-                self.pump_manager._start_polling_task()
+                    if self.current_mode != 0:
+                        self.pump_manager._start_polling_task()
 
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -139,6 +140,7 @@ class ControlMode:
                 self._check_light_state_task.cancel()
         else:
             self.check_light_state()
+            self.pump_manager._restart_polling_task()
         self.current_mode = mode
         print(f"Switch to mode {mode}")
         try:
