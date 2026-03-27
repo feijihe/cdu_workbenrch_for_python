@@ -193,7 +193,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         # 先检查普通地址处理器
         if address in address_handlers:
             address_handlers[address]()
-            # return
+            return
         
         if mb_config_store.address_in_config('holding_registers', address):
             mb_config_store.write_config('holding_registers', address, values[0])

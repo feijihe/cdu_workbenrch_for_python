@@ -11,4 +11,8 @@ class SystemState():
     def set_state(self, state):
         from app import run_config
         
+        if run_config.config['MB_server_config']['system_run']['value'] == state:
+            return
+        
         run_config.config['MB_server_config']['system_run']['value'] = state
+        run_config.save_config()

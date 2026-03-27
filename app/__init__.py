@@ -92,7 +92,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         print(f'切换系统运行状态为: {run_state}')
         
         # 更新系统信息并触发状态变化事件
-        # system_state.set_state(run_state)
+        system_state.set_state(run_state)
         emiter.emit('on_change_system_run_state', run_state)
         
         return True

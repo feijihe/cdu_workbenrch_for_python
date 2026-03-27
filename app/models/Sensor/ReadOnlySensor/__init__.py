@@ -29,6 +29,8 @@ class ReadOnlySensor(Sensor):
         if self.type == 'temperature' and (value < -200 or value > 1200):
             self.error_count = 0
             return sensor_state['error']
+        if self.type == 'pht' and value == -20000:
+            return sensor_state['error']
         self.error_count += 1
         if self.state == sensor_state['error'] and self.error_count <= 3:
             return sensor_state['error']
