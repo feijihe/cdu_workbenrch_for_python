@@ -230,7 +230,7 @@ class ControlMode:
         task = config.get('task', None)
         if task is not None:
             task.cancel()
-            config['task'] = None
+
         pid_obj = self.pid_controllers.get(pid_name)
         plugin_name = config.get('plugin_name', '')
         if pid_obj is None:
@@ -242,15 +242,14 @@ class ControlMode:
                 if config['plugin_name'] == 'Pumps' and self.pump_manager.switching:
                     set_timeout(_seek_task, 1)
                     return
-                sensor_id = None
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
-                dt = self._seek(config, pid_obj, sensor_id, current_value, target_value)
+                dt = self._seek(config, pid_obj, current_value, target_value)
                 _task = set_timeout(_seek_task, dt)
                 config['task'] = _task
         task = set_timeout(_seek_task, 0)
 
-    def _seek(self, config, pid_obj: PID, sensor_id: str | None, current_value: float, target_value):
+    def _seek(self, config, pid_obj: PID, current_value: float, target_value):
         plugin_name = config.get('plugin_name', '')
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
         if plugin_name == 'Pumps':
