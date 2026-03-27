@@ -103,7 +103,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
-            on_backup_mode_time_change()
+            # on_backup_mode_time_change()
             light_manager.close('r')
             light_manager.open('g')
         else:
@@ -123,7 +123,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         print(f'切换系统运行状态为: {run_state}')
         
         # 更新系统信息并触发状态变化事件
-        # system_state.set_state(run_state)
+        system_state.set_state(run_state)
         emiter.emit('on_change_system_run_state', run_state)
         
         return True

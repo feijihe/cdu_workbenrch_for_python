@@ -127,8 +127,13 @@ class PumpManager():
         self._start_polling_task()
 
     def _start_polling_task(self):
-        if not self.pumps:
+        if self.mode == 1 or not self.pumps:
             return
+        
+        from app import system_state
+        if not system_state.state:
+            return
+        
         if self.polling_task:
             self._close_polling_task()
         self.polling_task = set_interval_fn(self._polling, self.polling_times)
