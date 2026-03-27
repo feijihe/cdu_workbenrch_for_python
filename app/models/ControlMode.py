@@ -236,7 +236,7 @@ class ControlMode:
         task = config.get('task', None)
         if task is not None:
             task.cancel()
-            config['task'] = None
+
         pid_obj = self.pid_controllers.get(pid_name)
         plugin_name = config.get('plugin_name', '')
         if pid_obj is None:
