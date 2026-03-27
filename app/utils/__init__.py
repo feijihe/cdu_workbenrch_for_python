@@ -79,6 +79,36 @@ def set_timeout(func: Callable[P, R], timeout: float=1.0, *args: P.args, **kwarg
     task = asyncio.create_task(timeout_task())
     return task
 
+def set_interval_fn(funt: Callable[P, R], interval: float=1.0, *args: P.args, **kwargs: P.kwargs) -> asyncio.Task[None] | None:
+    """
+    设置函数执行间隔
+    
+    参数:
+    funt: 要执行的函数（支持异步和同步函数）
+    interval: 执行间隔（秒），默认为1秒
+    *args: 传递给函数的位置参数
+    **kwargs: 传递给函数的关键字参数
+    
+    返回:
+    asyncio.Task: 任务对象，可用于取消任务
+    """
+    if interval < 0:
+        return None
+    async def interval_task():
+        while True:
+            await asyncio.sleep(interval)
+            # 检测funt是否为异步函数
+            if asyncio.iscoroutinefunction(funt):
+                # 异步函数直接等待
+                await funt(*args, **kwargs)
+            else:
+                # 同步函数在默认执行器中运行，避免阻塞事件循环
+                await asyncio.to_thread(funt, *args, **kwargs)
+    
+    # 创建并启动任务
+    task = asyncio.create_task(interval_task())
+    return task
+
 def run_async_scheduler(func: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs):
     """
     运行异步任务调度器
@@ -362,7 +392,7 @@ def set_dict_value_by_path(dict_data: ConfigType, path: str, value: Any):
         if isinstance(current, dict):
             if key not in current:
                 raise KeyError(f"路径不存在: {'.'.join(str(k) if isinstance(k, int) else k for k in keys[:i+1])}")
-            current = current[key]
+            current = current[key] # type: ignore
         elif isinstance(current, list):
             if not isinstance(key, int):
                 raise TypeError(f"列表索引必须是整数，路径: {'.'.join(str(k) if isinstance(k, int) else k for k in keys[:i+1])}")
@@ -378,7 +408,7 @@ def set_dict_value_by_path(dict_data: ConfigType, path: str, value: Any):
     if isinstance(current, dict):
         if last_key not in current:
             raise KeyError(f"路径不存在: {'.'.join(str(k) if isinstance(k, int) else k for k in keys)}")
-        current[last_key] = value
+        current[last_key] = value # type: ignore
     elif isinstance(current, list):
         if not isinstance(last_key, int):
             raise TypeError(f"列表索引必须是整数，路径: {'.'.join(str(k) if isinstance(k, int) else k for k in keys)}")

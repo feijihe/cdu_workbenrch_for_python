@@ -5,7 +5,7 @@ from typing import TypedDict, Literal, Callable
 from app.utils import set_timeout, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
-from app.models import PID
+from app.models import PID, PumpManager
 
 """
 {
@@ -51,6 +51,7 @@ class ControlMode:
     def __init__(self,
                  plugin_manager: PluginManager,
                  pid_controllers: dict[str, PID],
+                 pump_manager: PumpManager,
                  params_config: FileStore,
                  run_config: FileStore,
                  option: Option = {"mode": 0}):
@@ -74,9 +75,9 @@ class ControlMode:
         # 通过依赖注入传入plugin_manager，而不是直接导入
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
+        self.pump_manager = pump_manager
         self.pid_controllers = pid_controllers
         self.params_config = params_config
-        self._pause_pid = False
         self.control_config = {
             'valve': {
                 "task": None,
@@ -122,14 +123,13 @@ class ControlMode:
                 self.reset_state()
                 # 系统停止时，取消所有任务
                 self._cancel_task()
+                self.pump_manager._close_polling_task()
             else:
                 if self.current_mode is not None:
                     self.mode_handlers[self.current_mode]()
                     self._auto_mode_trigger()
-        
-        @emiter.on('change_pause_pid')
-        def change_pause_pid(value: bool):
-            self._pause_pid = value
+                    if self.current_mode != 0:
+                        self.pump_manager._start_polling_task()
 
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -151,11 +151,9 @@ class ControlMode:
             self.reset_state()
             if self.auto_trigger_task is not None:
                 self.auto_trigger_task.cancel()
-        # if mode == 0:
-        #     if self._check_light_state_task is not None:
-        #         self._check_light_state_task.cancel()
-        # else:
-        #     self.check_light_state()
+        else:
+            # self.check_light_state()
+            self.pump_manager._restart_polling_task()
         self.current_mode = mode
         print(f"Switch to mode {mode}")
         try:
@@ -302,7 +300,9 @@ class ControlMode:
                 sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key) or 0
                 last_current_value = get_current_value()
                 current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
-                sensor_id = get_run_pump_id()
+                # sensor_id = get_run_pump_id()
+                rum_pump = self.pump_manager.get_run_pump()
+                sensor_id = rum_pump.name if rum_pump is not None else None
                 pump_id = sensor_id or 'Pump1'
                 current_pump_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
                 if current_pump_duty > pump_min_duty or (target_value >= last_current_value and current_valve_duty < valve_min_duty):
@@ -355,9 +355,12 @@ class ControlMode:
         flag = current_value > target_value
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
         _duty_cycle = self._calculate_duty_cycle(duty_cycle, config_key, flag)
-        emiter.emit('plugin_control_by_name', plugin_name, {
-            "DutyCycle": _duty_cycle
-        }, sensor_id, False, True)
+        if plugin_name == 'Pumps':
+            self.pump_manager.set_duty(_duty_cycle)
+        else:
+            emiter.emit('plugin_control_by_name', plugin_name, {
+                "DutyCycle": _duty_cycle
+            }, None)
 
         if sensor_id == 'Valve1':
             current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
@@ -381,7 +384,9 @@ class ControlMode:
     async def _set_pump_duty_step(self, mode, target_duty, step=2):
         pump_config = self.control_config['pump']
         # current_duty = pump_config['last_value']
-        sensor_id = get_run_pump_id()
+        # sensor_id = get_run_pump_id()
+        rum_pump = self.pump_manager.get_run_pump()
+        sensor_id = rum_pump.name if rum_pump is not None else None
         pump_id = sensor_id or 'Pump1'
         current_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
         is_decrease = current_duty > target_duty
@@ -504,34 +509,3 @@ class ControlMode:
                 _ = data.pop(0)
                 return res
         return _get_filtering_value
-
-def get_run_pump_id():
-    from app import run_config
-    from app.utils import get_next_item_in_list
-
-    mbs_cfg = run_config.config['MB_server_config']
-    is_hot_mode = mbs_cfg["HotBackupMode"]['value']
-    if is_hot_mode:
-        return None
-    
-    run_pump_id = mbs_cfg["RunPump"]['value']
-    pump_name = f'Pump{run_pump_id}'
-
-    from app import plugin_manager
-
-    pump_plugin = plugin_manager.get_plugin_by_name("Pumps")
-    if pump_plugin is None:
-        return None
-    
-    pump_sensor = pump_plugin.get_sensor_by_name(pump_name)
-    if pump_sensor is None:
-        return None
-    if pump_sensor.state >= 4:
-        next_sensor = get_next_item_in_list(pump_plugin.get_sensors, pump_sensor)
-        if next_sensor is None:
-            return None
-        mbs_cfg["RunPump"]['value'] = int(next_sensor.name[4:])
-        emiter.emit('on_backup_mode_change', is_hot_mode)
-        return next_sensor.name
-
-    return pump_name

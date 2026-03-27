@@ -1,5 +1,5 @@
-from app.models.Sensor import Sensor
-import asyncio
+# from app.models.Sensor import Sensor
+# import asyncio
 import logging
 import logging.handlers
 import threading
@@ -10,7 +10,7 @@ from quart import Quart
 # 项目内导入
 from .controllers import create_routes
 from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
-from .models import ControlMode, SystemState
+from .models import ControlMode, SystemState, PumpManager
 from .models.Emiter import emiter
 from .init_model import (
     init_config, 
@@ -32,6 +32,10 @@ global_config = get_global_config()
 modbus_client_manager = init_modbus_client_manager()
 plugin_manager = init_plugin_manager()
 run_config, params_config, sensor_config, pid_objects = init_config()
+
+times_config = run_config.config['MB_server_config']['RunPump']['children']
+timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+pump_manager = PumpManager(timeout_interval)
 # run_config = init_run_config()
 # light_manager = init_light_manager()
 alarm_config = init_alarm_config()
@@ -54,36 +58,36 @@ def connected_change(is_connected: bool):
     else:
         print('Modbus连接已断开, 取消插件数据更新任务')
 
-@emiter.on('switch_run_sensor')
-async def switch_run_sensor(plugin_name: str, stop_sensor: Sensor, start_sensor: Sensor, step: int = 10):
-    """
-    切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
-    等新水泵运行到指定时间，再关闭旧水泵，
-    最后把占空比调回原来的比例。
-    """
-    if plugin_name == 'Pumps':
-        try:
-            value = int(start_sensor.name[4:])
-            if value != run_config.config['MB_server_config']['RunPump']['value']:
-                run_config.config['MB_server_config']['RunPump']['value'] = value
-                run_config.save_config()
-                target_duty = stop_sensor._format_data('DutyCycle')
-                start_duty = start_sensor._format_data('DutyCycle')
-                end_duty = target_duty
-                emiter.emit('change_pause_pid', True)
-                while True:
-                    end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
-                    start_duty = min(target_duty, start_duty + step * 2)
-                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": start_duty}, start_sensor.name, False)
-                    emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": end_duty}, stop_sensor.name, False)
-                    if start_duty == target_duty and end_duty == 0:
-                        break
-                    await asyncio.sleep(1)
-        except Exception:
-            import traceback
-            traceback.print_exc()
-        finally:
-            emiter.emit('change_pause_pid', False)
+# @emiter.on('switch_run_sensor')
+# async def switch_run_sensor(plugin_name: str, stop_sensor: Sensor, start_sensor: Sensor, step: int = 10):
+#     """
+#     切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
+#     等新水泵运行到指定时间，再关闭旧水泵，
+#     最后把占空比调回原来的比例。
+#     """
+#     if plugin_name == 'Pumps':
+#         try:
+#             value = int(start_sensor.name[4:])
+#             if value != run_config.config['MB_server_config']['RunPump']['value']:
+#                 run_config.config['MB_server_config']['RunPump']['value'] = value
+#                 run_config.save_config()
+#                 target_duty = stop_sensor._format_data('DutyCycle')
+#                 start_duty = start_sensor._format_data('DutyCycle')
+#                 end_duty = target_duty
+#                 emiter.emit('change_pause_pid', True)
+#                 while True:
+#                     end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
+#                     start_duty = min(target_duty, start_duty + step * 2)
+#                     emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": start_duty}, start_sensor.name, False)
+#                     emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": end_duty}, stop_sensor.name, False)
+#                     if start_duty == target_duty and end_duty == 0:
+#                         break
+#                     await asyncio.sleep(1)
+#         except Exception:
+#             import traceback
+#             traceback.print_exc()
+#         finally:
+#             emiter.emit('change_pause_pid', False)
 
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
@@ -99,7 +103,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         # 根据状态调用相应的插件管理器方法
         if run_state:
             plugin_manager.system_run()
-            on_backup_mode_time_change()
+            # on_backup_mode_time_change()
             # light_manager.close('r')
             # light_manager.open('g')
         else:
@@ -157,26 +161,13 @@ def on_plugin_warning_change(has_warning: bool):
     # light_manager.open('y') if has_warning else light_manager.close('r')
     pass
 
-def pump_start_auto_switch():
-    """启动自动切换泵"""
-    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
-    if not pump_plugin:
-        return
-
-    cur_run_pump = run_config.config['MB_server_config']['RunPump']['value']
-    cur_run_pump_name = f'Pump{cur_run_pump}'
-    all_pump_name_list = list(pump_plugin.sensors.keys())
+def get_timeout_interval():
+    """获取当前运行泵的超时时间间隔"""
     times_config = run_config.config['MB_server_config']['RunPump']['children']
     timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
     if timeout_interval <= 0:
-        return
-    pump_plugin.auto_switch(cur_run_pump_name, all_pump_name_list, timeout_interval)
-
-@emiter.on('on_backup_mode_time_change')
-def on_backup_mode_time_change():
-    is_hot_backup_mode = run_config.config['MB_server_config']['HotBackupMode']['value']
-    if not is_hot_backup_mode:
-        pump_start_auto_switch()
+        return 0
+    return timeout_interval
 
 @emiter.on('on_modbus_config_change')
 def on_modbus_config_change(data_type, address: int, path: str, value: int):
@@ -184,22 +175,11 @@ def on_modbus_config_change(data_type, address: int, path: str, value: int):
         emiter.emit('change_control_mode', value, False)
         return
     if 'RunPump.children' in path:
-        emiter.emit('on_backup_mode_time_change')
-        return 
+        pump_manager.change_polling_times(get_timeout_interval())
+        return
     if 'TimeZone' in path:
         emiter.emit('change_time_zone', value)
     return True
-
-@emiter.on('on_backup_mode_change')
-def on_backup_mode_change(value: bool):
-    pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
-    if not pump_plugin:
-        return
-    if not value:
-        pump_plugin.cancel_auto_switch()
-        pump_start_auto_switch()
-    else:
-        pump_plugin.cancel_auto_switch()
 
 def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Quart:
     """创建Quart应用实例并配置所有组件
@@ -240,6 +220,10 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             init_modbus_clients(config, modbus_client_manager)
 
             plugin_manager.init_plugins()
+            pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
+            if pump_plugin is not None:
+                pump_manager.init_pumps(list(pump_plugin.sensors.values()))
+
             from .models.LightAndBuzzer.Buzzer import Buzzer
             global buzzer 
             buzzer = Buzzer()
@@ -249,7 +233,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 如果系统运行, 则启动插件
             if system_state.state:
                 plugin_manager.system_run()
-                on_backup_mode_time_change()
+                # on_backup_mode_time_change()
                 # light_manager.only_open('g')
             else:
                 pass
@@ -284,6 +268,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             control_mode = ControlMode(
                 plugin_manager=plugin_manager, 
                 pid_controllers=pid_objects,
+                pump_manager=pump_manager,
                 params_config=params_config,
                 run_config=run_config,
                 option={
