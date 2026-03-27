@@ -39,6 +39,8 @@ light_config = {
     }
 }
 
+valve_min_duty = 5
+
 class Option(TypedDict):
     mode: Literal[0, 1, 2, 3, 4]  # 控制模式
 
@@ -98,7 +100,7 @@ class ControlMode:
             3: self.flow_temp,
             4: self.diff_pressure_temp
         }
-        self.current_mode = 0
+        self.current_mode = None
         self.set_current_mode(option["mode"])
 
         self.last_pump_duty_cycle = 0
@@ -113,9 +115,10 @@ class ControlMode:
                 self._cancel_task()
                 self.pump_manager._close_polling_task()
             else:
-                self._tasks = self.mode_handlers[self.current_mode]()
-                if self.current_mode != 0:
-                    self.pump_manager._start_polling_task()
+                if self.current_mode is not None:
+                    self._tasks = self.mode_handlers[self.current_mode]()
+                    if self.current_mode != 0:
+                        self.pump_manager._start_polling_task()
 
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
@@ -248,21 +251,24 @@ class ControlMode:
             emiter.emit('plugin_control_by_name', plugin_name, {
                 "DutyCycle": duty_cycle
             }, None)
-
-        config['last_value'] = duty_cycle
+        if plugin_name == 'Valves':
+            current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            config['last_value'] = current_duty if abs(current_duty - duty_cycle) > valve_min_duty and duty_cycle != 0 else duty_cycle
+        else:
+            config['last_value'] = duty_cycle
         return pid_obj.dt
 
     def _get_current_flow(self):
-        return self.plugin_manager.get_sensor_value('Flows', 'F2', 'value') or 0
+        return self._get_sensor_value('Flows', 'F2') or 0
     
     def _get_current_diff_pressure(self):
-        P3_value = self.plugin_manager.get_sensor_value('Pressures', 'P3', 'value') or 0
-        P4_value = self.plugin_manager.get_sensor_value('Pressures', 'P4', 'value') or 0
+        P3_value = self._get_sensor_value('Pressures', 'P3')
+        P4_value = self._get_sensor_value('Pressures', 'P4')
         current_diff_pressure = P4_value - P3_value
         return current_diff_pressure
 
     def _get_current_temperature(self):
-        return self.plugin_manager.get_sensor_value('Temperatures', 'T4', 'value') or 0
+        return self._get_sensor_value('Temperatures', 'T4') or 0
 
     def _get_target_temp(self):
         _target_temp = get_dict_value_by_path(self.params_config.config, 'target_temp.value')
@@ -294,6 +300,8 @@ class ControlMode:
                 return 1
 
         def _check_light_state():
+            if self.current_mode is None:
+                return
             if self.current_mode == 0:
                 emiter.emit('change_light_state', None, 0)
                 return
@@ -328,6 +336,9 @@ class ControlMode:
         from app import alarm_config
 
         dew_point_temp = alarm_config.config['single']['T4-DewPoint'][0]['value']
-        dew_point = self.plugin_manager.get_sensor_value('PHTs', 'PHT1', 'DewPoint') or 0
+        dew_point = self._get_sensor_value('PHTs', 'PHT1', 'DewPoint')
         
         return dew_point_temp + dew_point
+
+    def _get_sensor_value(self, plugin_name: str, sensor_name: str, key: str = 'value'):
+        return self.plugin_manager.get_sensor_value(plugin_name, sensor_name, key) or 0
