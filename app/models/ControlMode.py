@@ -315,7 +315,11 @@ class ControlMode:
                         return
                     # await self._close_valve() # 先关闭比例阀
                     pid_name = 'flow_pid' if is_flow else 'pressure_pid'
-                    dt = self._seek(pump_config, pid_name, current_value, target_value, sensor_id, sensitivity_value)
+                    pid_obj = self.pid_controllers.get(pid_name)
+                    if pid_obj is None:
+                        print(f"pid_obj is None, pid_name: {pid_name}")
+                        return -1
+                    dt = self._seek(pump_config, pid_obj, current_value, target_value, sensitivity_value)
                     flow_task = set_timeout(_flow, dt)
                     pump_config['task'] = flow_task
                 else: 
@@ -323,7 +327,11 @@ class ControlMode:
                     调比例阀
                     """
                     # await self._set_pump_duty_step(mode, pump_min_duty)
-                    dt = self._seek(valve_config, 'valve_pid', current_value, target_value, 'Valve1', sensitivity_value)
+                    pid_obj = self.pid_controllers.get('valve_pid')
+                    if pid_obj is None:
+                        print("pid_obj is None, pid_name: valve_pid")
+                        return -1
+                    dt = self._seek(valve_config, pid_obj, current_value, target_value, sensitivity_value)
                     flow_task = set_timeout(_flow, dt)
                     valve_config['task'] = flow_task
 
@@ -335,6 +343,11 @@ class ControlMode:
         if task is not None:
             task.cancel()
 
+        pid_obj = self.pid_controllers.get(pid_name)
+        plugin_name = config.get('plugin_name', '')
+        if pid_obj is None:
+            print(f"pid_obj is None, plugin_name: {plugin_name}")
+            return -1
         def _seek_task():
             if self.is_can_control(mode):
                 # 当水泵切换中时，不控制水泵
@@ -342,19 +355,15 @@ class ControlMode:
                     set_timeout(_seek_task, 1)
                     return
                 current_value = get_current_value()
-                target_value = get_target_value()
-                dt = self._seek(config, pid_name, current_value, target_value, None, sensitivity_value)
+                target_value = get_target_value() if get_target_value else None
+                dt = self._seek(config, pid_obj, current_value, target_value, sensitivity_value)
                 _task = set_timeout(_seek_task, dt)
                 config['task'] = _task
         set_timeout(_seek_task, 0)
 
-    def _seek(self, config, pid_name: str, current_value: float, target_value, sensor_id: str | None = None, sensitivity_value = 0):
-        pid_obj = self.pid_controllers.get(pid_name)
+    def _seek(self, config, pid_obj: PID, current_value: float, target_value, sensitivity_value = 0):
         plugin_name = config.get('plugin_name', '')
         config_key = config.get('config_key', '')
-        if pid_obj is None:
-            print(f"pid_obj is None, pid_name: {pid_name}, plugin_name: {plugin_name}")
-            return -1
         if sensitivity_value > 0 and abs(target_value - current_value) < sensitivity_value:
             return pid_obj.dt
         flag = current_value > target_value
@@ -367,7 +376,7 @@ class ControlMode:
                 "DutyCycle": _duty_cycle
             }, None)
 
-        if sensor_id == 'Valve1':
+        if plugin_name == 'Valves':
             current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
             config['last_value'] = current_duty if abs(current_duty - _duty_cycle) > valve_min_duty and _duty_cycle != 0 else _duty_cycle
         else:
