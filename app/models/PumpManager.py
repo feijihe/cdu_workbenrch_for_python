@@ -59,6 +59,8 @@ class PumpManager():
             self._restart_polling_task()
 
     def get_run_pump(self):
+        if self.mode == 1:
+            return None
         from app import run_config
 
         run_pump_value: int = run_config.config['MB_server_config']['RunPump']['value']
@@ -87,6 +89,8 @@ class PumpManager():
             return
         if self.mode == 0:
             current_pump = self.get_run_pump()
+            if current_pump is None:
+                return
             current_pump.open(duty)
         else:
             # 热备, 开启所有水泵
@@ -95,6 +99,8 @@ class PumpManager():
     
     async def _polling(self, step = 10):
         current_pump = self.get_run_pump()
+        if current_pump is None:
+            return
         next_pump = self._get_next_valid_pump(current_pump)
         if next_pump is None:
             return
