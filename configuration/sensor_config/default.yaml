@@ -232,7 +232,7 @@ unit_config:
 variables:
   Cp:
     address: 2072
-    description: 特定比热容
+    description: 特定比热容 (0 水, 1 PG25, 2 EG25)
     value: 0
     values:
       - value: 1164  # 4200 * 998 / 3600
