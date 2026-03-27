@@ -229,6 +229,11 @@ class ControlMode:
         if task is not None:
             task.cancel()
 
+        pid_obj = self.pid_controllers.get(pid_name)
+        plugin_name = config.get('plugin_name', '')
+        if pid_obj is None:
+            print(f"pid_obj is None, plugin_name: {plugin_name}")
+            return -1
         def _seek_task():
             if self.is_can_control(mode):
                 # 当水泵切换中时，不控制水泵
@@ -237,17 +242,13 @@ class ControlMode:
                     return
                 current_value = get_current_value()
                 target_value = get_target_value() if get_target_value else None
-                dt = self._seek(config, pid_name, current_value, target_value)
+                dt = self._seek(config, pid_obj, current_value, target_value)
                 _task = set_timeout(_seek_task, dt)
                 config['task'] = _task
         set_timeout(_seek_task, 0)
 
-    def _seek(self, config, pid_name: str, current_value: float, target_value):
-        pid_obj = self.pid_controllers.get(pid_name)
+    def _seek(self, config, pid_obj: PID, current_value: float, target_value):
         plugin_name = config.get('plugin_name', '')
-        if pid_obj is None:
-            print(f"pid_obj is None, plugin_name: {plugin_name}")
-            return -1
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
         if plugin_name == 'Pumps':
             self.pump_manager.set_duty(duty_cycle)
