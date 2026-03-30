@@ -175,6 +175,16 @@ class Sensor(ABC):
 
         return int(round(res))
 
+    def get_decimal_places(self, key: str) -> int:
+        """获取参数的decimal_places"""
+        params_config = self.default_config.get('param_defaults', None)
+        if params_config is None:
+            return 0
+        param_config = params_config.get(key, None)
+        if param_config is None:
+            return 0
+        return param_config.get('decimal_places', 0)
+
 sensor_state = {
     'no_work': 0,
     'work': 1,

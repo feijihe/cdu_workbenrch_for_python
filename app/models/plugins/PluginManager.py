@@ -29,6 +29,7 @@ class PluginManager:
             'read': [],
             'write': []
         }
+        self._computed_address_config_list = []
         self._address_config = {}
         self._has_error = False
         self._has_warning = False
@@ -51,6 +52,7 @@ class PluginManager:
         self._update_merge_config()
         self.init_sensor_state()
         self.register_finish()
+        self.init_computed_sensors()
 
     def init_sensor_state(self):
         from app import run_config
@@ -438,11 +440,11 @@ class PluginManager:
                 formula_value = min(formula_value, value_confg.get('max', float('inf')))
                 result.append({
                     'Id': id, 
-                    'name': cfg.get('name', ''), 
-                    'label': cfg.get('label', ''), 
+                    'name': cfg.get('name', ''),
+                    'label': cfg.get('label', ''),
                     'address': cfg.get('address', 0),
-                    'type': cfg.get('type', 'other'), 
-                    'unit': cfg.get('unit', ''), 
+                    'type': cfg.get('type', 'other'),
+                    'unit': cfg.get('unit', ''),
                     'original_value': value,
                     'value': formula_value,
                     'is_sensor': 0
@@ -451,6 +453,21 @@ class PluginManager:
                 # print(f'computed sensor {id} expression error: {expression}')
                 result.append(None)
         return result
+
+    def init_computed_sensors(self):
+        """初始化计算传感器"""
+        computed_devices = self.sensors_config.get('computed_devices', {})
+        for _, cfg in computed_devices.items():
+            address = cfg.get('address')
+            label = cfg.get('label', '')
+            decimal_places = cfg.get('decimal_places', 0),
+            if address is not None:
+                self._computed_address_config_list.append({
+                    'address': address,
+                    'data_type': 'holding_registers',
+                    'description': f'{label} value',
+                    'decimal_places': decimal_places
+                })
 
     def _save_data_2_file(self, path: str):
         data = self.data

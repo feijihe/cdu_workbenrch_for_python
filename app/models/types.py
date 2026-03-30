@@ -16,6 +16,7 @@ class AddressItem(TypedDict):
     data_type: RegishtersType
     key: str
     description: str | None
+    decimal_places: int
 
 class MergeConfig(TypedDict):
     start: int
