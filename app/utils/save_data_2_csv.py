@@ -3,8 +3,14 @@ from datetime import datetime, timedelta
 
 def save_data_2_csv(data: dict[str, float], path: str, file_path: str | None=None):
     from app.models.TimeZoneClock import clock
+    # 获取当前时间
+    # current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    dt = clock.get_datetime()
+    current_time = dt.strftime(f"%Y-%m-%d %H:%M:%S")
+    timestamp_13bit = int(dt.timestamp() * 1000)
+
     if file_path is None:
-        file_path = datetime.now().strftime("%Y-%m-%d") + "_data_log.csv"
+        file_path = dt.strftime("%Y-%m-%d") + "_data_log.csv"
     # 确保logs/datas目录存在
     # logs_dir = 'logs/datas'
     logs_dir = path
@@ -12,12 +18,6 @@ def save_data_2_csv(data: dict[str, float], path: str, file_path: str | None=Non
     
     # 构建完整的文件路径
     full_file_path = os.path.join(logs_dir, file_path)
-    
-    # 获取当前时间
-    # current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    dt = clock.get_datetime()
-    current_time = dt.strftime(f"%Y-%m-%d %H:%M:%S")
-    timestamp_13bit = int(dt.timestamp() * 1000)
     
     if os.path.exists(full_file_path):
         # 文件存在，追加数据行
