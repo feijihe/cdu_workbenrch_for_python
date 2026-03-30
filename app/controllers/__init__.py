@@ -66,7 +66,7 @@ def bind_get_request(snmp_app: SnmpAPP, ):
                         sensor = plugin_ref.get_sensor_by_name(sensor_id)
                         if sensor is None:
                             return 'N/A'
-                        return sensor._format_data(key_ref)
+                        return sensor.get_value(key_ref)
                     return handler
 
                 handler = closure_factory(current_plugin, item_key, sensor_id)

@@ -343,7 +343,7 @@ def init_snmp_server(config):
     # @snmp_app.oid("1.3.6.1.2.1.1.1.0")
     # def getFanData():
     #     plugin = plugin_manager.get_plugin_by_name('Pumps')
-    #     data = plugin.sensors['1']._format_data('DutyCycle')
+    #     data = plugin.sensors['1'].get_value('DutyCycle')
     #     return data
 
     bind_get_request(snmp_app) # 绑定 GET GETNEXT 请求处理函数

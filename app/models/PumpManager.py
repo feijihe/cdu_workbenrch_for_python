@@ -104,8 +104,8 @@ class PumpManager():
         next_pump = self._get_next_valid_pump(current_pump)
         if next_pump is None:
             return
-        target_duty = current_pump.formula_value['DutyCycle'] or current_pump._format_data('DutyCycle')
-        start_duty = next_pump.formula_value['DutyCycle'] or next_pump._format_data('DutyCycle')
+        target_duty = current_pump.get_value('DutyCycle')
+        start_duty = next_pump.get_value('DutyCycle')
         end_duty = target_duty
         if self.switching:
             return
