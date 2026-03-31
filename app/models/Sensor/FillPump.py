@@ -16,7 +16,7 @@ class FillPumpSensor(Sensor):
             'Status': 0
         }, self.name, False)
     
-    def open(self, value: int = 1):
+    def open(self, value: float = 1):
         if value == 0:
             self.close()
             return
