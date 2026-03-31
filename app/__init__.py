@@ -58,37 +58,6 @@ def connected_change(is_connected: bool):
     else:
         print('Modbus连接已断开, 取消插件数据更新任务')
 
-# @emiter.on('switch_run_sensor')
-# async def switch_run_sensor(plugin_name: str, stop_sensor: Sensor, start_sensor: Sensor, step: int = 10):
-#     """
-#     切换传感器的状态，先把占空比调小，再用低占空比开启新水泵，
-#     等新水泵运行到指定时间，再关闭旧水泵，
-#     最后把占空比调回原来的比例。
-#     """
-#     if plugin_name == 'Pumps':
-#         try:
-#             value = int(start_sensor.name[4:])
-#             if value != run_config.config['MB_server_config']['RunPump']['value']:
-#                 run_config.config['MB_server_config']['RunPump']['value'] = value
-#                 run_config.save_config()
-#                 target_duty = stop_sensor._format_data('DutyCycle')
-#                 start_duty = start_sensor._format_data('DutyCycle')
-#                 end_duty = target_duty
-#                 emiter.emit('change_pause_pid', True)
-#                 while True:
-#                     end_duty = 0 if start_duty == target_duty else max(0, end_duty - step)
-#                     start_duty = min(target_duty, start_duty + step * 2)
-#                     emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": start_duty}, start_sensor.name, False)
-#                     emiter.emit('plugin_control_by_name', 'Pumps', {"DutyCycle": end_duty}, stop_sensor.name, False)
-#                     if start_duty == target_duty and end_duty == 0:
-#                         break
-#                     await asyncio.sleep(1)
-#         except Exception:
-#             import traceback
-#             traceback.print_exc()
-#         finally:
-#             emiter.emit('change_pause_pid', False)
-
 @emiter.on('change_system_run_state')
 def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     """切换系统运行状态
@@ -123,7 +92,7 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         print(f'切换系统运行状态为: {run_state}')
         
         # 更新系统信息并触发状态变化事件
-        # system_state.set_state(run_state)
+        system_state.set_state(run_state)
         emiter.emit('on_change_system_run_state', run_state)
         
         return True

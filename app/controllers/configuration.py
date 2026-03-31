@@ -13,7 +13,7 @@ async def get_configuration():
     for key, value in config.items():
         res[key] = value.get('value', 0)
     if valve_plugin:
-        res.update({"valve": valve_plugin.sensors['Valve1']._format_data('DutyCycle')})
+        res.update({"valve": valve_plugin.sensors['Valve1'].get_value('DutyCycle')})
     return jsonify({"code": 0, "message": "", "data": res}), 200
 
 @configuration_bp.route("/configuration", methods=["POST"])

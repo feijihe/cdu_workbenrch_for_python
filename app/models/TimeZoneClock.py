@@ -1,6 +1,4 @@
 import datetime
-import time
-import threading
 import logging
 from dataclasses import dataclass, field
 from enum import IntEnum
@@ -100,14 +98,12 @@ class TimeZoneClock:
     timezone: TimerZone
     registers: RegisterBank
     _running: bool
-    _lock: threading.Lock
-    _thread: threading.Thread | None
+    _job_id: str
     def __init__(self, initial_timezone: TimerZone = TimerZone.UTC):
         self.timezone = initial_timezone
         self.registers = RegisterBank()
         self._running = False
-        self._lock = threading.Lock()
-        self._thread = None
+        self._job_id = ''
         
     def _update_from_system_time(self):
         utc_now = datetime.datetime.now(datetime.timezone.utc)
@@ -144,48 +140,34 @@ class TimeZoneClock:
         self._update_registers(dt)
         
     def _update_registers(self, dt: datetime.datetime | None = None):
-        with self._lock:
-            if dt is None:
-                dt = self.get_datetime()
-            time_fields = get_time_fields(dt)
-            for i, field in enumerate(time_fields, start=time_address_list[0]):
-                self.registers.write(i, field)
+        if dt is None:
+            dt = self.get_datetime()
+        time_fields = get_time_fields(dt)
+        for i, field in enumerate(time_fields, start=time_address_list[0]):
+            self.registers.write(i, field)
     
     def _get_registers_dt(self) -> datetime.datetime:
-        with self._lock:
-            return datetime.datetime(
-                    self.registers.read(time_address_list[0]),
-                    self.registers.read(time_address_list[1]),
-                    self.registers.read(time_address_list[2]),
-                    self.registers.read(time_address_list[3]),
-                    self.registers.read(time_address_list[4]),
-                    self.registers.read(time_address_list[5])
-                )
+        return datetime.datetime(
+                self.registers.read(time_address_list[0]),
+                self.registers.read(time_address_list[1]),
+                self.registers.read(time_address_list[2]),
+                self.registers.read(time_address_list[3]),
+                self.registers.read(time_address_list[4]),
+                self.registers.read(time_address_list[5])
+            )
         
-
-    def _clock_loop(self):
-        while self._running:
-            self.update_time()
-
-            # current_second = self.registers.read(6) 
-            # if current_second % 1 == 0:
-            #     logger.info(f"Current time: {self.get_formatted_time()}")
-
-            time.sleep(1)
-
     def start(self):
+        from app.utils.cronScheduler import cron_scheduler
         self._update_from_system_time()
         if not self._running:
             self._running = True
-            self._thread = threading.Thread(target=self._clock_loop, daemon=True)
-            self._thread.daemon = True
-            self._thread.start()
+            self._job_id = cron_scheduler.add_cron_job(self.update_time, "*/1 * * * * *")
             logger.info("Clock started")
 
     def stop(self):
+        from app.utils.cronScheduler import cron_scheduler
+        cron_scheduler.remove_job(self._job_id)
         self._running = False
-        if hasattr(self, '_thread') and self._thread is not None:
-            self._thread.join(timeout = 2)  #wait max 2s
         logger.info("Clock stopped")
         
     def get_registers(self) -> dict[int, int]:

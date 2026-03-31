@@ -15,7 +15,7 @@ class Sensor(ABC):
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
-    formula_value: dict[str, float | None] = {}
+    formula_value: dict[str, float] = {}
     keys = []
 
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
@@ -26,7 +26,7 @@ class Sensor(ABC):
         self.default_config = default_config
         self.keys = [key for key in self.default_config.get('param_defaults', {}).keys() if not self.default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         self.formula_value = {
-            key: None for key in self.keys
+            key: 0 for key in self.keys
         }
         self.state = sensor_state['no_work']
 
@@ -42,6 +42,8 @@ class Sensor(ABC):
     def update_data(self, data: dict[str, Any]):
         self.data = data
         self.state = self.calcul_state()
+        for key in self.keys:
+            self.formula_value[key] = self._format_data(key)
 
     @abstractmethod
     def get_redfish_data(self) -> dict[str, Any]:
@@ -63,7 +65,7 @@ class Sensor(ABC):
     #         int: 0 1 3 4
     #     """
     #     return self.calcul_state()
-    
+
     # @abstractmethod
     def calcul_state(self) -> int:
         """计算传感器状态"""
@@ -155,12 +157,12 @@ class Sensor(ABC):
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
-            self.formula_value[key] = None
+            self.formula_value[key] = 0
             return value
         
     def _formate_hmi_data(self, key: str, data: dict[str, Any] | None = None) -> int:
         """格式化HMI数据"""
-        value = self._format_data(key, data)
+        value = self.formula_value.get(key, 0)
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return int(value)
@@ -174,6 +176,20 @@ class Sensor(ABC):
             res = to_u16(int(res))
 
         return int(round(res))
+
+    def get_decimal_places(self, key: str) -> int:
+        """获取参数的decimal_places"""
+        params_config = self.default_config.get('param_defaults', None)
+        if params_config is None:
+            return 0
+        param_config = params_config.get(key, None)
+        if param_config is None:
+            return 0
+        return param_config.get('decimal_places', 0)
+
+    def get_value(self, key: str) -> float:
+        """获取参数的值"""
+        return self.formula_value.get(key, 0)
 
 sensor_state = {
     'no_work': 0,

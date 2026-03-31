@@ -148,12 +148,13 @@ class ControlMode:
         if self.current_mode == mode:
             return True
         if mode == 0:
+            self.pump_manager._close_polling_task()
             self.reset_state()
             if self.auto_trigger_task is not None:
                 self.auto_trigger_task.cancel()
         else:
-            # self.check_light_state()
-            self.pump_manager._restart_polling_task()
+            if self.current_mode == 0:
+                self.pump_manager._restart_polling_task()
         self.current_mode = mode
         print(f"Switch to mode {mode}")
         try:
