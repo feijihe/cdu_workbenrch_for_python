@@ -18,38 +18,34 @@ class PumpSensor(Sensor):
         }
         self.param_defaults = self.default_config.get('param_defaults', {})
         self.error_config = {
-            5500: {
+            0: {
                 "value": 4,
-                "description": "堵转故障",
-            },
-            6000: {
-                "value": 5,
                 "description": "欠压故障",
             },
-            6500: {
-                "value": 6,
+            2: {
+                "value": 5,
                 "description": "过压故障",
             },
-            7000: {
-                "value": 7,
-                "description": "过流故障",
+            4: {
+                "value": 6,
+                "description": "过电流故障",
             },
-            7500: {
+            8: {
+                "value": 7,
+                "description": "过温故障",
+            },
+            16: {
                 "value": 8,
                 "description": "空转故障",
             },
-            8000: {
+            32: {
                 "value": 9,
-                "description": "过温故障",
+                "description": "堵转故障",
             },
-            8500: {
+            64: {
                 "value": 10,
-                "description": "缺相故障",
-            },
-            9000: {
-                "value": 11,
-                "description": "PWM通讯信号丢失",
-            },
+                "description": "通讯故障",
+            }
         }
 
     def close(self):
