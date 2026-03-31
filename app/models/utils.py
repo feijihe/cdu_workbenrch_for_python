@@ -146,11 +146,3 @@ def get_read_method_by_type(data_type: RegishtersType) -> ReadMethod:
         return 'read_discrete_inputs'
     else:
         return 'read_holding_registers'
-
-def is_pump_open():
-    from app import plugin_manager
-
-    pump1_duty = plugin_manager.get_sensor_value('Pumps', 'Pump1', 'Speed') or 0
-    pump2_duty = plugin_manager.get_sensor_value('Pumps', 'Pump2', 'Speed') or 0
-    
-    return pump1_duty > 1000 or pump2_duty > 1000

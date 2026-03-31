@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 import re
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
-from app.models.Emiter import emiter
 from typing import Any
 
 class Sensor(ABC):
@@ -69,31 +68,26 @@ class Sensor(ABC):
     # @abstractmethod
     def calcul_state(self) -> int:
         """计算传感器状态"""
-        from app import alarm_config, system_state
-        from app.models.utils import compare, is_pump_open
-        from app.models.plugins.utils import handle_trigger
+        from app import alarm_config
+        from app.models.plugins.utils import handle_trigger, check_sensor_alarm
         
         configs = alarm_config.config['single'].get(self.name, None)
-        if configs is None:
+        if configs is None or not isinstance(configs, dict):
             return sensor_state['work']
-        for item in configs:
-            key = item.get('key', 'value')
-            if key not in self.data:
+        for key, items in configs.items():
+            if key not in self.keys:
                 print('key "{key}" is not in data. {self.keys}')
-                return sensor_state['no_work']
-            value = self.formula_value.get(key) or self._format_data(key)
-            is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 停机后是否检查
-            is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-            is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
-            if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
-                trigger = item.get('trigger', None)
-                if trigger is not None:
-                    handle_trigger(trigger)
-                emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                level = item.get('level', 'warning')
-                return sensor_state[level]
-            else:
-                emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+                return sensor_state['work']
+            if isinstance(items, dict):
+                items = list(items.values())
+            for item in items:
+                value = self.formula_value.get(key) or self._format_data(key)
+                if check_sensor_alarm(item, value):
+                    trigger = item.get('trigger', None)
+                    if trigger is not None:
+                        handle_trigger(trigger)
+                    level = item.get('level', 'warning')
+                    return sensor_state[level]
         return sensor_state['work']
 
     def _format_data(self, key: str, data: dict[str, Any] | None = None) -> float:

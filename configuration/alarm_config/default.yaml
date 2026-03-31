@@ -90,184 +90,224 @@ Linkages:
     value: 10
 single:
   LE1:
-  - address: 2601
-    comparator: '!='
-    description: 设备漏液
-    level: error
-    value: 0
+    value:
+    - address: 2601
+      comparator: '!='
+      description: 设备漏液
+      level: error
+      value: 0
   LI1:
-  - address: 2602
-    comparator: '!='
-    description: 二次侧液位低
-    # level: error
-    value: 0
+    value:
+    - address: 2602
+      comparator: '!='
+      description: 二次侧液位低
+      # level: error
+      value: 0
   LI2:
-  - address: 2603
-    comparator: '!='
-    description: 二次侧缺水
-    level: error
-    value: 0
+    value:
+    - address: 2603
+      comparator: '!='
+      description: 二次侧缺水
+      level: error
+      value: 0
   P1:
-  - address: 2604
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧水压过低(P1)
-    value: 14.5
-  - address: 2605
-    comparator: <
-    decimal_places: 1
-    description: 一次侧水压过高(P1)
-    value: 87
+    value:
+      min:
+        address: 2604
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧水压过低(P1)
+        value: 14.5
+      max:
+        address: 2605
+        comparator: <
+        decimal_places: 1
+        description: 一次侧水压过高(P1)
+        value: 87
   P1-P2:
-  - address: 2606
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧接管有误(P1-P2)
-    value: -4.4
-  - address: 2607
-    comparator: <
-    decimal_places: 1
-    description: 一次侧水力阻抗过高(P1-P2)
-    value: 21.8
+    value:
+      min:
+        address: 2606
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧接管有误(P1-P2)
+        value: -4.4
+      max:
+        address: 2607
+        comparator: <
+        decimal_places: 1
+        description: 一次侧水力阻抗过高(P1-P2)
+        value: 21.8
   P2:
-  - address: 2608
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧水压过低(P2)
-    value: 7.3
-  - address: 2609
-    comparator: <
-    decimal_places: 1
-    description: 一次侧水压过高(P2)
-    value: 87
+    value:
+      min:
+        address: 2608
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧水压过低(P2)
+        value: 7.3
+      max:
+        address: 2609
+        comparator: <
+        decimal_places: 1
+        description: 一次侧水压过高(P2)
+        value: 87
   P3:
-  - address: 2610
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧水压过低(P3)
-    value: 7.3
-  - address: 2611
-    comparator: <
-    decimal_places: 1
-    description: 二次侧水压过高(P3)
-    value: 36.3
+    value:
+      min:
+        address: 2610
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧水压过低(P3)
+        value: 7.3
+      max:
+        address: 2611
+        comparator: <
+        decimal_places: 1
+        description: 二次侧水压过高(P3)
+        value: 36.3
   P4:
-  - address: 2612
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧水压过低(P4)
-    value: 14.5
-  - address: 2613
-    comparator: <
-    decimal_places: 1
-    description: 二次侧水压过高(P4)
-    value: 87
+    value:
+      min:
+        address: 2612
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧水压过低(P4)
+        value: 14.5
+      max:
+        address: 2613
+        comparator: <
+        decimal_places: 1
+        description: 二次侧水压过高(P4)
+        value: 87
   P4-P3:
-  - address: 2614
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧接管有误(P4-P3)
-    value: -4.4
-  - address: 2615
-    comparator: <
-    decimal_places: 1
-    description: 二次侧水力阻抗过高(P4-P3)
-    value: 36.3
+    value:
+      min:
+        address: 2614
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧接管有误(P4-P3)
+        value: -4.4
+      max:
+        address: 2615
+        comparator: <
+        decimal_places: 1
+        description: 二次侧水力阻抗过高(P4-P3)
+        value: 36.3
   PH1:
-  - address: 2616
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧PH值过低
-    value: 7
-  - address: 2617
-    comparator: <
-    decimal_places: 1
-    description: 二次侧PH值过高
-    value: 9
+    value:
+      min:
+        address: 2616
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧PH值过低
+        value: 7
+      max:
+        address: 2617
+        comparator: <
+        decimal_places: 1
+        description: 二次侧PH值过高
+        value: 9
   PHT1:
-  - Temperature: 10
-    address: 2618
-    comparator: '>'
-    decimal_places: 1
-    description: 环境温度低温告警
-    key: Temperature
-  - Temperature: 45
-    address: 2619
-    comparator: <
-    decimal_places: 1
-    description: 环境温度高温告警
-    key: Temperature
-  - Humidity: 10
-    address: 2620
-    comparator: '>'
-    decimal_places: 1
-    description: 环境干燥告警
-    key: Humidity
-  - Humidity: 75
-    address: 2621
-    comparator: <
-    decimal_places: 1
-    description: 环境高湿告警
-    key: Humidity
-  - DewPoint: 35
-    address: 2622
-    comparator: <
-    decimal_places: 1
-    description: 环境露点温度过高
-    key: DewPoint
+    Temperature:
+      min:
+        address: 2618
+        comparator: '>'
+        decimal_places: 1
+        description: 环境温度低温告警
+        value: 10
+      max:
+        address: 2619
+        comparator: <
+        decimal_places: 1
+        description: 环境温度高温告警
+        value: 45
+    Humidity:
+      min:
+        address: 2620
+        comparator: '>'
+        decimal_places: 1
+        description: 环境干燥告警
+        value: 10
+      max:
+        address: 2621
+        comparator: <
+        decimal_places: 1
+        description: 环境高湿告警
+        value: 75
+    DewPoint:
+    - address: 2622
+      comparator: <
+      decimal_places: 1
+      description: 环境露点温度过高
+      key: DewPoint
   T1:
-  - address: 2623
-    comparator: <
-    decimal_places: 1
-    description: 一次侧供水温度高温告警(T1)
-    value: 45
-  - address: 2624
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧供水温度低温告警(T1)
-    value: 2
+    value:
+      max:
+        address: 2623
+        comparator: <
+        decimal_places: 1
+        description: 一次侧供水温度高温告警(T1)
+        value: 45
+      min:
+        address: 2624
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧供水温度低温告警(T1)
+        value: 2
   T2:
-  - address: 2625
-    comparator: <
-    decimal_places: 1
-    description: 一次侧出水温度高温告警(T2)
-    value: 55
-  - address: 2626
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧出水温度低温告警(T2)
-    value: 10
+    value:
+      max:
+        address: 2625
+        comparator: <
+        decimal_places: 1
+        description: 一次侧出水温度高温告警(T2)
+        value: 55
+      min:
+        address: 2626
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧出水温度低温告警(T2)
+        value: 10
   T3:
-  - address: 2627
-    comparator: <
-    decimal_places: 1
-    description: 二次侧回水高温告警(T3)
-    value: 50
-  - address: 2628
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧回水低温告警(T3)
-    value: 30
+    value:
+      max:
+        address: 2627
+        comparator: <
+        decimal_places: 1
+        description: 二次侧回水高温告警(T3)
+        value: 50
+      min:
+        address: 2628
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧回水低温告警(T3)
+        value: 30
   T3-DewPoint:
-  - address: 2629
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧回水温度凝露风险告警(T3)
-    value: 0
+    value:
+    - address: 2629
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧回水温度凝露风险告警(T3)
+      value: 0
   T4:
-  - address: 2630
-    comparator: <
-    decimal_places: 1
-    description: 二次侧供水温度高温告警(T4)
-    value: 50
-  - address: 2631
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧供水温度低温告警(T4)
-    value: 30
+    value:
+      max:
+        address: 2630
+        comparator: <
+        decimal_places: 1
+        description: 二次侧供水温度高温告警(T4)
+        value: 50
+      min:
+        address: 2631
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧供水温度低温告警(T4)
+        value: 30
   T4-DewPoint:
-  - address: 2632
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧供水温度凝露风险告警(T4)
-    value: 0
+    value:
+      address: 2632
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧供水温度凝露风险告警(T4)
+      value: 0
