@@ -12,7 +12,7 @@ class ReadOnlySensor(Sensor):
     def close(self):
         pass
 
-    def open(self, value: int): # type: ignore
+    def open(self, value: float):
         pass
 
     def calcul_state(self) -> int:

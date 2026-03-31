@@ -75,7 +75,7 @@ class ControlMode:
         self.plugin_manager = plugin_manager
         # 通过依赖注入传入PID控制器，避免直接导入
         self.pump_manager = pump_manager
-        self.pid_controllers = pid_controllers or {}
+        self.pid_controllers = pid_controllers
         self.params_config = params_config
         self.control_config = {
             'valve': {
