@@ -11,6 +11,11 @@ class PumpSensor(Sensor):
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         super().__init__(name, parent_path, config, default_config)
         self.is_init = True
+        self._fan_info = {
+            "address": 784,
+            "state": None,
+            "count": 3
+        }
         self.param_defaults = self.default_config.get('param_defaults', {})
         self.error_config = {
             5500: {
@@ -63,10 +68,17 @@ class PumpSensor(Sensor):
         close_pump(current_duty_cycle - 5)
     
     def open(self, value: float = 20):
+        self._change_fan_state(not value == 0)
         emiter.emit('plugin_control_by_name', 'Pumps', {
             'DutyCycle': value
         }, self.name, False)
     
+    def _change_fan_state(self, state: bool):
+        if self._fan_info['state'] is not None and self._fan_info['state'] == state:
+            return
+        emiter.emit('modbus_client_write', 'write_coils', self._fan_info["address"], [state] * self._fan_info["count"])
+        self._fan_info['state'] = state
+
     def calcul_state(self) -> int:
         if 'Fg' in self.data:
             fg = int(round(self.data['Fg'] / 100, 0) * 100)
