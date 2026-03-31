@@ -112,9 +112,10 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self):
-        from app import alarm_config, system_state
+        from app import alarm_config
         from app.models.Sensor import sensor_state
-        from app.models.utils import compare, is_pump_open
+        from app.models.utils import compare
+        from .utils import check_sensor_alarm, is_continuous_comparison
 
         has_error = False
         has_warning = False
@@ -128,23 +129,16 @@ class PluginManager:
         for computed_sensor in self.computed_sensors:
             if computed_sensor is None:
                 continue
-            items = alarm_config.config['single'].get(computed_sensor['name'])
-            if items is None:
+            configs = alarm_config.config['single'].get(computed_sensor['name'])
+            if configs is None or not isinstance(configs, dict):
                 continue
-            if isinstance(items, dict):
-                items = list(items.values())
-            for item in items:
-                key = item.get('key', 'value')
-                value = computed_sensor['original_value']
-                alarm_address = item.get('alarm_address', item.get('address'))
-                is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 停机后是否检查
-                is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-                is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
-                if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
-                    has_warning = True
-                    emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
-                else:
-                    emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
+            for _, items in configs.items():
+                if isinstance(items, dict):
+                    items = list(items.values())
+                for item in items:
+                    value = computed_sensor['original_value']
+                    if check_sensor_alarm(item, value):
+                        has_warning = True
         linkages = alarm_config.config.get('Linkages')
         if linkages is not None:
             def _check_warn(plugin: Plugin, sensor_cfg):
@@ -168,10 +162,7 @@ class PluginManager:
                 sensors = config.get('sensors', [])
                 alarm_address = config.get('alarm_address', config.get('address'))
                 flag = False
-                is_shutdown_comparison = config.get('is_shutdown_comparison', True) # 停机后是否检查
-                is_pump_close_comparison = config.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-                is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
-                if not is_continuous_comparison:
+                if not is_continuous_comparison(config):
                     for sensor_cfg in sensors:
                         plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
                         if plugin is None:
