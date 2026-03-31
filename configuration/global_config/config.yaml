@@ -41,7 +41,7 @@ modbus_server:
 
 data_storage:
   enable: True
-  cron: '*/15 * * * * *'
+  cron: '*/2 * * * * *'
   path: logs/datas
   save_days: 15
 

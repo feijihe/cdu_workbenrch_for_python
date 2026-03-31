@@ -10,6 +10,7 @@ class AddressConfigItem(TypedDict):
     address: int
     type: str
     description: str
+    decimal_places: int
 
 class Plugin():
     config: dict[str, Any] = {}
@@ -148,7 +149,8 @@ class Plugin():
                     self._address_config_list.append({
                         "address": map_address,
                         "type": "holding_registers",
-                        "description": f"{sensor.name} {key}"
+                        "description": f"{sensor.name} {key}",
+                        "decimal_places": sensor.get_decimal_places(key),
                     })
                 else:
                     if value is not None and value != self.data[index].get(key):
@@ -162,7 +164,8 @@ class Plugin():
                 self._address_config_list.append({
                     "address": state_address,
                     "type": "holding_registers",
-                    "description": f"{sensor.name} State"
+                    "description": f"{sensor.name} State",
+                    "decimal_places": 0,
                 })
             state = sensor.state
             emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
