@@ -99,7 +99,7 @@ single:
   - address: 2602
     comparator: '!='
     description: 二次侧液位低
-    level: error
+    # level: error
     value: 0
   LI2:
   - address: 2603
