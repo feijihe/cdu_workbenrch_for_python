@@ -120,7 +120,7 @@ class PluginManager:
         has_warning = False
         for plugin in self.plugin_dict.values():
             for sensor in plugin.get_sensors:
-                if sensor.state == sensor_state['error']:
+                if sensor.state >= sensor_state['error']:
                     has_error = True
                 if sensor.state == sensor_state['warning']:
                     has_warning = True
@@ -131,6 +131,8 @@ class PluginManager:
             items = alarm_config.config['single'].get(computed_sensor['name'])
             if items is None:
                 continue
+            if isinstance(items, dict):
+                items = list(items.values())
             for item in items:
                 key = item.get('key', 'value')
                 value = computed_sensor['original_value']

@@ -43,27 +43,31 @@ single:
     description: 二次侧过滤器脏堵
     value: 15
   F1:
-  - address: 2600
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧流量过低
-    value: 20
-  - address: 2601
-    comparator: <
-    decimal_places: 1
-    description: 一次侧流量过高
-    value: 320
+    max:
+      address: 2601
+      comparator: <
+      decimal_places: 1
+      description: 一次侧流量过高
+      value: 320
+    min:
+      address: 2600
+      comparator: '>'
+      decimal_places: 1
+      description: 一次侧流量过低
+      value: 20
   F2:
-  - address: 2602
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧流量过低
-    value: 10
-  - address: 2603
-    comparator: <
-    decimal_places: 1
-    description: 二次侧流量过高
-    value: 320
+    max:
+      address: 2603
+      comparator: <
+      decimal_places: 1
+      description: 二次侧流量过高
+      value: 320
+    min:
+      address: 2602
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧流量过低
+      value: 10
   LE1:
   - address: 2634
     comparator: '!='
@@ -76,16 +80,18 @@ single:
     description: 液位过低
     value: 0
   P1:
-  - address: 2608
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧入水口压力过低
-    value: 0
-  - address: 2609
-    comparator: <
-    decimal_places: 1
-    description: 一次侧出水口压力过高
-    value: 150
+    max:
+      address: 2609
+      comparator: <
+      decimal_places: 1
+      description: 一次侧出水口压力过高
+      value: 150
+    min:
+      address: 2608
+      comparator: '>'
+      decimal_places: 1
+      description: 一次侧入水口压力过低
+      value: 0
   P1-P2:
   - address: 2629
     comparator: <
@@ -93,141 +99,165 @@ single:
     description: 一次侧压差过高
     value: 150
   P2:
-  - address: 2610
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧出水口压力过低
-    value: 0
-  - address: 2611
-    comparator: <
-    decimal_places: 1
-    description: 一次侧出水口压力过高
-    value: 150
+    max:
+      address: 2611
+      comparator: <
+      decimal_places: 1
+      description: 一次侧出水口压力过高
+      value: 150
+    min:
+      address: 2610
+      comparator: '>'
+      decimal_places: 1
+      description: 一次侧出水口压力过低
+      value: 0
   P3:
-  - address: 2616
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧入水口压力过低
-    value: 0
-  - address: 2617
-    comparator: <
-    decimal_places: 1
-    description: 二次侧入水口压力过高
-    value: 105
+    max:
+      address: 2617
+      comparator: <
+      decimal_places: 1
+      description: 二次侧入水口压力过高
+      value: 105
+    min:
+      address: 2616
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧入水口压力过低
+      value: 0
   P4:
-  - address: 2618
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧出水口压力过低
-    value: 0
-  - address: 2619
-    comparator: <
-    decimal_places: 1
-    description: 二次侧出水口压力过高
-    value: 105
+    max:
+      address: 2619
+      comparator: <
+      decimal_places: 1
+      description: 二次侧出水口压力过高
+      value: 105
+    min:
+      address: 2618
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧出水口压力过低
+      value: 0
   P4-P3:
-  - address: 2630
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧压差过低
-    value: 3.5
-  - address: 2631
-    comparator: <
-    decimal_places: 1
-    description: 二次侧压差过高
-    value: 64
+    max:
+      address: 2631
+      comparator: <
+      decimal_places: 1
+      description: 二次侧压差过高
+      value: 64
+    min:
+      address: 2630
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧压差过低
+      value: 3.5
   P5:
-  - address: 2620
-    comparator: '>'
-    decimal_places: 1
-    description: 水泵入水口压力过低
-    value: 0
-  - address: 2621
-    comparator: <
-    decimal_places: 1
-    description: 水泵入水口压力过高
-    value: 48
+    max:
+      address: 2621
+      comparator: <
+      decimal_places: 1
+      description: 水泵入水口压力过高
+      value: 48
+    min:
+      address: 2620
+      comparator: '>'
+      decimal_places: 1
+      description: 水泵入水口压力过低
+      value: 0
   PH1:
-  - address: 2622
-    comparator: '>'
-    decimal_places: 1
-    value: 8
-    description: PH值过低
-  - address: 2623
-    comparator: <
-    decimal_places: 1
-    description: PH值过高
-    value: 10.5
+    max:
+      address: 2623
+      comparator: <
+      decimal_places: 1
+      description: PH值过高
+      value: 10.5
+    min:
+      address: 2622
+      comparator: '>'
+      decimal_places: 1
+      description: PH值过低
+      value: 8
   Pump1:
-  - Temperature: 0
-    address: 2624
-    comparator: '>'
-    decimal_places: 1
-    description: 水泵 1 温度过低
-    key: Temperature
-  - Temperature: 70
-    address: 2625
-    comparator: <
-    decimal_places: 1
-    description: 水泵 1 温度过高
-    key: Temperature
+    max:
+      Temperature: 70
+      address: 2625
+      comparator: <
+      decimal_places: 1
+      description: 水泵 1 温度过高
+      key: Temperature
+    min:
+      Temperature: 0
+      address: 2624
+      comparator: '>'
+      decimal_places: 1
+      description: 水泵 1 温度过低
+      key: Temperature
   Pump2:
-  - Temperature: 0
-    address: 2626
-    comparator: '>'
-    decimal_places: 1
-    description: 水泵 2 温度过低
-    key: Temperature
-  - Temperature: 70
-    address: 2627
-    comparator: <
-    decimal_places: 1
-    description: 水泵 2 温度过高
-    key: Temperature
+    max:
+      Temperature: 70
+      address: 2627
+      comparator: <
+      decimal_places: 1
+      description: 水泵 2 温度过高
+      key: Temperature
+    min:
+      Temperature: 0
+      address: 2626
+      comparator: '>'
+      decimal_places: 1
+      description: 水泵 2 温度过低
+      key: Temperature
   T1:
-  - address: 2604
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧入水口温度过低
-    value: 0
-  - address: 2605
-    comparator: <
-    decimal_places: 1
-    description: 一次侧入水口温度过高
-    value: 45
+    max:
+      address: 2605
+      comparator: <
+      decimal_places: 1
+      description: 一次侧入水口温度过高
+      value: 45
+    min:
+      address: 2604
+      comparator: '>'
+      decimal_places: 1
+      description: 一次侧入水口温度过低
+      value: 0
   T2:
-  - address: 2606
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧入水口温度过低
-    value: 0
-  - address: 2607
-    comparator: <
-    decimal_places: 1
-    description: 一次侧出水口温度过高
-    value: 60
+    max:
+      address: 2607
+      comparator: <
+      decimal_places: 1
+      description: 一次侧出水口温度过高
+      value: 60
+    min:
+      address: 2606
+      comparator: '>'
+      decimal_places: 1
+      description: 一次侧入水口温度过低
+      value: 0
   T3:
-  - address: 2612
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧入水口温度过低
-    value: 0
-  - address: 2613
-    comparator: <
-    decimal_places: 1
-    description: 二次侧入水口温度过高
-    value: 65
+    max:
+      address: 2613
+      comparator: <
+      decimal_places: 1
+      description: 二次侧入水口温度过高
+      value: 65
+    min:
+      address: 2612
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧入水口温度过低
+      value: 0
   T4:
-  - address: 2614
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧出水口温度过低
-    value: 0
-  - address: 2615
-    comparator: <
-    decimal_places: 1
-    description: 二次侧出水口温度过高
-    value: 45
+    max:
+      address: 2615
+      comparator: <
+      decimal_places: 1
+      description: 二次侧出水口温度过高
+      value: 45
+    min:
+      address: 2614
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧出水口温度过低
+      value: 0
   T4-DewPoint:
   - address: 2636
     comparator: '>'
