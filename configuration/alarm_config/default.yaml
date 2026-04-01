@@ -37,235 +37,282 @@ Linkages:
     value: 0
 single:
   Cv:
-  - address: 8284
-    alarm_address: 30
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧过滤器脏堵
-    value: 15
+    value:
+    - address: 8284
+      alarm_address: 30
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧过滤器脏堵
+      value: 15
   F1:
-  - address: 8250
-    alarm_address: 31
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧流量过低
-    value: 20
-  - address: 8251
-    alarm_address: 32
-    comparator: <
-    decimal_places: 1
-    description: 一次侧流量过高
-    value: 320
+    value:
+      min:
+        address: 8250
+        alarm_address: 31
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧流量过低
+        value: 20
+      max:
+        address: 8251
+        alarm_address: 32
+        comparator: <
+        decimal_places: 1
+        description: 一次侧流量过高
+        value: 320
   F2:
-  - address: 8252
-    alarm_address: 33
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧流量过低
-    value: 10
-  - address: 8253
-    alarm_address: 34
-    comparator: <
-    decimal_places: 1
-    description: 二次侧流量过高
-    value: 320
+    value:
+      min:
+        address: 8252
+        alarm_address: 33
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧流量过低
+        value: 10
+      max:
+        address: 8253
+        alarm_address: 34
+        comparator: <
+        decimal_places: 1
+        description: 二次侧流量过高
+        value: 320
   LE1:
-  - address: 8254
-    alarm_address: 35
-    comparator: '!='
-    description: 漏液
-    level: error
-    value: 0
+    value:
+    - address: 8254
+      alarm_address: 35
+      comparator: '!='
+      description: 漏液
+      level: error
+      value: 0
   LI1:
-  - address: 8255
-    alarm_address: 37
-    comparator: '!='
-    description: 液位过低
-    value: 0
+    value:
+    - address: 8255
+      alarm_address: 37
+      comparator: '!='
+      description: 液位过低
+      value: 0
   P1:
-  - address: 8256
-    alarm_address: 38
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧入水口压力过低
-    value: 0
-  - address: 8257
-    alarm_address: 39
-    comparator: <
-    decimal_places: 1
-    description: 一次侧出水口压力过高
-    value: 150
+    value:
+      min:
+        address: 8256
+        alarm_address: 38
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧入水口压力过低
+        value: 0
+      max:
+        address: 8257
+        alarm_address: 39
+        comparator: <
+        decimal_places: 1
+        description: 一次侧出水口压力过高
+        value: 150
   P1-P2:
-  - address: 8258
-    alarm_address: 40
-    comparator: <
-    decimal_places: 1
-    description: 一次侧压差过高
-    value: 150
+    value:
+      address: 8258
+      alarm_address: 40
+      comparator: <
+      decimal_places: 1
+      description: 一次侧压差过高
+      value: 150
   P2:
-  - address: 8259
-    alarm_address: 41
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧出水口压力过低
-    value: 0
-  - address: 8260
-    alarm_address: 42
-    comparator: <
-    decimal_places: 1
-    description: 一次侧出水口压力过高
-    value: 150
+    value:
+      min:
+        address: 8259
+        alarm_address: 41
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧出水口压力过低
+        value: 0
+      max:
+        address: 8260
+        alarm_address: 42
+        comparator: <
+        decimal_places: 1
+        description: 一次侧出水口压力过高
+        value: 150
   P3:
-  - address: 8261
-    alarm_address: 43
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧入水口压力过低
-    value: 0
-  - address: 8262
-    alarm_address: 44
-    comparator: <
-    decimal_places: 1
-    description: 二次侧入水口压力过高
-    value: 105
+    value:
+      min:
+        address: 8261
+        alarm_address: 43
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧入水口压力过低
+        value: 0
+      max:
+        address: 8262
+        alarm_address: 44
+        comparator: <
+        decimal_places: 1
+        description: 二次侧入水口压力过高
+        value: 105
   P4:
-  - address: 8263
-    alarm_address: 45
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧出水口压力过低
-    value: 0
-  - address: 8264
-    alarm_address: 46
-    comparator: <
-    decimal_places: 1
-    description: 二次侧出水口压力过高
-    value: 105
+    value:
+      min:
+        address: 8263
+        alarm_address: 45
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧出水口压力过低
+        value: 0
+      max:
+        address: 8264
+        alarm_address: 46
+        comparator: <
+        decimal_places: 1
+        description: 二次侧出水口压力过高
+        value: 105
   P4-P3:
-  - address: 8265
-    alarm_address: 47
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧压差过低
-    value: 3.5
-  - address: 8266
-    alarm_address: 48
-    comparator: <
-    decimal_places: 1
-    description: 二次侧压差过高
-    value: 64
+    value:
+      min:
+        address: 8265
+        alarm_address: 47
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧压差过低
+        value: 3.5
+      max:
+        address: 8266
+        alarm_address: 48
+        comparator: <
+        decimal_places: 1
+        description: 二次侧压差过高
+        value: 64
   P5:
-  - address: 8267
-    alarm_address: 49
-    comparator: '>'
-    decimal_places: 1
-    description: 水泵入水口压力过低
-    value: 0
-  - address: 8268
-    alarm_address: 50
-    comparator: <
-    decimal_places: 1
-    description: 水泵入水口压力过高
-    value: 48
+    value:
+      min:
+        address: 8267
+        alarm_address: 49
+        comparator: '>'
+        decimal_places: 1
+        description: 水泵入水口压力过低
+        value: 0
+      max:
+        address: 8268
+        alarm_address: 50
+        comparator: <
+        decimal_places: 1
+        description: 水泵入水口压力过高
+        value: 48
   PH1:
-  - address: 8269
-    alarm_address: 51
-    comparator: '>'
-    decimal_places: 1
-    value: 8
-    description: PH值过低
-  - address: 8270
-    alarm_address: 52
-    comparator: <
-    decimal_places: 1
-    description: PH值过高
-    value: 10.5
+    value:
+      min:
+        address: 8269
+        alarm_address: 51
+        comparator: '>'
+        decimal_places: 1
+        description: PH值过低
+        value: 8
+      max:
+        address: 8270
+        alarm_address: 52
+        comparator: <
+        decimal_places: 1
+        description: PH值过高
+        value: 10.5
   Pump1:
-  - Temperature: 0
-    address: 8271
-    alarm_address: 53
-    comparator: '>'
-    decimal_places: 1
-    description: 水泵 1 温度过低
-    key: Temperature
-  - Temperature: 70
-    address: 8272
-    alarm_address: 54
-    comparator: <
-    decimal_places: 1
-    description: 水泵 1 温度过高
-    key: Temperature
+    Temperature:
+      min:
+        address: 8271
+        alarm_address: 53
+        comparator: '>'
+        decimal_places: 1
+        description: 水泵 1 温度过低
+        value: 0
+      max:
+        address: 8272
+        alarm_address: 54
+        comparator: <
+        decimal_places: 1
+        description: 水泵 1 温度过高
+        value: 70
   Pump2:
-  - Temperature: 0
-    address: 8273
-    alarm_address: 55
-    comparator: '>'
-    decimal_places: 1
-    description: 水泵 2 温度过低
-    key: Temperature
-  - Temperature: 70
-    address: 8274
-    alarm_address: 56
-    comparator: <
-    decimal_places: 1
-    description: 水泵 2 温度过高
-    key: Temperature
+    Temperature:
+      min:
+        Temperature: 0
+        address: 8273
+        alarm_address: 55
+        comparator: '>'
+        decimal_places: 1
+        description: 水泵 2 温度过低
+        value: 0
+      max:
+        address: 8274
+        alarm_address: 56
+        comparator: <
+        decimal_places: 1
+        description: 水泵 2 温度过高
+        value: 70
   T1:
-  - address: 8275
-    alarm_address: 57
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧入水口温度过低
-    value: 0
-  - address: 8276
-    alarm_address: 58
-    comparator: <
-    decimal_places: 1
-    description: 一次侧入水口温度过高
-    value: 45
+    value:
+      min:
+        address: 8275
+        alarm_address: 57
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧入水口温度过低
+        value: 0
+      max:
+        address: 8276
+        alarm_address: 58
+        comparator: <
+        decimal_places: 1
+        description: 一次侧入水口温度过高
+        value: 45
   T2:
-  - address: 8277
-    alarm_address: 59
-    comparator: '>'
-    decimal_places: 1
-    description: 一次侧入水口温度过低
-    value: 0
-  - address: 8278
-    alarm_address: 60
-    comparator: <
-    decimal_places: 1
-    description: 一次侧出水口温度过高
-    value: 60
+    value:
+      min:
+        address: 8277
+        alarm_address: 59
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧入水口温度过低
+        value: 0
+      max:
+        address: 8278
+        alarm_address: 60
+        comparator: <
+        decimal_places: 1
+        description: 一次侧出水口温度过高
+        value: 60
   T3:
-  - address: 8279
-    alarm_address: 61
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧入水口温度过低
-    value: 0
-  - address: 8280
-    alarm_address: 62
-    comparator: <
-    decimal_places: 1
-    description: 二次侧入水口温度过高
-    value: 65
+    value:
+      min:
+        address: 8279
+        alarm_address: 61
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧入水口温度过低
+        value: 0
+      max:
+        address: 8280
+        alarm_address: 62
+        comparator: <
+        decimal_places: 1
+        description: 二次侧入水口温度过高
+        value: 65
   T4:
-  - address: 8281
-    alarm_address: 63
-    comparator: '>'
-    decimal_places: 1
-    description: 二次侧出水口温度过低
-    value: 0
-  - address: 8282
-    alarm_address: 64
-    comparator: <
-    decimal_places: 1
-    description: 二次侧出水口温度过高
-    value: 45
+    value:
+      min:
+        address: 8281
+        alarm_address: 63
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧出水口温度过低
+        value: 0
+      max:
+        address: 8282
+        alarm_address: 64
+        comparator: <
+        decimal_places: 1
+        description: 二次侧出水口温度过高
+        value: 45
   T4-DewPoint:
-  - address: 8283
-    alarm_address: 65
-    comparator: '>'
-    decimal_places: 1
-    description: 结露风险告警
-    value: 5
+    value:
+    - address: 8283
+      alarm_address: 65
+      comparator: '>'
+      decimal_places: 1
+      description: 结露风险告警
+      value: 5
