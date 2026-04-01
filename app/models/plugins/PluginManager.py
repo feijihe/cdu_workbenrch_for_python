@@ -467,12 +467,13 @@ class PluginManager:
         for _, cfg in computed_devices.items():
             address = cfg.get('address')
             label = cfg.get('label', '')
-            decimal_places = cfg.get('decimal_places', 0),
+            name = cfg.get('name', '')
+            decimal_places = cfg.get('decimal_places', 0)
             if address is not None:
                 self._computed_address_config_list.append({
                     'address': address,
                     'data_type': 'holding_registers',
-                    'description': f'{label} value',
+                    'description': f'{label} {name}',
                     'decimal_places': decimal_places
                 })
 
