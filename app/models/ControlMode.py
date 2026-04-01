@@ -173,14 +173,11 @@ class ControlMode:
         return self.system_running and self.current_mode == mode
     
     def manual_mode(self, mode = 0):
-        emiter.emit('plugin_control_by_name', 'Fans', {
-            "DutyCycle": 0
+        emiter.emit('plugin_control_by_name', 'Valves', {
+            "DutyCycle": 100
         })
-        # emiter.emit('plugin_control_by_name', 'Valves', {
-        #     "DutyCycle": 0
-        # })
         for pump in self.pump_manager.pumps:
-            pump.open(0)
+            pump.close()
         
         if self._auto_switch_auto_mode['value']:
             self._switch_auto_mode()
