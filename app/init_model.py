@@ -228,7 +228,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
             return
         
         if address == SYSTEM_RUN_STATE_ADDRESS: 
-            emiter.emit('change_system_run_state', bool(values[0]), False),
+            emiter.emit('change_system_run_state', bool(values[0]), False)
             return
 
         def change_BACKUP_MODE(value):
@@ -294,8 +294,8 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
             print('系统未运行，不允许写入')
             return False
 
-        # if address == 200: # 比例阀不做限制
-        #     return True
+        if address == 200: # 比例阀不做限制
+            return True
         
         # 非手动模式禁止修改
         return run_config.config['MB_server_config']['control_mode']['value'] == 0
