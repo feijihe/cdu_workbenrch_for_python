@@ -97,6 +97,7 @@ class ModbusConfigStore():
 
         data_type = config.get('data_type', 'holding_registers')
         if address is not None:
+            decimal_places = config.get('decimal_places', 0)
             if self._first_write:
                 if self.address_in_config(data_type, address):
                     print(f'address is {address} already in store, data_type is {data_type}')
@@ -105,9 +106,9 @@ class ModbusConfigStore():
                         'address': address,
                         'data_type': data_type,
                         'key': key,
-                        'description': config.get('description', '')
+                        'description': config.get('description', ''),
+                        'decimal_places': decimal_places,
                     }
-            decimal_places = config.get('decimal_places', 0)
             config_key = config.get('key', 'value')
             value = config.get(config_key, 0)
             if decimal_places > 0:

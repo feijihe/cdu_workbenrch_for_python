@@ -29,6 +29,7 @@ class PluginManager:
             'read': [],
             'write': []
         }
+        self._computed_address_config_list = []
         self._address_config = {}
         self._has_error = False
         self._has_warning = False
@@ -51,6 +52,7 @@ class PluginManager:
         self._update_merge_config()
         self.init_sensor_state()
         self.register_finish()
+        self.init_computed_sensors()
 
     def init_sensor_state(self):
         from app import run_config
@@ -143,15 +145,16 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self):
-        from app import alarm_config, system_state
+        from app import alarm_config
         from app.models.Sensor import sensor_state
-        from app.models.utils import compare, is_pump_open
+        from app.models.utils import compare
+        from .utils import check_sensor_alarm, is_continuous_comparison
 
         has_error = False
         has_warning = False
         for plugin in self.plugin_dict.values():
             for sensor in plugin.get_sensors:
-                if sensor.state == sensor_state['error']:
+                if sensor.state >= sensor_state['error']:
                     has_error = True
                 if sensor.state == sensor_state['warning']:
                     has_warning = True
@@ -159,29 +162,22 @@ class PluginManager:
         for computed_sensor in self.computed_sensors:
             if computed_sensor is None:
                 continue
-            items = alarm_config.config['single'].get(computed_sensor['name'])
-            if items is None:
+            configs = alarm_config.config['single'].get(computed_sensor['name'])
+            if configs is None or not isinstance(configs, dict):
                 continue
-            for item in items:
-                key = item.get('key', 'value')
-                value = computed_sensor['original_value']
-                alarm_address = item.get('alarm_address', item.get('address'))
-                is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 停机后是否检查
-                is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-                is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
-                if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
-                    has_warning = True
-                    # emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
-                    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [1], 1)
-                else:
-                    # emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
-                    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [0], 1)
+            for _, items in configs.items():
+                if isinstance(items, dict):
+                    items = list(items.values())
+                for item in items:
+                    value = computed_sensor['original_value']
+                    if check_sensor_alarm(item, value):
+                        has_warning = True
         linkages = alarm_config.config.get('Linkages')
         if linkages is not None:
             def _check_warn(plugin: Plugin, sensor_cfg):
                 def _fn(sensor):
                     key = sensor_cfg.get('key', 'value')
-                    value = sensor.formula_value.get(key) or sensor._format_data(key)
+                    value = sensor.get_value(key)
                     return compare(value, sensor_cfg.get(key), sensor_cfg['comparator'])
                 
                 if sensor_cfg.get('sensor') is None:
@@ -199,10 +195,7 @@ class PluginManager:
                 sensors = config.get('sensors', [])
                 alarm_address = config.get('alarm_address', config.get('address'))
                 flag = False
-                is_shutdown_comparison = config.get('is_shutdown_comparison', True) # 停机后是否检查
-                is_pump_close_comparison = config.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-                is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
-                if not is_continuous_comparison:
+                if not is_continuous_comparison(config):
                     for sensor_cfg in sensors:
                         plugin = self.get_plugin_by_name(sensor_cfg['plugin'])
                         if plugin is None:
@@ -302,7 +295,7 @@ class PluginManager:
             return None
         if key == 'state':
             return sensor.state
-        return sensor.formula_value.get(key) or sensor._format_data(key)
+        return sensor.get_value(key)
 
     # 检查插件是否支持写入
     def check_plugin_can_write(self, plugin_name: str) -> bool:
@@ -343,8 +336,7 @@ class PluginManager:
                 for key in sensor.keys:
                     if key in _data:
                         has_data = True
-                        # data[f'{plugin.name}_{sensor.name}_{key}'] = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key, _data)
-                        data[f'{sensor.name}_{key}'] = sensor._format_data(key, _data)
+                        data[f'{sensor.name}_{key}'] = sensor.get_value(key)
         return data if has_data else None
 
     def _update_config(self, config, index):
@@ -454,7 +446,7 @@ class PluginManager:
                     sensor = plugin.get_sensor_by_name(sensor_id)
                     if sensor is None or sensor.is_error:
                         return None
-                    value = sensor.formula_value[key] if sensor.formula_value[key] is not None else sensor._format_data(key)
+                    value = sensor.get_value(key)
                     if value is None:
                         return None
                     _expression = _expression.replace(ex_tokens[index], str(value))
@@ -484,11 +476,11 @@ class PluginManager:
                 formula_value = min(formula_value, value_confg.get('max', float('inf')))
                 result.append({
                     'Id': id, 
-                    'name': cfg.get('name', ''), 
-                    'label': cfg.get('label', ''), 
+                    'name': cfg.get('name', ''),
+                    'label': cfg.get('label', ''),
                     'address': cfg.get('address', 0),
-                    'type': cfg.get('type', 'other'), 
-                    'unit': cfg.get('unit', ''), 
+                    'type': cfg.get('type', 'other'),
+                    'unit': cfg.get('unit', ''),
                     'original_value': value,
                     'value': formula_value,
                     'is_sensor': 0
@@ -497,6 +489,21 @@ class PluginManager:
                 # print(f'computed sensor {id} expression error: {expression}')
                 result.append(None)
         return result
+
+    def init_computed_sensors(self):
+        """初始化计算传感器"""
+        computed_devices = self.sensors_config.get('computed_devices', {})
+        for _, cfg in computed_devices.items():
+            address = cfg.get('address')
+            label = cfg.get('label', '')
+            decimal_places = cfg.get('decimal_places', 0),
+            if address is not None:
+                self._computed_address_config_list.append({
+                    'address': address,
+                    'data_type': 'holding_registers',
+                    'description': f'{label} value',
+                    'decimal_places': decimal_places
+                })
 
     def _save_data_2_file(self, path: str):
         data = self.data

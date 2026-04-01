@@ -225,7 +225,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         # 先检查普通地址处理器
         if address in address_handlers:
             address_handlers[address]()
-            # return
+            return
         
         if mb_config_store.address_in_config('holding_registers', address):
             mb_config_store.write_config('holding_registers', address, values[0])
@@ -392,7 +392,7 @@ def init_snmp_server(config):
     # @snmp_app.oid("1.3.6.1.2.1.1.1.0")
     # def getFanData():
     #     plugin = plugin_manager.get_plugin_by_name('Pumps')
-    #     data = plugin.sensors['1']._format_data('DutyCycle')
+    #     data = plugin.sensors['1'].get_value('DutyCycle')
     #     return data
 
     bind_get_request(snmp_app) # 绑定 GET GETNEXT 请求处理函数

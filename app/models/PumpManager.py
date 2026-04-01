@@ -104,8 +104,8 @@ class PumpManager():
         next_pump = self._get_next_valid_pump(current_pump)
         if next_pump is None:
             return
-        target_duty = current_pump.formula_value['DutyCycle'] or current_pump._format_data('DutyCycle')
-        start_duty = next_pump.formula_value['DutyCycle'] or next_pump._format_data('DutyCycle')
+        target_duty = current_pump.get_value('DutyCycle')
+        start_duty = next_pump.get_value('DutyCycle')
         end_duty = target_duty
         if self.switching:
             return
@@ -127,8 +127,13 @@ class PumpManager():
         self._start_polling_task()
 
     def _start_polling_task(self):
-        if not self.pumps:
+        if self.mode == 1 or not self.pumps:
             return
+        
+        from app import system_state
+        if not system_state.state:
+            return
+        
         if self.polling_task:
             self._close_polling_task()
         self.polling_task = set_interval_fn(self._polling, self.polling_times)

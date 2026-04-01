@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 import re
 from app.utils.evaluate_expression import evaluate_expression
 from app.utils import to_u16
-from app.models.Emiter import emiter
 from typing import Any
 
 class Sensor(ABC):
@@ -15,7 +14,7 @@ class Sensor(ABC):
     redfish_version: str = 'v1_7_0'
     index: int = 0
     type: str = 'sensor'
-    formula_value: dict[str, float | None] = {}
+    formula_value: dict[str, float] = {}
     keys = []
 
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
@@ -26,7 +25,7 @@ class Sensor(ABC):
         self.default_config = default_config
         self.keys = [key for key in self.default_config.get('param_defaults', {}).keys() if not self.default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         self.formula_value = {
-            key: None for key in self.keys
+            key: 0 for key in self.keys
         }
         self.state = sensor_state['no_work']
 
@@ -42,6 +41,8 @@ class Sensor(ABC):
     def update_data(self, data: dict[str, Any]):
         self.data = data
         self.state = self.calcul_state()
+        for key in self.keys:
+            self.formula_value[key] = self._format_data(key)
 
     @abstractmethod
     def get_redfish_data(self) -> dict[str, Any]:
@@ -63,37 +64,30 @@ class Sensor(ABC):
     #         int: 0 1 3 4
     #     """
     #     return self.calcul_state()
-    
+
     # @abstractmethod
     def calcul_state(self) -> int:
         """计算传感器状态"""
-        from app import alarm_config, system_state
-        from app.models.utils import compare, is_pump_open
-        from app.models.plugins.utils import handle_trigger
+        from app import alarm_config
+        from app.models.plugins.utils import handle_trigger, check_sensor_alarm
         
         configs = alarm_config.config['single'].get(self.name, None)
-        if configs is None:
+        if configs is None or not isinstance(configs, dict):
             return sensor_state['work']
-        for item in configs:
-            key = item.get('key', 'value')
-            if key not in self.data:
+        for key, items in configs.items():
+            if key not in self.keys:
                 print('key "{key}" is not in data. {self.keys}')
-                return sensor_state['no_work']
-            value = self.formula_value.get(key) or self._format_data(key)
-            is_shutdown_comparison = item.get('is_shutdown_comparison', True) # 停机后是否检查
-            is_pump_close_comparison = item.get('is_pump_close_comparison', True) # 关闭泵后是否检查
-            is_continuous_comparison = (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
-            if not is_continuous_comparison and not compare(value, item.get(key), item['comparator']):
-                trigger = item.get('trigger', None)
-                if trigger is not None:
-                    handle_trigger(trigger)
-                emiter.emit('modbus_client_write', 'write_coils', item['alarm_address'], [1], 1)
-                # emiter.emit('mb_server_set_values', 'coils', item['address'], [1])
-                level = item.get('level', 'warning')
-                return sensor_state[level]
-            else:
-                emiter.emit('modbus_client_write', 'write_coils', item['alarm_address'], [0], 1)
-                # emiter.emit('mb_server_set_values', 'coils', item['address'], [0])
+                return sensor_state['work']
+            if isinstance(items, dict):
+                items = list(items.values())
+            for item in items:
+                value = self.formula_value.get(key) or self._format_data(key)
+                if check_sensor_alarm(item, value):
+                    trigger = item.get('trigger', None)
+                    if trigger is not None:
+                        handle_trigger(trigger)
+                    level = item.get('level', 'warning')
+                    return sensor_state[level]
         return sensor_state['work']
 
     def _format_data(self, key: str, data: dict[str, Any] | None = None) -> float:
@@ -157,12 +151,12 @@ class Sensor(ABC):
             import traceback
             traceback.print_exc()
             print(f'evaluate_expression error: {e}')
-            self.formula_value[key] = None
+            self.formula_value[key] = 0
             return value
         
     def _formate_hmi_data(self, key: str, data: dict[str, Any] | None = None) -> int:
         """格式化HMI数据"""
-        value = self._format_data(key, data)
+        value = self.formula_value.get(key, 0)
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
             return int(value)
@@ -176,6 +170,20 @@ class Sensor(ABC):
             res = to_u16(int(res))
 
         return int(round(res))
+
+    def get_decimal_places(self, key: str) -> int:
+        """获取参数的decimal_places"""
+        params_config = self.default_config.get('param_defaults', None)
+        if params_config is None:
+            return 0
+        param_config = params_config.get(key, None)
+        if param_config is None:
+            return 0
+        return param_config.get('decimal_places', 0)
+
+    def get_value(self, key: str) -> float:
+        """获取参数的值"""
+        return self.formula_value.get(key, 0)
 
 sensor_state = {
     'no_work': 0,

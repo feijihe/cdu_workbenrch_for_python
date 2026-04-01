@@ -267,3 +267,31 @@ def handle_trigger(trigger: dict):
     if sensor is None:
         return
     sensor.open(trigger['value'])
+
+def is_pump_open():
+    from app import plugin_manager
+
+    pump1_duty = plugin_manager.get_sensor_value('Pumps', 'Pump1', 'Speed') or 0
+    pump2_duty = plugin_manager.get_sensor_value('Pumps', 'Pump2', 'Speed') or 0
+    return pump1_duty > 1000 or pump2_duty > 1000
+
+def is_continuous_comparison(config: dict):
+    from app import system_state
+
+    is_shutdown_comparison = config.get('is_shutdown_comparison', True) # 停机后是否检查
+    is_pump_close_comparison = config.get('is_pump_close_comparison', True) # 关闭泵后是否检查
+
+    return (not is_shutdown_comparison and not system_state.state) or (not is_pump_close_comparison and not is_pump_open())
+
+def check_sensor_alarm(config: dict, value: float):
+    from app.models.Emiter import emiter
+    from app.models.utils import compare, get_write_method_by_type
+
+    alarm_address = config.get('alarm_address', config.get('address'))
+    if not is_continuous_comparison(config) and not compare(value, config.get('value'), config['comparator']):
+        emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [1], 1)
+        # emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
+        return True
+    emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [0], 1)
+    # emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
+    return False

@@ -11,7 +11,7 @@ class ReadOnlySensor(Sensor):
     def close(self):
         pass
 
-    def open(self):
+    def open(self, value):
         pass
 
     def calcul_state(self) -> int:
@@ -22,6 +22,8 @@ class ReadOnlySensor(Sensor):
         value = to_i16(value)
         if self.name == 'LE1' or self.name == 'LI1':
             return sensor_state['work']
+        if self.type == 'pht' and value == -20000:
+            return sensor_state['error']
         if abs(value - 0) < 30 or abs(value + 2000) < 30:
             return sensor_state['error']
     
