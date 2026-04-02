@@ -425,18 +425,19 @@ class ControlMode:
             await asyncio.sleep(0.4)
         pump_config['last_value'] = target_duty
 
-    # 获取当前供液温度
     def _get_current_SLT(self):
+        """获取当前供液温度"""
         return self._get_current_temperature('T3')
     
-    # 获取当前回液温度
     def _get_current_RLT(self):
+        """获取当前回液温度"""
         return self._get_current_temperature('T1')
 
     def _get_current_temperature(self, sensor_name: str):
         return self._get_sensor_value('Temperatures', sensor_name)
 
     def _get_current_flow(self):
+        """获取当前流量"""
         return self._get_sensor_value('Flows', 'F1')
     
     def _get_current_diff_pressure(self):
@@ -474,7 +475,14 @@ class ControlMode:
         return min(max(duty_cycle, min_value), max_value)
     
     def _get_sensor_value(self, plugin_name, sensor_name, key = 'value') -> float:
-        return self.plugin_manager.get_sensor_value(plugin_name, sensor_name, key) or 0
+        sensor = self.plugin_manager.get_sensor(plugin_name, sensor_name)
+        if sensor is None:
+            print(f'get sensor value error, plugin_name: {plugin_name}, sensor_name: {sensor_name}')
+            return 0
+        if sensor.state >= 4:
+            self.set_current_mode(5)
+            return -1
+        return sensor.formula_value.get(key, 0)
 
     def _auto_mode_trigger(self):
         from app import sensor_config
