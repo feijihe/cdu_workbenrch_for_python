@@ -182,18 +182,11 @@ single:
         value: 14.5
   P4-P3:
     value:
-      max:
-        address: 2615
-        comparator: <
-        decimal_places: 1
-        description: 二次侧水力阻抗过高(P4-P3)
-        value: 36.3
-      min:
-        address: 2614
-        comparator: '>'
-        decimal_places: 1
-        description: 二次侧接管有误(P4-P3)
-        value: -4.4
+    - address: 2615
+      comparator: <
+      decimal_places: 1
+      description: 二次侧水力阻抗过高(P4-P3)
+      value: 36.3
   PH1:
     value:
       max:
