@@ -13,7 +13,7 @@ from app.models import PID, PumpManager
     1: "Supply liquid temperature & Flow", # 供液温度-流量 模式
     2: "Return Liquid Temperature & Flow", # 回液温度-流量 模式
     3: "Supply liquid temperature & DiffPressure", # 供液温度-压差 模式
-    4: "Return Liquid Temperature & Temperature", # 回液温度-温度 模式
+    4: "Return Liquid Temperature & Temperature", # 回液温度-压差 模式
     5: "Error Mode" # 错误模式
 }
 """
@@ -143,8 +143,8 @@ class ControlMode:
         return self.current_mode
     
     def set_current_mode(self, mode):
-        if mode not in self.mode_handlers:
-            raise ValueError(f"Invalid mode {mode}, must be 0-4")
+        if mode not in self.mode_handlers.keys():
+            raise ValueError(f"Invalid mode {mode}, must be {self.mode_handlers.keys()}")
         if self.current_mode == mode:
             return True
         if mode == 0:
@@ -316,7 +316,7 @@ class ControlMode:
             return flow_task
         set_timeout(_flow, 0)
     
-    def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Callable, sensitivity_value):
+    def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Callable, sensitivity_value: float = 0):
         task = config.get('task', None)
         if task is not None:
             task.cancel()
@@ -339,11 +339,11 @@ class ControlMode:
                 config['task'] = _task
         set_timeout(_seek_task, 0)
 
-    def _seek(self, config, pid_obj: PID, current_value: float, target_value, sensitivity_value = 0):
-        plugin_name = config.get('plugin_name', '')
-        config_key = config.get('config_key', '')
+    def _seek(self, config, pid_obj: PID, current_value: float, target_value, sensitivity_value: float = 0):
         if sensitivity_value > 0 and abs(target_value - current_value) < sensitivity_value:
             return pid_obj.dt
+        plugin_name = config.get('plugin_name', '')
+        config_key = config.get('config_key', '')
         flag = current_value > target_value
         duty_cycle = pid_obj.calculate(current_value, config['last_value'], config['pid_flag'], target_value)
         _duty_cycle = self._calculate_duty_cycle(duty_cycle, config_key, flag)
@@ -353,7 +353,6 @@ class ControlMode:
             emiter.emit('plugin_control_by_name', plugin_name, {
                 "DutyCycle": _duty_cycle
             }, None)
-
         if plugin_name == 'Valves':
             current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
             config['last_value'] = current_duty if abs(current_duty - _duty_cycle) > valve_min_duty and _duty_cycle != 0 else _duty_cycle

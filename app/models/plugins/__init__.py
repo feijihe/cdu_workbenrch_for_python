@@ -1,9 +1,8 @@
 from asyncio import Task
 from typing import Any, TypedDict
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
-from ..Sensor import Sensor, sensor_state
+from ..Sensor import Sensor
 from app.models.Emiter import emiter
-from app.utils import get_next_item_in_list, set_timeout
 from .GroupManager import GroupManager
 
 class AddressConfigItem(TypedDict):
