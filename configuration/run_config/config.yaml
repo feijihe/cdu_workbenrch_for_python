@@ -31,7 +31,7 @@ MB_server_config:
     children:
     - address: 34
       description: 冷备模式水泵轮询时间间隔(h)
-      value: 720
+      value: 360
     - address: 35
       description: 冷备模式水泵轮询时间间隔(m)
       value: 0
@@ -54,3 +54,21 @@ MB_server_config:
     data_type: coils
     description: 系统是否运行
     value: true
+  auto_shutdown:
+    address: 12
+    children:
+    - P1:
+        address: 2615
+        comparator: <
+        decimal_places: 1
+        description: 高压自动关机
+        value: 23
+    - T1:
+        address: 2614
+        comparator: <
+        decimal_places: 1
+        description: 高温自动关机
+        value: 23
+    data_type: coils
+    description: 高温高压是否自动关机
+    value: false
