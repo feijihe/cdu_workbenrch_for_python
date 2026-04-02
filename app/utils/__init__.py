@@ -365,6 +365,7 @@ def get_dict_value_by_path(dict_data: dict[str, Any], path: str) -> Any | None:
         if is_in:
             value = value[key]  # pyright: ignore[reportArgumentType, reportCallIssue, reportUnknownVariableType]
         else:
+            print(f'路径不存在: {path}')
             return None
     
     return value   # pyright: ignore[reportUnknownVariableType]
