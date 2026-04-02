@@ -180,48 +180,9 @@ class ControlMode:
             pid.reset()
         for cfg in self.control_config.values():
             cfg['last_value'] = 0
-
-    def manual_mode(self):
-        emiter.emit('plugin_control_by_name', 'Fans', {
-            "DutyCycle": 0
-        })
-        # emiter.emit('plugin_control_by_name', 'Pumps', {
-        #     "DutyCycle": 0
-        # })
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": 0
-        })
-        async def close_pump():
-            await self._set_pump_duty_step(0, 0)
-        # asyncio.run(self._set_pump_duty_step(0, 0))
-        set_timeout(close_pump, 0)
-        
-        if self._auto_switch_auto_mode['value']:
-            self._switch_auto_mode()
-
-    def _switch_auto_mode(self, mode = 1):
-        times_config = self._auto_switch_auto_mode.get('children', [])
-        timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
-        def __switch_auto_mode():
-            if self._auto_switch_auto_mode.get('value'):
-                emiter.emit('change_control_mode', mode)
-        set_timeout(__switch_auto_mode, timeout_interval)
     
-    def SLT_flow(self):
-        self._seek_flow(1)
-        self._seek_supply_liquid_temperature(1)
-
-    def RLT_flow(self):
-        self._seek_flow(2)
-        self._seek_return_liquid_temperature(2)
-
-    def SLT_diff_pressure(self):
-        self._seek_diff_pressure(3)
-        self._seek_supply_liquid_temperature(3)
-
-    def RLT_diff_pressure(self):
-        self._seek_diff_pressure(4)
-        self._seek_return_liquid_temperature(4)
+    def is_can_control(self, mode):
+        return self.system_running and self.current_mode == mode
 
     def error_mode(self):
         """
@@ -235,50 +196,66 @@ class ControlMode:
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": 100
         })
+
+    def _switch_auto_mode(self, mode = 1):
+        times_config = self._auto_switch_auto_mode.get('children', [])
+        timeout_interval = calc_times(times_config[0].get('value', 0), times_config[1].get('value', 0), times_config[2].get('value', 0))
+        def __switch_auto_mode():
+            if self._auto_switch_auto_mode.get('value'):
+                emiter.emit('change_control_mode', mode)
+        set_timeout(__switch_auto_mode, timeout_interval)
+    
+    def manual_mode(self, mode = 0):
+        emiter.emit('plugin_control_by_name', 'Fans', {
+            "DutyCycle": 0
+        })
+        emiter.emit('plugin_control_by_name', 'Valves', {
+            "DutyCycle": 0
+        })
+        for pump in self.pump_manager.pumps:
+            pump.close()
         
-    def is_can_control(self, mode):
-        return self.system_running and self.current_mode == mode
+        if self._auto_switch_auto_mode['value']:
+            self._switch_auto_mode()
+    
+    def SLT_flow(self, mode = 1):
+        self._seek_flow(mode)
+        self._seek_supply_liquid_temperature(mode)
+
+    def RLT_flow(self, mode = 2):
+        self._seek_flow(mode)
+        self._seek_return_liquid_temperature(mode)
+
+    def SLT_diff_pressure(self, mode = 3):
+        self._seek_diff_pressure(mode)
+        self._seek_supply_liquid_temperature(mode)
+
+    def RLT_diff_pressure(self, mode = 4):
+        self._seek_diff_pressure(mode)
+        self._seek_return_liquid_temperature(mode)
 
     def _seek_supply_liquid_temperature(self, mode):
-        sensitivity_key = 'supply_temp_params.sensitivity.value'
-        sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
-        def get_target_supply_temp():
-            supply_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.target_value.value') or 0
-            dew_point_temp = self._get_dew_point_temp()
-            save_value = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.dewPoint.value') or 0
-            if dew_point_temp is None:
-                _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
-                dew_point_temp = _dew_point_temp or 0
-            return max(supply_temp, dew_point_temp + save_value)
+        sensitivity_value = self._get_sensitivity_value('supply_temp_params')
+        get_target_supply_temp = self._create_get_safe_target_temp('supply_temp_params')
+
         self._seek_temp(self._get_current_SLT, self._create_get_filtering_vlaue(get_target_supply_temp), mode, sensitivity_value)
     
     def _seek_return_liquid_temperature(self, mode):
-        sensitivity_key = 'return_temp_params.sensitivity.value'
-        sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key)
-        def get_target_return_temp():
-            return_temp = get_dict_value_by_path(self.params_config.config, 'return_temp_params.target_value.value') or 0
-            dew_point_temp = self._get_dew_point_temp()
-            save_value = get_dict_value_by_path(self.params_config.config, 'return_temp_params.dewPoint.value') or 0
-            if dew_point_temp is None:
-                _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
-                dew_point_temp = _dew_point_temp or 0
-            return max(return_temp, dew_point_temp + save_value)
+        sensitivity_value = self._get_sensitivity_value('return_temp_params')
+        get_target_return_temp = self._create_get_safe_target_temp('return_temp_params')
+        
         self._seek_temp(self._get_current_RLT, self._create_get_filtering_vlaue(get_target_return_temp), mode, sensitivity_value)
 
     def _seek_temp(self, get_current_temp: Callable, get_target_value: Callable, mode, sensitivity_value):
         self._seek_by_sensor(mode, self.control_config['fan'], 'fan_pid', get_current_temp, get_target_value, sensitivity_value)
 
     def _seek_flow(self, mode):
-        async def fn():
-            await self._seek_flow_or_diff_pressure(True, self._get_current_flow, 'flow_params.target_value.value', mode)
-        set_timeout(fn, 0)
+        self._seek_flow_or_diff_pressure(True, self._get_current_flow, 'flow_params.target_value.value', mode)
 
     def _seek_diff_pressure(self, mode):
-        async def fn():
-            await self._seek_flow_or_diff_pressure(False, self._get_current_diff_pressure, 'diff_pressure_params.target_value.value', mode)
-        set_timeout(fn, 0)
+        self._seek_flow_or_diff_pressure(False, self._get_current_diff_pressure, 'diff_pressure_params.target_value.value', mode)
 
-    async def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str, mode):
+    def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str, mode):
         if not self.is_can_control(mode):
             return
         pump_config = self.control_config['pump']
@@ -462,7 +439,7 @@ class ControlMode:
         if sensor is None or sensor.is_error:
             return None
         
-        return sensor.get_cdu_data()["DewPoint"]
+        return sensor.formula_value.get('DewPoint', 0)
 
     def _calculate_duty_cycle(self, duty_cycle, config_key, flag=True):
         params = self.params_config.config.get(config_key)
@@ -532,3 +509,19 @@ class ControlMode:
                 _ = data.pop(0)
                 return res
         return _get_filtering_value
+
+    def _get_sensitivity_value(self, key: str):
+        sensitivity_key = f'{key}.sensitivity.value'
+        return get_dict_value_by_path(self.params_config.config, sensitivity_key)
+
+    def _create_get_safe_target_temp(self, key: str) -> Callable[[], float]:
+        def get_safe_target_temp():
+            return_temp = get_dict_value_by_path(self.params_config.config, f'{key}.target_value.value') or 0
+            dew_point_temp = self._get_dew_point_temp()
+            safe_value = get_dict_value_by_path(self.params_config.config, f'{key}.dewPoint.value') or 0
+            if dew_point_temp is None:
+                _dew_point_temp = get_dict_value_by_path(self.params_config.config, 'supply_temp_params.tempDewPoint.value')
+                dew_point_temp = _dew_point_temp or 0
+            return max(return_temp, dew_point_temp + safe_value)
+    
+        return get_safe_target_temp
