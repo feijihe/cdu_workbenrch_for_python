@@ -236,6 +236,12 @@ class PluginManager:
                     else:
                         emiter.emit('mb_server_set_values', 'coils', address, [0])
 
+    def get_computed_sensor_by_name(self, name):
+        for computed_sensor in self.computed_sensors:
+            if computed_sensor['name'] == name:
+                return computed_sensor
+        return None
+
     # 获取所有插件数据
     def get_all_plugin_data(self) -> dict[str, dict]:
         data = {}
