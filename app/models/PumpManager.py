@@ -66,7 +66,7 @@ class PumpManager():
         run_pump_value: int = run_config.config['MB_server_config']['RunPump']['value']
         try:
             run_pump = self.pumps[run_pump_value - 1]
-            if run_pump.state >= 4:
+            if run_pump.is_error:
                 # 运行泵故障，切换到下一个  
                 run_pump = self._get_next_valid_pump(run_pump)
                 if run_pump is None:
@@ -149,7 +149,7 @@ class PumpManager():
         if next_pump is None:
             return None
         
-        while next_pump.state >= 4: # type: ignore
+        while next_pump.is_error: # type: ignore
             next_pump = get_next_item_in_list(self.pumps, next_pump)
             if next_pump is current_pump:
                 # 所有传感器都错误，无法切换  
