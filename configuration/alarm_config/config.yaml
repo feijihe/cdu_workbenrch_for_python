@@ -1,4 +1,4 @@
-Linkages:
+linkages:
 - alarm_address: 2634
   description: 二次侧流量异常
   level: error
@@ -88,6 +88,24 @@ Linkages:
     plugin: Flows
     sensor: F1
     value: 10
+plugins:
+  Pressures:
+    value:
+    - address: 2650
+      comparator: '<'
+      decimal_places: 1
+      description: 高压自动关机
+      is_every: false # 是否所有传感器都判定
+      trigger: shutdown
+      value: 85
+  Temperatures:
+    value:
+    - address: 2651
+      comparator: '<'
+      decimal_places: 1
+      description: 高温自动关机
+      trigger: shutdown
+      value: 60
 single:
   LE1:
     value:
