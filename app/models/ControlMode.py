@@ -14,7 +14,6 @@ from app.models import PID, PumpManager
     2: "Return Liquid Temperature & Flow", # 回液温度-流量 模式
     3: "Supply liquid temperature & DiffPressure", # 供液温度-压差 模式
     4: "Return Liquid Temperature & Temperature", # 回液温度-压差 模式
-    5: "Error Mode" # 错误模式
 }
 """
 
@@ -85,6 +84,7 @@ class ControlMode:
                 "plugin_name": "Valves",
                 "config_key": "valve_params",
                 "last_value": 0,
+                "sensor_error_trigger": self._error_mode_for_valve,
             }, 
             'pump': {
                 "task": None,
@@ -92,6 +92,7 @@ class ControlMode:
                 "pid_flag": 1,
                 "config_key": "pump_params",
                 "last_value": 0,
+                "sensor_error_trigger": self._error_mode_for_pump,
             }, 
             'fan': {
                 "task": None,
@@ -99,6 +100,7 @@ class ControlMode:
                 "pid_flag": -1,
                 "config_key": "fan_params",
                 "last_value": 0,
+                "sensor_error_trigger": self._error_mode_for_fan,
             }
         }
         self._check_light_state_task = None
@@ -109,8 +111,7 @@ class ControlMode:
             1: self.SLT_flow,
             2: self.RLT_flow,
             3: self.SLT_diff_pressure,
-            4: self.RLT_diff_pressure,
-            5: self.error_mode,
+            4: self.RLT_diff_pressure
         }
         self.current_mode = None
         self.auto_trigger_task = None
@@ -184,15 +185,28 @@ class ControlMode:
     def is_can_control(self, mode):
         return self.system_running and self.current_mode == mode
 
-    def error_mode(self):
+    def _error_mode_for_fan(self):
         """
-        错误模式
-        水泵切换到最大转速，二通阀全开
+        错误模式 风扇切换到最大转速
+        """
+        fan_max_duty = get_dict_value_by_path(self.params_config.config, 'fan_params.max.value')
+        emiter.emit('plugin_control_by_name', 'Fans', {
+            "DutyCycle": fan_max_duty
+        })
+
+    def _error_mode_for_pump(self):
+        """
+        错误模式 水泵切换到最大转速
         """
         pump_max_duty = get_dict_value_by_path(self.params_config.config, 'pump_params.max.value')
         emiter.emit('plugin_control_by_name', 'Pumps', {
             "DutyCycle": pump_max_duty
         })
+    
+    def _error_mode_for_valve(self):
+        """
+        错误模式 二通阀全开
+        """
         emiter.emit('plugin_control_by_name', 'Valves', {
             "DutyCycle": 100
         })
@@ -255,7 +269,7 @@ class ControlMode:
     def _seek_diff_pressure(self, mode):
         self._seek_flow_or_diff_pressure(False, self._get_current_diff_pressure, 'diff_pressure_params.target_value.value', mode)
 
-    def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable, target_value_key: str, mode):
+    def _seek_flow_or_diff_pressure(self, is_flow: bool, get_current_value: Callable[[], tuple[bool, float]], target_value_key: str, mode):
         if not self.is_can_control(mode):
             return
         pump_config = self.control_config['pump']
@@ -272,18 +286,20 @@ class ControlMode:
                 return
             flow_task = None
             if self.system_running:
-                target_value = get_dict_value_by_path(self.params_config.config, target_value_key)
-                current_value = get_current_value()
-                sensitivity_key = 'flow_params.sensitivity.value' if is_flow else 'diff_pressure_params.sensitivity.value'
-                sensitivity_value = get_dict_value_by_path(self.params_config.config, sensitivity_key) or 0
-                last_current_value = get_current_value()
-                current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
-                # sensor_id = get_run_pump_id()
+                target_value = get_dict_value_by_path(self.params_config.config, target_value_key) or 0
+                error, current_value = get_current_value()
+                if error:
+                    self._error_mode_for_valve()
+                    self._error_mode_for_pump()
+                    set_timeout(_flow, 1)
+                    return
+                sensitivity_value = self._get_sensitivity_value('flow_params' if is_flow else 'diff_pressure_params')
+                _, current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
                 rum_pump = self.pump_manager.get_run_pump()
                 sensor_id = rum_pump.name if rum_pump is not None else None
                 pump_id = sensor_id or 'Pump1'
-                current_pump_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
-                if current_pump_duty > pump_min_duty or (target_value >= last_current_value and current_valve_duty < valve_min_duty):
+                _, current_pump_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
+                if current_pump_duty > pump_min_duty or (target_value >= current_value and current_valve_duty < valve_min_duty):
                     """
                     调水泵
                     """
@@ -316,7 +332,7 @@ class ControlMode:
             return flow_task
         set_timeout(_flow, 0)
     
-    def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable, get_target_value: Callable, sensitivity_value: float = 0):
+    def _seek_by_sensor(self, mode, config: dict, pid_name: str, get_current_value: Callable[[], tuple[bool, float]], get_target_value: Callable, sensitivity_value: float = 0):
         task = config.get('task', None)
         if task is not None:
             task.cancel()
@@ -332,7 +348,11 @@ class ControlMode:
                 if config['plugin_name'] == 'Pumps' and self.pump_manager.switching:
                     set_timeout(_seek_task, 1)
                     return
-                current_value = get_current_value()
+                error, current_value = get_current_value()
+                if error:
+                    config['sensor_error_trigger']()
+                    config['task'] = set_timeout(_seek_task, 1)
+                    return 
                 target_value = get_target_value() if get_target_value else None
                 dt = self._seek(config, pid_obj, current_value, target_value, sensitivity_value)
                 _task = set_timeout(_seek_task, dt)
@@ -366,7 +386,9 @@ class ControlMode:
             "DutyCycle": 0
         }, None, False)
         while True:
-            current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            has_error, current_valve_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            if has_error:
+                break
             if current_valve_duty < valve_min_duty:
                 break
             await asyncio.sleep(1)
@@ -379,7 +401,10 @@ class ControlMode:
         rum_pump = self.pump_manager.get_run_pump()
         sensor_id = rum_pump.name if rum_pump is not None else None
         pump_id = sensor_id or 'Pump1'
-        current_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
+        has_error, current_duty = self._get_sensor_value('Pumps', pump_id, 'DutyCycle')
+        if has_error:
+            pump_config['last_value'] = target_duty
+            return
         is_decrease = current_duty > target_duty
         if is_decrease:
             step *= -1
@@ -416,19 +441,23 @@ class ControlMode:
         """获取当前流量"""
         return self._get_sensor_value('Flows', 'F1')
     
-    def _get_current_diff_pressure(self):
+    def _get_current_diff_pressure(self) -> tuple[bool, float]:
         diff_pressure_key_config = get_dict_value_by_path(self.params_config.config, 'diff_pressure_params.target_value_key')
         if diff_pressure_key_config is None:
-            return 0
+            return True, 0
         values = diff_pressure_key_config.get('values', [])
         value_index = diff_pressure_key_config.get('value', 0)
 
         diff_pressure_key = values[value_index].get('value', 'P5-P1')
-        diff_pressure_plugin = self.plugin_manager.get_computed_sensor_by_name(diff_pressure_key)
-        if diff_pressure_plugin is None:
-            return 0
-        current_diff_pressure = diff_pressure_plugin['original_value']
-        return current_diff_pressure
+        pressure1, pressure2 = diff_pressure_key.split('-')
+        P1_error, current_pressure1 = self._get_sensor_value('Pressures', pressure1)
+        P2_error, current_pressure2 = self._get_sensor_value('Pressures', pressure2)
+        if P1_error or P2_error:
+            return True, 0
+        
+        current_diff_pressure = current_pressure1 - current_pressure2
+
+        return False, current_diff_pressure
 
     def _get_dew_point_temp(self):
         pht_plugin = self.plugin_manager.get_plugin_by_name('PHTs')
@@ -450,15 +479,16 @@ class ControlMode:
             duty_cycle = valve_min_duty if flag else 0
         return min(max(duty_cycle, min_value), max_value)
     
-    def _get_sensor_value(self, plugin_name, sensor_name, key = 'value') -> float:
+    def _get_sensor_value(self, plugin_name, sensor_name, key = 'value') -> tuple[bool, float]:
         sensor = self.plugin_manager.get_sensor(plugin_name, sensor_name)
         if sensor is None:
             print(f'get sensor value error, plugin_name: {plugin_name}, sensor_name: {sensor_name}')
-            return 0
+            return True, 0
         if sensor.state >= 4:
-            self.set_current_mode(5)
-            return -1
-        return sensor.formula_value.get(key, 0)
+            print(f'sensor error state, plugin_name: {plugin_name}, sensor_name: {sensor_name}, state: {sensor.state}')
+            return True, 0
+
+        return False, sensor.formula_value.get(key, 0)
 
     def _auto_mode_trigger(self):
         from app import sensor_config
@@ -511,7 +541,7 @@ class ControlMode:
 
     def _get_sensitivity_value(self, key: str):
         sensitivity_key = f'{key}.sensitivity.value'
-        return get_dict_value_by_path(self.params_config.config, sensitivity_key)
+        return get_dict_value_by_path(self.params_config.config, sensitivity_key) or 0
 
     def _create_get_safe_target_temp(self, key: str) -> Callable[[], float]:
         def get_safe_target_temp():
