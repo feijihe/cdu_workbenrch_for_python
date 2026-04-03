@@ -40,6 +40,7 @@ class Plugin():
         self.merged_config = generate_merged_config(self.config)
         self.sensors: dict[str, Sensor] = {}
         self.data = []
+        self.keys: list[str] = []
 
         self._address_config_list: list[AddressConfigItem] = []
         self.group_manager_list: list[GroupManager] = []
@@ -111,6 +112,7 @@ class Plugin():
     def init_sensors(self):
         """初始化传感器"""
         default_config = self.config['defaults']
+        self.keys = [key for key in default_config.get('param_defaults', {}).keys() if not default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         for id, config in self.config['devices'].items():
             self.sensors[id] = self.SensorClass(id, self.name, config, default_config)
 
@@ -154,6 +156,7 @@ class Plugin():
             sensor.update_data(item)
 
         self.data = data
+        self.check_plugin_alarm()
     
     def read_modbus_by_config(self, config):
         """通过配置读取 Modbus 数据，使用 ModbusClientModel 进行读取
@@ -329,3 +332,38 @@ class Plugin():
                 "decimal_places": 0
             })
             i += 1
+
+    def check_plugin_alarm(self):
+        from app import alarm_config
+        from app.models.utils import compare
+        from app.models.plugins.utils import handle_trigger
+
+        alarm_config = alarm_config.config.get(self.name)
+        if alarm_config is None:
+            return
+        
+        for key, items in alarm_config.items():
+            if key not in self.keys:
+                continue
+            if isinstance(items, dict):
+                items = list(items.values())
+            for item in items:
+                is_every = item.get('is_every', False) # 是否对所有传感器都触发
+                is_alarm = False
+                for sensor in self.sensors.values():
+                    if sensor.is_error:
+                        continue
+                    value = sensor.formula_value.get(key, 0)
+                    if not compare(value, item.get('value', 0), item.get('comparator', '<')):
+                        is_alarm = True
+                        if not is_every:
+                            break
+                    else:
+                        is_alarm = False
+                        if is_every:
+                            break
+                if is_alarm:
+                    trigger = item.get('trigger', None)
+                    if trigger is not None:
+                        handle_trigger(trigger)
+    

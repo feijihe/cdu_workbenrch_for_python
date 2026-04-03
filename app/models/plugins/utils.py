@@ -255,8 +255,14 @@ def get_formula(formula: str | dict | None, value) -> str | None:
             return None
     return None
 
-def handle_trigger(trigger: dict):
+def handle_trigger(trigger: dict | str):
     from app import plugin_manager
+    from app.models.Emiter import emiter
+
+    if isinstance(trigger, str):
+        if trigger == 'shutdown':
+            emiter.emit('change_system_run_state', False)
+        return
 
     plugin_name = trigger['plugin']
     sensor_name = trigger['sensor']

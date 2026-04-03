@@ -112,34 +112,49 @@ class PluginManager:
         self.check_sensor_state()
 
     def check_sensor_state(self):
-        from app import alarm_config
+        validate_results = [
+            self._single_validate(),
+            self._computed_sensors_validate(),
+            self._linkages_validate()
+        ]
+        has_error = any(r[0] for r in validate_results)
+        has_warning = any(r[1] for r in validate_results)
+        
+        if has_error != self._has_error:
+            self._has_error = has_error
+            emiter.emit('on_plugin_error_change', has_error)
+        if has_warning != self._has_warning:
+            self._has_warning = has_warning
+            emiter.emit('on_plugin_warning_change', has_warning)
+        self._group_sensors_validate()
+
+    def _single_validate(self):
         from app.models.Sensor import sensor_state
-        from app.models.utils import compare
-        from .utils import check_sensor_alarm, is_continuous_comparison
 
         has_error = False
         has_warning = False
+        flag =  False
         for plugin in self.plugin_dict.values():
-            for sensor in plugin.get_sensors:
-                if sensor.state >= sensor_state['error']:
+            for sensor in plugin.sensors.values():
+                if sensor.is_error:
                     has_error = True
                 if sensor.state == sensor_state['warning']:
                     has_warning = True
-        
-        for computed_sensor in self.computed_sensors:
-            if computed_sensor is None:
-                continue
-            configs = alarm_config.config['single'].get(computed_sensor['name'])
-            if configs is None or not isinstance(configs, dict):
-                continue
-            for _, items in configs.items():
-                if isinstance(items, dict):
-                    items = list(items.values())
-                for item in items:
-                    value = computed_sensor['original_value']
-                    if check_sensor_alarm(item, value):
-                        has_warning = True
-        linkages = alarm_config.config.get('Linkages')
+                if has_error and has_warning:
+                    flag = True
+                    break
+            if flag:
+                break
+        return has_error, has_warning
+
+    def _linkages_validate(self):
+        from app import alarm_config
+        from app.models.utils import compare
+        from .utils import is_continuous_comparison
+
+        has_error = False
+        has_warning = False
+        linkages = alarm_config.config.get('linkages')
         if linkages is not None:
             def _check_warn(plugin: Plugin, sensor_cfg):
                 def _fn(sensor):
@@ -181,38 +196,33 @@ class PluginManager:
                         has_warning = True
                 else:
                     emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
-        if has_error != self._has_error:
-            self._has_error = has_error
-            emiter.emit('on_plugin_error_change', has_error)
-        if has_warning != self._has_warning:
-            self._has_warning = has_warning
-            emiter.emit('on_plugin_warning_change', has_warning)
-        self._group_sensors_validate()
+        return has_error, has_warning
 
-    def _single_validate(self):
-        from app.models.Sensor import sensor_state
+    def _computed_sensors_validate(self):
+        from app import alarm_config
+        from .utils import check_sensor_alarm
 
         has_error = False
         has_warning = False
-        flag =  False
-        for plugin in self.plugin_dict.values():
-            for sensor in plugin.sensors.values():
-                if sensor.state == sensor_state['error']:
-                    has_error = True
-                if sensor.state == sensor_state['warning']:
-                    has_warning = True
-                if has_error and has_warning:
-                    flag = True
-                    break
-            if flag:
-                break
+        for computed_sensor in self.computed_sensors:
+            if computed_sensor is None:
+                continue
+            configs = alarm_config.config['single'].get(computed_sensor['name'])
+            if configs is None or not isinstance(configs, dict):
+                continue
+            for _, items in configs.items():
+                if isinstance(items, dict):
+                    items = list(items.values())
+                for item in items:
+                    value = computed_sensor['original_value']
+                    if check_sensor_alarm(item, value):
+                        if item.get('level', 'warning') == 'error':
+                            has_error = True
+                        else:
+                            has_warning = True
+                        if has_error and has_warning:
+                            return has_error, has_warning
         return has_error, has_warning
-
-    def _linkages_validate(self):
-        pass
-
-    def _computed_sensors_validate(self):
-        pass
 
     def _group_sensors_validate(self):
         for plugin in self.plugin_dict.values():
@@ -225,7 +235,7 @@ class PluginManager:
                         emiter.emit('mb_server_set_values', 'coils', address, [1])
                     else:
                         emiter.emit('mb_server_set_values', 'coils', address, [0])
-    
+
     def get_computed_sensor_by_name(self, name):
         for computed_sensor in self.computed_sensors:
             if computed_sensor['name'] == name:
@@ -295,7 +305,6 @@ class PluginManager:
             # 每天凌晨1点清理旧文件
             schedule_cron_job(cleanup_old_files, '0 0 1 * * *', path=data_storage['path'], n=data_storage['save_days'])
 
-
     @property
     def data(self):
         data = {}
@@ -341,6 +350,7 @@ class PluginManager:
                     self._address_config[modbus_server_address] = write_config
                 i += 1
             i += 1
+
     def _update_merge_config(self):
         for operation, cfg in self._config.items():
             for method, addresses in cfg.items():
