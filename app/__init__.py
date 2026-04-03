@@ -109,16 +109,17 @@ def on_plugin_error_change(has_error: bool):
     Args:
         has_error: 是否有错误
     """
-    if has_error:
-        if buzzer:
-            buzzer.open()
-        emiter.emit('change_light_state', 'r', 1)
-        # emiter.emit('change_system_run_state', False)
-    else:
-        if buzzer:
-            buzzer.close()
-        if system_state.state:
-            emiter.emit('change_light_state', 'r', 0)
+    # if has_error:
+    #     if buzzer:
+    #         buzzer.open()
+    #     light_manager.open('r')
+    #     # emiter.emit('change_system_run_state', False)
+    # else:
+    #     if buzzer:
+    #         buzzer.close()
+    #     if system_state.state:
+    #         light_manager.close('r')
+    pass
 
 @emiter.on('on_plugin_warning_change')
 def on_plugin_warning_change(has_warning: bool):

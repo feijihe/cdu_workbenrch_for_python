@@ -2,7 +2,7 @@
 import logging
 import asyncio
 from typing import TypedDict, Literal, Callable
-from app.utils import set_timeout, calc_times, get_dict_value_by_path
+from app.utils import set_timeout, set_interval_fn, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
 from app.models import PID, PumpManager
@@ -523,8 +523,8 @@ class ControlMode:
                         break
                 if flag:
                     handle_trigger(trigger)
-            self.auto_trigger_task = set_timeout(_trigger, 1)
-        self.auto_trigger_task = set_timeout(_trigger, 1)
+
+        self.auto_trigger_task = set_interval_fn(_trigger, 1)
 
     def _create_get_filtering_vlaue(self, get_value: Callable[[], float], filter_count: int = 5):
         data: list[float] = []
