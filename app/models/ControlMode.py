@@ -284,6 +284,8 @@ class ControlMode:
         return target_temp
     
     def check_light_state(self):
+        from app import light_manager
+
         if self._check_light_state_task is not None:
             self._check_light_state_task.cancel()
         flow_pid = self.pid_controllers.get('flow_pid')
@@ -310,7 +312,7 @@ class ControlMode:
             if self.current_mode is None:
                 return
             if self.current_mode == 0:
-                emiter.emit('change_light_state', None, 0)
+                light_manager.close()
                 return
             if self.system_running:
                 current_flow = self._get_current_flow()
@@ -333,7 +335,7 @@ class ControlMode:
                     light_state = light_control(type, current_value, target_value)
                     if light_state == -1:
                         state = -1
-                emiter.emit('change_light_state', 'g', state)
+                light_manager.change_state(state, 'g')
 
             self._check_light_state_task = set_timeout(_check_light_state, 2)
         
