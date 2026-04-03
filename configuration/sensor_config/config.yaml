@@ -107,7 +107,7 @@ correction:
   PHT1:
     DewPoint:
       b:
-        address: 2037
+        address: 2039
         decimal_places: 1
         description: 露点温度修正值
         range:
@@ -115,7 +115,7 @@ correction:
           to: 50
         value: 0
       k:
-        address: 2057
+        address: 2059
         decimal_places: 3
         description: 露点温度修正系数 k 值
         value: 1
@@ -135,7 +135,7 @@ correction:
         value: 1
     Temperature:
       b:
-        address: 2039
+        address: 2037
         decimal_places: 1
         description: 环境温度修正值
         range:
@@ -143,7 +143,7 @@ correction:
           to: 50
         value: 0
       k:
-        address: 2059
+        address: 2057
         decimal_places: 3
         description: 环境温度修正系数 k 值
         value: 1
