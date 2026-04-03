@@ -1,7 +1,7 @@
 # from asyncio import Task
 import logging
 from typing import TypedDict, Literal, Optional, Any, Callable
-from app.utils import set_timeout, calc_times, get_dict_value_by_path
+from app.utils import set_timeout, set_interval_fn, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
 from app.models import PID, PumpManager
@@ -336,10 +336,8 @@ class ControlMode:
                     if light_state == -1:
                         state = -1
                 light_manager.change_state(state, 'g')
-
-            self._check_light_state_task = set_timeout(_check_light_state, 2)
         
-        self._check_light_state_task = set_timeout(_check_light_state, 2)
+        self._check_light_state_task = set_interval_fn(_check_light_state, 2)
 
     def _get_dew_point_temp(self):
         from app import alarm_config
