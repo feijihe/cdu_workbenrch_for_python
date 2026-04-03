@@ -54,21 +54,3 @@ MB_server_config:
     data_type: coils
     description: 系统是否运行
     value: true
-  auto_shutdown:
-    address: 12
-    children:
-    - P1:
-        address: 2615
-        comparator: <
-        decimal_places: 1
-        description: 高压自动关机
-        value: 23
-    - T1:
-        address: 2614
-        comparator: <
-        decimal_places: 1
-        description: 高温自动关机
-        value: 23
-    data_type: coils
-    description: 高温高压是否自动关机
-    value: false
