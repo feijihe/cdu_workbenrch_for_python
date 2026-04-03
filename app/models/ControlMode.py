@@ -1,9 +1,8 @@
 # from asyncio import Task
 from typing import Any
 import logging
-# import asyncio
 from typing import TypedDict, Literal, Callable
-from app.utils import set_timeout, calc_times, get_dict_value_by_path
+from app.utils import set_timeout, set_interval_fn, calc_times, get_dict_value_by_path
 from app.models.Emiter import emiter
 from app.models.plugins.PluginManager import PluginManager
 from app.models import PID, PumpManager
@@ -287,6 +286,8 @@ class ControlMode:
         return self.plugin_manager.get_sensor_value(plugin_name, sensor_name, key) or 0
     
     def check_light_state(self):
+        from app import light_manager
+
         if self._check_light_state_task is not None:
             self._check_light_state_task.cancel()
         flow_pid = self.pid_controllers.get('flow_pid')
@@ -313,7 +314,7 @@ class ControlMode:
             if self.current_mode is None:
                 return
             if self.current_mode == 0:
-                emiter.emit('change_light_state', None, 0)
+                light_manager.close()
                 return
             if self.system_running:
                 current_flow = self._get_current_flow()
@@ -336,11 +337,9 @@ class ControlMode:
                     light_state = light_control(type, current_value, target_value)
                     if light_state == -1:
                         state = -1
-                emiter.emit('change_light_state', 'g', state)
-
-            self._check_light_state_task = set_timeout(_check_light_state, 2)
+                light_manager.change_state(state, 'g')
         
-        self._check_light_state_task = set_timeout(_check_light_state, 2)
+        self._check_light_state_task = set_interval_fn(_check_light_state, 2)
 
     def _get_dew_point_temp(self):
         from app import alarm_config

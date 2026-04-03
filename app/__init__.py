@@ -112,13 +112,13 @@ def on_plugin_error_change(has_error: bool):
     if has_error:
         if buzzer:
             buzzer.open()
-        emiter.emit('change_light_state', 'r', 1)
+        light_manager.open('r')
         # emiter.emit('change_system_run_state', False)
     else:
         if buzzer:
             buzzer.close()
         if system_state.state:
-            emiter.emit('change_light_state', 'r', 0)
+            light_manager.close('r')
 
 @emiter.on('on_plugin_warning_change')
 def on_plugin_warning_change(has_warning: bool):
