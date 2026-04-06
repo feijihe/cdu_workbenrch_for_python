@@ -68,6 +68,9 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     Returns:
         bool: 是否成功切换状态
     """
+    # 检查是否需要更新状态
+    if system_state.state == run_state:
+        return False
     try:
         # 根据状态调用相应的插件管理器方法
         if run_state:
@@ -79,15 +82,11 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
             plugin_manager.system_stop()
             light_manager.close('g')
             light_manager.open('r')
-            
-        # 检查是否需要更新状态
-        if system_state.state == run_state:
-            return False
-            
+        
         if write2mbs:
-            address = run_config.config['MB_server_config']['system_run']['address']
+            system_config = run_config.config['MB_server_config']['system_run']
             
-            emiter.emit('mb_server_set_values', 'holding_registers', address, run_state)
+            emiter.emit('mb_server_set_values', system_config['data_type'], system_config['address'], run_state)
         
         print(f'切换系统运行状态为: {run_state}')
         

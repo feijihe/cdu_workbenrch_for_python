@@ -39,7 +39,7 @@ light_config = {
     }
 }
 
-valve_min_duty = 5
+valve_min_duty = 8
 
 class Option(TypedDict):
     mode: Literal[0, 1, 2, 3]  # 控制模式
@@ -112,13 +112,10 @@ class ControlMode:
                 # 系统停止时，取消所有任务
                 self._cancel_task()
                 self.reset_state()
-                self.pump_manager._close_polling_task()
             else:
                 if self.current_mode is not None:
                     self.mode_handlers[self.current_mode](self.current_mode)
-                    if self.current_mode != 0:
-                        self.pump_manager._start_polling_task()
-
+            self.pump_manager.init_polling_task()
     def set_plugin_manager(self, plugin_manager: PluginManager):
         """设置插件管理器"""
         self.plugin_manager = plugin_manager
@@ -137,13 +134,13 @@ class ControlMode:
             return True
         if mode == 0:
             self.reset_state()
-            self.pump_manager._close_polling_task()
             if self._check_light_state_task is not None:
                 self._check_light_state_task.cancel()
         else:
             self.check_light_state()
-            if self.current_mode == 0:
-                self.pump_manager._restart_polling_task()
+        # 自动模式切换不初始化轮询任务
+        if not self.current_mode != 0 and mode != 0:
+            self.pump_manager.init_polling_task()
         self.current_mode = mode
         print(f"Switch to mode {mode}")
         try:
