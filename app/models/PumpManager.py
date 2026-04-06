@@ -37,21 +37,26 @@ class PumpManager():
         self.mode = mode
         self.init_polling_task()
     
+    def _clost_other_pump(self):
+        current_pump = self.get_run_pump()
+        for pump in self.pumps:
+            if pump is current_pump:
+                continue
+            print('close', pump.name)
+            pump.close()
+
     def init_polling_task(self):
         if self.mode == 1:
             # 热备，关闭自动轮询
             self._close_polling_task()
         else:
-            from app import system_state
+            from app import system_state, run_config
             
-            if system_state.state:
-                # 冷备，开启自动轮询, 关闭多余水泵
-                self._start_polling_task()
-            current_pump = self.get_run_pump()
-            for pump in self.pumps:
-                if pump is current_pump:
-                    continue
-                pump.open(0)
+            if not system_state.state and run_config.config['MB_server_config']['control_mode']['value'] == 0:
+                self._close_polling_task()
+                return
+            # 冷备，开启自动轮询
+            self._start_polling_task()
     
     def change_polling_times(self, times: int):
         self.polling_times = times
@@ -89,6 +94,7 @@ class PumpManager():
             return
         if self.mode == 0:
             current_pump = self.get_run_pump()
+           
             if current_pump is None:
                 return
             current_pump.open(duty)
@@ -136,6 +142,7 @@ class PumpManager():
         
         if self.polling_task:
             self._close_polling_task()
+        self._clost_other_pump()
         self.polling_task = set_interval_fn(self._polling, self.polling_times)
 
     def _close_polling_task(self):
