@@ -47,6 +47,16 @@ MB_server_config:
     address: 8197
     description: 时区设置
     value: 0
+  auto_run:
+    address: 13
+    data_type: coils
+    description: 自动运行
+    value: true
+  auto_shutdown:
+    address: 12
+    data_type: coils
+    description: 自动关机
+    value: false
   control_mode:
     address: 8193
     description: 控制模式
@@ -56,8 +66,3 @@ MB_server_config:
     data_type: holding_registers
     description: 系统开关
     value: 0
-  auto_shutdown:
-    address: 12
-    data_type: coils
-    description: 自动关机
-    value: false
