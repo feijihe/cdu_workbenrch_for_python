@@ -101,6 +101,13 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         print(f'切换系统运行状态失败: {str(e)}')
         return False
 
+@emiter.on('auto_shutdown')
+def auto_shutdown():
+    """自动关机系统"""
+    is_auto_shutdown = run_config.config['MB_server_config']['auto_shutdown']['value']
+    if is_auto_shutdown:
+        change_system_run_state(False)
+
 @emiter.on('on_plugin_error_change')
 def on_plugin_error_change(has_error: bool):
     """处理插件错误状态变化
