@@ -54,3 +54,8 @@ MB_server_config:
     data_type: coils
     description: 系统是否运行
     value: true
+  auto_shutdown:
+    address: 12
+    data_type: coils
+    description: 自动关机
+    value: false

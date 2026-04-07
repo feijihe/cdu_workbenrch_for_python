@@ -261,7 +261,7 @@ def handle_trigger(trigger: dict | str):
 
     if isinstance(trigger, str):
         if trigger == 'shutdown':
-            emiter.emit('change_system_run_state', False)
+            emiter.emit('auto_shutdown')
         return
 
     plugin_name = trigger['plugin']
