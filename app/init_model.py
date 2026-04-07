@@ -302,7 +302,7 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
     
     mb_server_app.set_intercept_rules({
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
-        'special_rules': {1: [0, 1], 10: [0, 1, 2, 3]}  # 地址1的特殊值规则
+        'special_rules': {1: [0, 1], 10: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
 
     if system_state.state:
