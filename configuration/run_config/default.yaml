@@ -33,6 +33,16 @@ MB_server_config:
   TimeZone:
     address: 41
     value: 0
+  auto_run:
+    address: 13
+    data_type: coils
+    description: 自动运行
+    value: true
+  auto_shutdown:
+    address: 12
+    data_type: coils
+    description: 自动关机
+    value: false
   control_mode:
     address: 10
     value: 0
@@ -40,8 +50,3 @@ MB_server_config:
     address: 1
     data_type: holding_registers
     value: true
-  auto_shutdown:
-    address: 12
-    data_type: coils
-    description: 自动关机
-    value: false

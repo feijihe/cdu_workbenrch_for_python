@@ -439,6 +439,17 @@ def init_run_config():
             run_config.save_config()
         return is_changed
 
+    flag = False
+    if not run_config.config['MB_server_config']['auto_run']['value'] and run_config.config['MB_server_config']['system_run']['value']:
+        run_config.config['MB_server_config']['system_run']['value'] = False
+        flag = True
+    if run_config.config['MB_server_config']['auto_run']['value']:
+        if run_config.config['MB_server_config']['control_mode']['value'] == 0 and run_config.config['MB_server_config']['AutoSwitchToAutoMode']['value']:
+            run_config.config['MB_server_config']['control_mode']['value'] = 1
+            flag = True
+    if flag:
+        run_config.save_config()
+
     return run_config
 
 def init_light_manager():
