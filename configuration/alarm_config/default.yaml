@@ -1,4 +1,4 @@
-Linkages:
+linkages:
 - alarm_address: 2622
   description: 二次侧流量异常
   is_pump_close_comparison: false
