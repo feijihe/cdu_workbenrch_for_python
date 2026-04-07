@@ -56,3 +56,8 @@ MB_server_config:
     data_type: holding_registers
     description: 系统开关
     value: 0
+  auto_shutdown:
+    address: 12
+    data_type: coils
+    description: 自动关机
+    value: false

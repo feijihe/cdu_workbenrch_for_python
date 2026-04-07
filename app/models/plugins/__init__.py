@@ -1,10 +1,9 @@
 from asyncio import Task
 from typing import Any, TypedDict
 from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
-from ..Sensor import Sensor, sensor_state
+from ..Sensor import Sensor
 from app.models.Emiter import emiter
 from app.models.utils import get_write_method_by_type
-from app.utils import get_next_item_in_list, set_timeout
 from .GroupManager import GroupManager
 
 class AddressConfigItem(TypedDict):
@@ -42,6 +41,7 @@ class Plugin():
         self.merged_config = generate_merged_config(self.config)
         self.sensors: dict[str, Sensor] = {}
         self.data = []
+        self.keys: list[str] = []
 
         self._address_config_list: list[AddressConfigItem] = []
         self.group_manager_list: list[GroupManager] = []
@@ -113,6 +113,7 @@ class Plugin():
     def init_sensors(self):
         """初始化传感器"""
         default_config = self.config['defaults']
+        self.keys = [key for key in default_config.get('param_defaults', {}).keys() if not default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         for id, config in self.config['devices'].items():
             self.sensors[id] = self.SensorClass(id, self.name, config, default_config)
 
@@ -135,57 +136,29 @@ class Plugin():
                 write_data['write_method'] = default_config.get('param_defaults', {}).get(key, {}).get('write_method', None)
             data.append(item)
         self.update_data(data)
+        self.update_registers_data(data)
 
-    def update_data(self, data: list[Any]):
-        i = 0
-        def _update_register_address(sensor: Sensor, item, index):
-            nonlocal i
-            is_init = len(self.data) == 0
-            for key in sensor.keys:
-                value = item.get(key)
-                write_value = sensor._formate_hmi_data(key, item)
-                map_address = self.index + i
-                if is_init:
-                    # emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
-                    emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), map_address, write_value, 1)
-                    self._address_config_list.append({
-                        "address": map_address,
-                        "type": "holding_registers",
-                        "description": f"{sensor.name} {key}",
-                        "decimal_places": sensor.get_decimal_places(key),
-                    })
-                else:
-                    if value is not None and value != self.data[index].get(key):
-                        emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), map_address, write_value, 1)
-                        # emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
-                    elif value is None:
-                        if write_value is not None:
-                            emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), map_address, write_value, 1)
-                            # emiter.emit('mb_server_set_values', 'holding_registers', map_address, write_value)
-                i += 1
-            state_address = self.index + i
-            if is_init:
-                self._address_config_list.append({
-                    "address": state_address,
-                    "type": "holding_registers",
-                    "description": f"{sensor.name} State",
-                    "decimal_places": 0,
-                })
-            state = sensor.state
-            emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), state_address, state, 1)
-            # emiter.emit('mb_server_set_values', 'holding_registers', state_address, state)
-            i += 1
-        
+    # 更新寄存器数据
+    def update_registers_data(self, data: list[Any]):
+        write_values = []
+        write_address = self.index
         for sensor in self.get_sensors:
             index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
             if index is None:
                 continue
             item = data[index]
-            _update_register_address(sensor, item, index)
+            write_values.extend([sensor._formate_hmi_data(key, item) for key in sensor.keys] + [sensor.state])
+        
+        # emiter.emit('mb_server_set_values', 'holding_registers', write_address, write_values)
+        emiter.emit('modbus_client_write', get_write_method_by_type('holding_registers'), write_address, write_values, 1)
+    
+    def update_data(self, data: list[Any]):
         for item in data:
             sensor = self.sensors[item['Id']]
             sensor.update_data(item)
+
         self.data = data
+        self.check_plugin_alarm()
     
     def read_modbus_by_config(self, config):
         """通过配置读取 Modbus 数据，使用 ModbusClientModel 进行读取
@@ -343,3 +316,56 @@ class Plugin():
                 name = group.get('name', '')
                 sensors = [self.sensors[device_id] for device_id in devices]
                 self.group_manager_list.append(GroupManager(sensors, name))
+        i = 0
+        for sensor in self.sensors.values():
+            for key in sensor.keys:
+                map_address = self.index + i
+                self._address_config_list.append({
+                    "address": map_address,
+                    "type": "holding_register",
+                    "decimal_places": sensor.get_decimal_places(key),
+                    "description": f"{sensor.name} {key}"
+                })
+                i += 1
+            self._address_config_list.append({
+                "address": self.index + i,
+                "type": "holding_register",
+                "description": f"{sensor.name} state",
+                "decimal_places": 0
+            })
+            i += 1
+
+    def check_plugin_alarm(self):
+        from app import alarm_config
+        from app.models.utils import compare
+        from app.models.plugins.utils import handle_trigger
+
+        alarm_config = alarm_config.config.get(self.name)
+        if alarm_config is None:
+            return
+        
+        for key, items in alarm_config.items():
+            if key not in self.keys:
+                continue
+            if isinstance(items, dict):
+                items = list(items.values())
+            for item in items:
+                is_every = item.get('is_every', False) # 是否对所有传感器都触发
+                is_alarm = False
+                for sensor in self.sensors.values():
+                    if sensor.is_error:
+                        continue
+                    value = sensor.formula_value.get(key, 0)
+                    if not compare(value, item.get('value', 0), item.get('comparator', '<')):
+                        is_alarm = True
+                        if not is_every:
+                            break
+                    else:
+                        is_alarm = False
+                        if is_every:
+                            break
+                if is_alarm:
+                    trigger = item.get('trigger', None)
+                    if trigger is not None:
+                        handle_trigger(trigger)
+    

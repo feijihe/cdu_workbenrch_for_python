@@ -12,6 +12,7 @@ from .controllers import create_routes
 from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
 from .models import ControlMode, SystemState, PumpManager
 from .models.Emiter import emiter
+from .models.utils import get_write_method_by_type
 from .init_model import (
     init_config, 
     init_plugin_manager, 
@@ -68,6 +69,9 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
     Returns:
         bool: 是否成功切换状态
     """
+    # 检查是否需要更新状态
+    if system_state.state == run_state:
+        return False
     try:
         # 根据状态调用相应的插件管理器方法
         if run_state:
@@ -79,15 +83,11 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
             plugin_manager.system_stop()
             light_manager.close('g')
             light_manager.open('r')
-            
-        # 检查是否需要更新状态
-        if system_state.state == run_state:
-            return False
-            
+        
         if write2mbs:
-            address = run_config.config['MB_server_config']['system_run']['address']
-            emiter.emit('modbus_client_write', "write_registers", address, run_state, 1)
-            # emiter.emit('mb_server_set_values', 'holding_registers', address, run_state)
+            system_config = run_config.config['MB_server_config']['system_run']
+            emiter.emit('modbus_client_write', get_write_method_by_type(system_config['data_type']), system_config['address'], run_state, 1)
+            # emiter.emit('mb_server_set_values', system_config['data_type'], system_config['address'], run_state)
         
         print(f'切换系统运行状态为: {run_state}')
         
@@ -102,6 +102,13 @@ def change_system_run_state(run_state: bool, write2mbs: bool = True) -> bool:
         print(f'切换系统运行状态失败: {str(e)}')
         return False
 
+@emiter.on('auto_shutdown')
+def auto_shutdown():
+    """自动关机系统"""
+    is_auto_shutdown = run_config.config['MB_server_config']['auto_shutdown']['value']
+    if is_auto_shutdown:
+        change_system_run_state(False)
+
 @emiter.on('on_plugin_error_change')
 def on_plugin_error_change(has_error: bool):
     """处理插件错误状态变化
@@ -112,13 +119,13 @@ def on_plugin_error_change(has_error: bool):
     if has_error:
         if buzzer:
             buzzer.open()
-        emiter.emit('change_light_state', 'r', 1)
+        light_manager.open('r')
         # emiter.emit('change_system_run_state', False)
     else:
         if buzzer:
             buzzer.close()
         if system_state.state:
-            emiter.emit('change_light_state', 'r', 0)
+            light_manager.close('r')
 
 @emiter.on('on_plugin_warning_change')
 def on_plugin_warning_change(has_warning: bool):

@@ -17,7 +17,6 @@
 | `change_auto_switch_to_auto_mode` | 改变自动切换到自动模式 | `(bool)` |
 | `change_run_config_mbc` | 改变运行配置，主要用于改变Modbus客户端的读取地址 | `(dict)` |
 | `change_run_config_mbs` | 改变运行配置，主要用于改变Modbus服务器的读取地址 | `(dict)` |
-| `change_light_state` | 改变灯的状态 | `(str, int)` |
 | `change_alarm_config` | 改变报警配置 | `(str, dict)` |
 | `on_change_system_run_state` | 监听系统运行状态改变 | `(bool)` |
 
