@@ -234,7 +234,7 @@ class ControlMode:
         
         self._seek_temp(self._get_current_RLT, get_target_return_temp, mode, sensitivity_value)
 
-    def _seek_temp(self, get_current_temp: Callable[[], tuple[bool, float]], get_target_value: Callable, float, mode: Mode, sensitivity_value: float = 0):
+    def _seek_temp(self, get_current_temp: Callable[[], tuple[bool, float]], get_target_value: Callable[[], float], mode: Mode, sensitivity_value: float = 0):
         pid_key = get_dict_value_by_path(self.params_config.config, 'valve_params.pid_config.pid_key')
         self._seek_by_sensor(mode, self.control_config['valve'], pid_key, get_current_temp, get_target_value, sensitivity_value)
 
@@ -294,7 +294,7 @@ class ControlMode:
                 "DutyCycle": _duty_cycle
             }, None)
         if plugin_name == 'Valves':
-            current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
+            _, current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
             config['last_value'] = current_duty if abs(current_duty - _duty_cycle) > valve_min_duty and _duty_cycle != 0 else _duty_cycle
         else:
             config['last_value'] = _duty_cycle
