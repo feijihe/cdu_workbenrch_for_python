@@ -31,6 +31,9 @@ global buzzer
 global_config = get_global_config()
 # 初始化核心组件
 modbus_client_manager = init_modbus_client_manager()
+# 初始化Modbus客户端
+init_modbus_clients(global_config, modbus_client_manager)
+
 plugin_manager = init_plugin_manager()
 run_config, params_config, sensor_config, pid_objects = init_config()
 
@@ -200,9 +203,6 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
             # 配置前端路由
             create_routes(app)
             
-            # 初始化Modbus客户端
-            init_modbus_clients(config, modbus_client_manager)
-
             plugin_manager.init_plugins()
             pump_plugin = plugin_manager.get_plugin_by_name('Pumps')
             if pump_plugin is not None:

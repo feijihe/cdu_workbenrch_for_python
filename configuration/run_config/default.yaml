@@ -50,12 +50,12 @@ MB_server_config:
   auto_run:
     address: 13
     data_type: coils
-    description: 自动运行
+    description: 断电后是否自动运行
     value: true
   auto_shutdown:
     address: 12
     data_type: coils
-    description: 自动关机
+    description: 是否开启自动关机
     value: false
   control_mode:
     address: 8193

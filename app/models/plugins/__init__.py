@@ -340,7 +340,7 @@ class Plugin():
         from app.models.utils import compare
         from app.models.plugins.utils import handle_trigger
 
-        alarm_config = alarm_config.config.get(self.name)
+        alarm_config = alarm_config.config.get('plugins', {}).get(self.name)
         if alarm_config is None:
             return
         
