@@ -3,7 +3,7 @@ from typing import Optional
 
 from app.models.Emiter import emiter
 from app.models import ModbusClientsManager, PluginManager, FileStore
-from app.utils import get_time_zone_offset, set_config_value_by_path, get_dict_value_by_path, set_timeout
+from app.utils import get_time_zone_offset, get_dict_value_by_path, set_timeout
 from app.models.MBServerApp.address import *
 
 
@@ -465,25 +465,9 @@ def init_light_manager():
 
 def init_alarm_config():
     from .models import FileStore
-    from .utils import set_registers_values
 
     alarm_config = FileStore("configuration/alarm_config/config.yaml", "configuration/alarm_config/default.yaml")
-
-    @emiter.on('change_alarm_config')
-    def on_change_alarm_config(path, value):
-        is_success = set_config_value_by_path(alarm_config.config['single'], path, value)
-        if not is_success:
-            return False
-        alarm_config.save_config()
-        return True
     
-    @emiter.on('reset_alarm_config')
-    def reset_alarm_config():
-        alarm_config.reset_config()
-        for items in alarm_config.config['single'].values():
-            for item in items:
-                set_registers_values(item)
-
     return alarm_config
 
 def init_time_zone_clock():
