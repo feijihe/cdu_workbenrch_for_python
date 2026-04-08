@@ -45,6 +45,16 @@ MB_server_config:
     address: 41
     description: 时区设置
     value: 20
+  auto_run:
+    address: 13
+    data_type: coils
+    description: 断电后是否自动运行
+    value: true
+  auto_shutdown:
+    address: 12
+    data_type: coils
+    description: 是否开启自动关机
+    value: false
   control_mode:
     address: 11
     description: 控制模式
@@ -54,8 +64,3 @@ MB_server_config:
     data_type: holding_registers
     description: 系统是否运行
     value: true
-  auto_shutdown:
-    address: 12
-    data_type: coils
-    description: 自动关机
-    value: false

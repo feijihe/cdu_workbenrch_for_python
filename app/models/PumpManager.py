@@ -20,10 +20,11 @@ class PumpManager():
     def __init__(self, times: int):
         self.mode = 0
         self.pumps: list[Sensor] = []
-        self.polling_times = times
+        self.polling_times = 0
         self.polling_task: asyncio.Task[None] | None = None
         self.switching: bool = False
         self.last_run_pump = None
+        self.change_polling_times(times)
         # self.current_run_pump: str | None = None
     
     def init_pumps(self, pumps: list[Sensor]):
@@ -59,6 +60,9 @@ class PumpManager():
             self._start_polling_task()
     
     def change_polling_times(self, times: int):
+        if times < 120:
+            print(f'自动轮询时间间隔不能小于120秒，当前值为{times}')
+            times = 120
         self.polling_times = times
         if self.mode == 0:
             self._restart_polling_task()

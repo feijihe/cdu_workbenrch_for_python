@@ -47,6 +47,11 @@ linkages:
     plugin: Flows
     sensor: F1
     value: 5
+power_off:
+  address: 2099
+  description: 断电告警
+  data_type: coils
+  value: false
 single:
   LE1:
     value:

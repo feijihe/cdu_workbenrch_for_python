@@ -2,7 +2,7 @@ import threading
 from typing import Optional
 
 from app.models.Emiter import emiter
-from app.models import ModbusClientsManager, PluginManager
+from app.models import ModbusClientsManager, PluginManager, FileStore
 from app.utils import get_time_zone_offset, get_dict_value_by_path, set_timeout
 from app.models.MBServerApp.address import *
 
@@ -146,7 +146,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, params_config, alarm_config, sensor_config):
+def init_modbus_server(config, run_config: FileStore, params_config: FileStore, alarm_config: FileStore, sensor_config: FileStore):
     """初始化Modbus服务器"""
     from app import pump_manager
     from .models import MBServerApp
@@ -308,6 +308,10 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
         'special_rules': {1: [0, 1], 11: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
+    if system_state.state:
+        power_off_config = alarm_config.config.get('power_off', {})
+        if power_off_config.get('value') and power_off_config.get('address'):
+            mb_server_app.set_values('coils', power_off_config.get('address'), [1])
 
     if system_state.state:
         shutdown_error_address = config.get('shutdown_error', {}).get('address')
@@ -455,6 +459,17 @@ def init_run_config():
             run_config.save_config()
         return is_changed
 
+    flag = False
+    if not run_config.config['MB_server_config']['auto_run']['value'] and run_config.config['MB_server_config']['system_run']['value']:
+        run_config.config['MB_server_config']['system_run']['value'] = False
+        flag = True
+    if run_config.config['MB_server_config']['auto_run']['value']:
+        if run_config.config['MB_server_config']['control_mode']['value'] == 0 and run_config.config['MB_server_config']['AutoSwitchToAutoMode']['value']:
+            run_config.config['MB_server_config']['control_mode']['value'] = 1
+            flag = True
+    if flag:
+        run_config.save_config()
+
     return run_config
 
 def init_light_manager():
@@ -466,17 +481,9 @@ def init_light_manager():
 
 def init_alarm_config():
     from .models import FileStore
-    # from .utils import set_registers_values
 
     alarm_config = FileStore("configuration/alarm_config/config.yaml", "configuration/alarm_config/default.yaml")
     
-    # @emiter.on('reset_alarm_config')
-    # def reset_alarm_config():
-    #     alarm_config.reset_config()
-    #     for items in alarm_config.config['single'].values():
-    #         for item in items:
-    #             set_registers_values(item)
-
     return alarm_config
 
 def init_time_zone_clock():
