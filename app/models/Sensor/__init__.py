@@ -123,28 +123,25 @@ class Sensor(ABC):
             decimal_places = 0
         finally:
             param_config['decimal_places'] = decimal_places
-        if formula is None:
-            try:
-                result = conection_k * value + conection_b
-                return result
+        result = value
+        if formula is not None:
+            def replace_variable(match: re.Match[str]):
+                var_name = match.group(1)
+                if data is not None:
+                    value = data.get(var_name, 0) or 0
+                else:
+                    value = self.data.get(var_name, 0) or 0
+                return str(value)
             
+            expression = re.sub(r'\$([A-Za-z0-9_]+)', replace_variable, formula)
+            try:
+                result = evaluate_expression(expression)
             except Exception as e:
                 print(f'format_data error: {e}')
-                return value
-
-        def replace_variable(match: re.Match[str]):
-            var_name = match.group(1)
-            if data is not None:
-                value = data.get(var_name, 0) or 0
-            else:
-                value = self.data.get(var_name, 0) or 0
-            return str(value)
-        
-        expression = re.sub(r'\$([A-Za-z0-9_]+)', replace_variable, formula)
+                return result
         try:
-            _value = evaluate_expression(expression)
-            value = round(_value, decimal_places)
-            result = conection_k * value + conection_b
+            result = conection_k * result + conection_b
+            result = round(result, decimal_places)
             self.formula_value[key] = result
             return result
         except Exception as e:
