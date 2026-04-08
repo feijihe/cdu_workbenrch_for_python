@@ -2,7 +2,7 @@ import threading
 from typing import Optional
 
 from app.models.Emiter import emiter
-from app.models import ModbusClientsManager, PluginManager
+from app.models import ModbusClientsManager, PluginManager, FileStore
 from app.utils import get_time_zone_offset, get_dict_value_by_path, set_timeout
 from app.models.MBServerApp.address import *
 
@@ -146,7 +146,7 @@ def init_modbus_client_manager():
 
     return modbus_client_manager
 
-def init_modbus_server(config, run_config, params_config, alarm_config, sensor_config):
+def init_modbus_server(config, run_config: FileStore, params_config: FileStore, alarm_config: FileStore, sensor_config: FileStore):
     """初始化Modbus服务器"""
     from app import pump_manager
     from .models import MBServerApp
@@ -304,11 +304,10 @@ def init_modbus_server(config, run_config, params_config, alarm_config, sensor_c
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
         'special_rules': {1: [0, 1], 10: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
-
     if system_state.state:
-        shutdown_error_address = config.get('shutdown_error', {}).get('address')
-        if shutdown_error_address:
-            mb_server_app.set_values('coils', shutdown_error_address, [1], False)
+        power_off_config = alarm_config.config.get('power_off', {})
+        if power_off_config.get('value') and power_off_config.get('address'):
+            mb_server_app.set_values('coils', power_off_config.get('address'), [1])
 
     mb_config_store.write_register_all()
 
