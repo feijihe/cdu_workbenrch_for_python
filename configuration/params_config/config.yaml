@@ -112,13 +112,13 @@ return_temp_params:
       decimal_places: 1
       description: 二次侧回水(T3)温度设定点范围上限
       max: 100
-      value: 45
+      value: 65
     min:
       address: 2024
       decimal_places: 1
       description: 二次侧回水(T3)温度设定点范围下限
       max: 100
-      value: 0
+      value: 50
     value: 40.0
 supply_temp_params:
   dewPoint:
@@ -149,7 +149,7 @@ supply_temp_params:
       decimal_places: 1
       description: 二次侧供水温度(T4)设定点范围下限
       max: 100
-      value: 0
+      value: 30
     value: 40.0
   tempDewPoint:
     address: 2017
