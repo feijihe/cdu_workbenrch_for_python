@@ -110,7 +110,7 @@ power_off:
   address: 2099
   description: 断电告警
   data_type: coils
-  value: false
+  value: true
 single:
   LE1:
     value:
