@@ -472,17 +472,9 @@ def init_light_manager():
 
 def init_alarm_config():
     from .models import FileStore
-    # from .utils import set_registers_values
 
     alarm_config = FileStore("configuration/alarm_config/config.yaml", "configuration/alarm_config/default.yaml")
     
-    # @emiter.on('reset_alarm_config')
-    # def reset_alarm_config():
-    #     alarm_config.reset_config()
-    #     for items in alarm_config.config['single'].values():
-    #         for item in items:
-    #             set_registers_values(item)
-
     return alarm_config
 
 def init_time_zone_clock():
