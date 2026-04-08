@@ -41,8 +41,10 @@ light_config = {
 
 valve_min_duty = 5
 
+Mode = Literal[0, 1, 2, 3, 4]
+
 class Option(TypedDict):
-    mode: Literal[0, 1, 2, 3, 4]  # 控制模式
+    mode: Mode  # 控制模式
 
 class ControlMode:
     from app.models import FileStore
@@ -100,7 +102,7 @@ class ControlMode:
             3: self.flow_temp,
             4: self.diff_pressure_temp
         }
-        self.current_mode = None
+        self.current_mode: Mode | None = None
         self.set_current_mode(option["mode"])
 
         self.last_pump_duty_cycle = 0
@@ -129,7 +131,7 @@ class ControlMode:
     def get_current_mode(self):
         return self.current_mode
     
-    def set_current_mode(self, mode):
+    def set_current_mode(self, mode: Mode):
         if mode not in self.mode_handlers.keys():
             raise ValueError(f"Invalid mode {mode}, must be {self.mode_handlers.keys()}")
         if self.current_mode == mode:
