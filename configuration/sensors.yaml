@@ -344,7 +344,7 @@ computed_devices:
     address: 1602
     value:
       min: 0
-      expression: (Temperatures.T1.value - Temperatures.T3.value) * Flows.F1.value * $Cp * 0.6 / 10000
+      expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * $Cp * 0.6 / 10000
   P4-P3:
     unit: PSi
     type: pressure
