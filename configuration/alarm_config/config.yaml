@@ -14,7 +14,7 @@ linkages:
     decimal_places: 1
     description: 二次侧流量异常--二次侧流量
     plugin: Flows
-    sensor: F1
+    sensor: F2
     value: 10
 - alarm_address: 2636
   description: 一次侧存在冻结风险(T1)
@@ -92,16 +92,16 @@ plugins:
   Pressures:
     value:
     - address: 2650
-      comparator: '<'
+      comparator: <
       decimal_places: 1
       description: 高压自动关机
-      is_every: false # 是否所有传感器都判定
+      is_every: false
       trigger: shutdown
       value: 85
   Temperatures:
     value:
     - address: 2651
-      comparator: '<'
+      comparator: <
       decimal_places: 1
       description: 高温自动关机
       trigger: shutdown
@@ -124,7 +124,6 @@ single:
     - address: 2602
       comparator: '!='
       description: 二次侧液位低
-      # level: error
       value: 0
   LI2:
     value:

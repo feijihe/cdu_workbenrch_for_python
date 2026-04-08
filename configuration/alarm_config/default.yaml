@@ -14,7 +14,7 @@ linkages:
     decimal_places: 1
     description: 二次侧流量异常--二次侧流量
     plugin: Flows
-    sensor: F1
+    sensor: F2
     value: 10
 - alarm_address: 2636
   description: 一次侧存在冻结风险(T1)
