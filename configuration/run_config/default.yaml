@@ -60,14 +60,14 @@ MB_server_config:
     description: 控制模式
     value: 0
   pump_run_times:
-    pump1:
+    Pump1:
       address: 16
       decimal_places: 1
       description: 水泵1运行时间
       seconds: 0
       unit: d
       value: 0
-    pump2:
+    Pump2:
       address: 17
       decimal_places: 1
       description: 水泵2运行时间
