@@ -36,9 +36,13 @@ class Sensor(ABC):
         return self.open(0)
 
     def open(self, value: float) -> bool:
-        return emiter.emit('plugin_control_by_name', self.parent_path, {
+        result = emiter.emit('plugin_control_by_name', self.parent_path, {
             "DutyCycle": value
-        }, self.name, False) is not None
+        }, self.name, False)
+        if result is None:
+            return False
+        success, _ = result
+        return success
     
     def set_value(self, values: dict[str, int | bool]) -> tuple[bool, str]:
         write_result = {}
