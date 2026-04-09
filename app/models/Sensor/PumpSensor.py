@@ -1,5 +1,7 @@
+import time
 from typing import Any
 from . import Sensor, sensor_state
+from app.models.Emiter import emiter
 
 class PumpSensor(Sensor):
     name: str = ''
@@ -10,6 +12,37 @@ class PumpSensor(Sensor):
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
+        self.is_open = False
+        self._last_open_time: float | None = None
+    
+    def close(self) -> bool:
+        if self.is_open and self._last_open_time is not None:
+            from app import run_config
+
+            self.is_open = False
+            now = time.time()
+            run_times = int(now - self._last_open_time)
+            try:
+                new_run_times = run_config.config['pump_run_times'][self.name]['seconds'] + run_times
+                run_config.config['pump_run_times'][self.name]['seconds'] += new_run_times
+                run_days = round(new_run_times / 86400, 1)
+                if run_days != run_config.config['pump_run_times'][self.name]['value']:
+                    run_config.config['pump_run_times'][self.name]['value'] = run_days
+                    address = run_config.config['pump_run_times'][self.name]['address']
+                    emiter.emit('mb_server_set_values', 'holding_registers', address, int(run_days * 10))
+                run_config.save_config()
+            except Exception as e:
+                print(f'pump run times error: {e}')
+            finally:
+                self.is_open = False
+                self._last_open_time = None
+        return super().close()
+
+    def open(self, value: float) -> bool:
+        if value > 10 and not self.is_open:
+            self._last_open_time = time.time()
+            self.is_open = True
+        return super().open(value)
     
     def calcul_state(self) -> int:
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V
