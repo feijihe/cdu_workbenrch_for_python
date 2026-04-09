@@ -8,7 +8,7 @@ class Light():
         self._falsh_task = None
         result = emiter.emit('modbus_client_read', 'read_coils', self._address, 1)
         assert isinstance(result, list)
-        self.state = 0 if len(result) == 0 else int(result[0][0])
+        self.state = 0 if len(result) == 0 else int(result[0])
 
     def change_state(self, state, flag=False):
         if self.state == int(state):

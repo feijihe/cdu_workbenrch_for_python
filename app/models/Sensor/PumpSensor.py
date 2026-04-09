@@ -38,12 +38,12 @@ class PumpSensor(Sensor):
         now = time.time()
         run_times = int(now - self._last_open_time)
         try:
-            new_run_times = run_config.config['pump_run_times'][self.name]['seconds'] + run_times
-            run_config.config['pump_run_times'][self.name]['seconds'] += new_run_times
+            new_run_times = run_config.config['MB_server_config']['pump_run_times'][self.name]['seconds'] + run_times
+            run_config.config['MB_server_config']['pump_run_times'][self.name]['seconds'] += new_run_times
             run_days = round(new_run_times / 86400, 1)
-            if run_days != run_config.config['pump_run_times'][self.name]['value']:
-                run_config.config['pump_run_times'][self.name]['value'] = run_days
-                address = run_config.config['pump_run_times'][self.name]['address']
+            if run_days != run_config.config['MB_server_config']['pump_run_times'][self.name]['value']:
+                run_config.config['MB_server_config']['pump_run_times'][self.name]['value'] = run_days
+                address = run_config.config['MB_server_config']['pump_run_times'][self.name]['address']
                 emiter.emit('mb_server_set_values', 'holding_registers', address, int(run_days * 10))
             run_config.save_config()
         except Exception as e:

@@ -37,8 +37,8 @@ linkages:
     value: 0
 power_off:
   address: 2099
-  description: 断电告警
   data_type: coils
+  description: 断电告警
   value: false
 single:
   Cv:
