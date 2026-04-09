@@ -8,12 +8,12 @@ correction:
         range:
           from: -100
           to: 100
-        value: 0
+        value: 0.0
       k:
         address: 2050
         decimal_places: 3
         description: 一次侧流量修正系数 k
-        value: 1
+        value: 1.0
   F2:
     value:
       b:
@@ -23,12 +23,12 @@ correction:
         range:
           from: -100
           to: 100
-        value: 0
+        value: 0.0
       k:
         address: 2051
         decimal_places: 3
         description: 二次侧流量修正系数 k
-        value: 1
+        value: 1.0
   P1:
     value:
       b:
@@ -38,12 +38,12 @@ correction:
         range:
           from: -145
           to: 145
-        value: 0
+        value: 0.0
       k:
         address: 2052
         decimal_places: 3
         description: 一次侧供水压力P1修正系数 k
-        value: 1
+        value: 1.0
   P2:
     value:
       b:
@@ -53,12 +53,12 @@ correction:
         range:
           from: -145
           to: 145
-        value: 0
+        value: 0.0
       k:
         address: 2053
         decimal_places: 3
         description: 一次侧出水压力P2修正系数 k
-        value: 1
+        value: 1.0
   P3:
     value:
       b:
@@ -68,12 +68,12 @@ correction:
         range:
           from: -145
           to: 145
-        value: 0
+        value: 0.0
       k:
         address: 2054
         decimal_places: 3
         description: 二次侧回水压力P3修正系数 k
-        value: 1
+        value: 1.0
   P4:
     value:
       b:
@@ -83,12 +83,12 @@ correction:
         range:
           from: -145
           to: 145
-        value: 0
+        value: 0.0
       k:
         address: 2055
         decimal_places: 3
         description: 二次侧供水压力P4修正系数 k
-        value: 1
+        value: 1.0
   PH1:
     value:
       b:
@@ -98,12 +98,12 @@ correction:
         range:
           from: -145
           to: 145
-        value: 0
+        value: 0.0
       k:
         address: 2056
         decimal_places: 3
         description: PH值修正系数 k
-        value: 1
+        value: 1.0
   PHT1:
     DewPoint:
       b:
@@ -113,12 +113,12 @@ correction:
         range:
           from: -50
           to: 50
-        value: 0
+        value: 0.0
       k:
         address: 2059
         decimal_places: 3
         description: 露点温度修正系数 k 值
-        value: 1
+        value: 1.0
     Humidity:
       b:
         address: 2038
@@ -127,12 +127,12 @@ correction:
         range:
           from: 0
           to: 100
-        value: 0
+        value: 0.0
       k:
         address: 2058
         decimal_places: 3
         description: 相对湿度修正系数 k 值
-        value: 1
+        value: 1.0
     Temperature:
       b:
         address: 2037
@@ -141,12 +141,12 @@ correction:
         range:
           from: -50
           to: 50
-        value: 0
+        value: 0.0
       k:
         address: 2057
         decimal_places: 3
         description: 环境温度修正系数 k 值
-        value: 1
+        value: 1.0
   T1:
     value:
       b:
@@ -156,12 +156,12 @@ correction:
         range:
           from: -30
           to: 30
-        value: 0
+        value: 0.0
       k:
         address: 2060
         decimal_places: 3
         description: 一次侧供水温度T1修正系数 k 值
-        value: 1
+        value: 1.0
   T2:
     value:
       b:
@@ -171,12 +171,12 @@ correction:
         range:
           from: -30
           to: 30
-        value: 0
+        value: 0.0
       k:
         address: 2061
         decimal_places: 3
         description: 一次侧出水温度T2修正系数 k 值
-        value: 1
+        value: 1.0
   T3:
     value:
       b:
@@ -186,12 +186,12 @@ correction:
         range:
           from: -30
           to: 30
-        value: 0
+        value: 0.0
       k:
         address: 2062
         decimal_places: 3
         description: 二次侧回水温度T3修正系数 k 值
-        value: 1
+        value: 1.0
   T4:
     value:
       b:
@@ -201,12 +201,12 @@ correction:
         range:
           from: -30
           to: 30
-        value: 0
+        value: 0.0
       k:
         address: 2063
         decimal_places: 3
         description: 二次侧供水温度T4修正系数 k 值
-        value: 1
+        value: 1.0
 unit_config:
   Flows:
     address: 2070

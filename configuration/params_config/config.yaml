@@ -4,11 +4,11 @@ diff_pressure_params:
     - address: 71
       decimal_places: 2
       param_key: Kp
-      value: 0.1
+      value: 0.10
     - address: 72
       decimal_places: 2
       param_key: Ki
-      value: 0.0
+      value: 0.00
     - address: 73
       decimal_places: 2
       param_key: Kd
@@ -23,7 +23,7 @@ diff_pressure_params:
     description: 压差灵敏度
     max: 1
     min: -1
-    value: 0
+    value: 0.0
   target_value:
     address: 2001
     decimal_places: 1
@@ -32,24 +32,24 @@ diff_pressure_params:
       address: 2010
       decimal_places: 1
       description: 压差可设置值的上限
-      value: 45
+      value: 45.0
     min:
       address: 2011
       decimal_places: 1
       description: 压差可设置值的下限
-      value: 15
-    value: 25
+      value: 15.0
+    value: 25.0
 flow_params:
   pid_config:
     children:
     - address: 61
       decimal_places: 2
       param_key: Kp
-      value: 0.2
+      value: 0.20
     - address: 62
       decimal_places: 2
       param_key: Ki
-      value: 0
+      value: 0.00
     - address: 63
       decimal_places: 2
       param_key: Kd
@@ -64,7 +64,7 @@ flow_params:
     description: 流量灵敏度
     max: 1
     min: -1
-    value: 0
+    value: 0.0
   target_value:
     address: 2002
     decimal_places: 1
@@ -73,13 +73,13 @@ flow_params:
       address: 2012
       decimal_places: 1
       description: 流量可设置值的上限
-      value: 300
+      value: 300.0
     min:
       address: 2013
       decimal_places: 1
       description: 流量可设置值的下限
-      value: 50
-    value: 189
+      value: 50.0
+    value: 189.0
 pump_params:
   max:
     address: 2021
@@ -95,14 +95,14 @@ return_temp_params:
     decimal_places: 1
     description: 回水温度T3防凝露安全值ΔT露
     max: 10
-    value: 3
+    value: 3.0
   sensitivity:
     address: 99
     decimal_places: 1
     description: 回水温度T3灵敏度
     max: 1
     min: -1
-    value: 0
+    value: 0.0
   target_value:
     address: 2003
     decimal_places: 1
@@ -112,13 +112,13 @@ return_temp_params:
       decimal_places: 1
       description: 二次侧回水(T3)温度设定点范围上限
       max: 100
-      value: 65
+      value: 65.0
     min:
       address: 2024
       decimal_places: 1
       description: 二次侧回水(T3)温度设定点范围下限
       max: 100
-      value: 50
+      value: 50.0
     value: 40.0
 supply_temp_params:
   dewPoint:
@@ -126,14 +126,14 @@ supply_temp_params:
     decimal_places: 1
     description: 供水温度T4防凝露安全值ΔT露
     max: 10
-    value: 3
+    value: 3.0
   sensitivity:
     address: 98
     decimal_places: 1
     description: 供水温度T4灵敏度
     max: 1
     min: -1
-    value: 0
+    value: 0.0
   target_value:
     address: 2000
     decimal_places: 1
@@ -143,20 +143,20 @@ supply_temp_params:
       decimal_places: 1
       description: 二次侧供水温度(T4)设定点范围上限
       max: 100
-      value: 45
+      value: 45.0
     min:
       address: 2015
       decimal_places: 1
       description: 二次侧供水温度(T4)设定点范围下限
       max: 100
-      value: 30
+      value: 30.0
     value: 40.0
   tempDewPoint:
     address: 2017
     decimal_places: 1
     description: 露点温度T露临时替代值
     max: 50
-    value: 35
+    value: 35.0
 valve_params:
   max:
     address: 2018
@@ -178,15 +178,15 @@ valve_params:
     - address: 65
       decimal_places: 2
       param_key: Kp
-      value: 1
+      value: 1.00
     - address: 66
       decimal_places: 2
       param_key: Ki
-      value: 0.0
+      value: 0.00
     - address: 67
       decimal_places: 2
       param_key: Kd
-      value: 0.0
+      value: 0.00
     - address: 68
       param_key: Dt
       value: 1

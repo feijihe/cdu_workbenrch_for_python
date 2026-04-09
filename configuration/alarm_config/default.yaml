@@ -15,7 +15,7 @@ linkages:
     description: 二次侧流量异常--二次侧流量
     plugin: Flows
     sensor: F2
-    value: 10
+    value: 10.0
 - alarm_address: 2636
   description: 一次侧存在冻结风险(T1)
   level: error
@@ -26,14 +26,14 @@ linkages:
     description: 一次侧存在冻结风险(T1)--一次测供水温度
     plugin: Temperatures
     sensor: T1
-    value: 0
+    value: 0.0
   - address: 2637
     comparator: <
     decimal_places: 1
     description: 一次侧存在冻结风险(T1)--一次侧流量
     plugin: Flows
     sensor: F1
-    value: 10
+    value: 10.0
 - alarm_address: 2638
   description: 一次侧存在冻结风险(T2)
   level: error
@@ -44,14 +44,14 @@ linkages:
     description: 一次侧存在冻结风险(T2)--一次测出水温度
     plugin: Temperatures
     sensor: T2
-    value: 0
+    value: 0.0
   - address: 2639
     comparator: <
     decimal_places: 1
     description: 一次侧存在冻结风险(T2)--一次侧流量
     plugin: Flows
     sensor: F1
-    value: 10
+    value: 10.0
 - alarm_address: 2640
   description: 二次侧存在冻结风险(T3)
   level: error
@@ -62,14 +62,14 @@ linkages:
     description: 二次侧存在冻结风险(T3)--二次测回水温度
     plugin: Temperatures
     sensor: T3
-    value: 0
+    value: 0.0
   - address: 2641
     comparator: <
     decimal_places: 1
     description: 二次侧存在冻结风险(T3)--二次侧回水流量
     plugin: Flows
     sensor: F1
-    value: 10
+    value: 10.0
 - alarm_address: 2642
   description: 二次侧存在冻结风险(T4)
   level: error
@@ -80,32 +80,32 @@ linkages:
     description: 二次侧存在冻结风险(T4)--二次测供水温度
     plugin: Temperatures
     sensor: T4
-    value: 0
+    value: 0.0
   - address: 2643
     comparator: <
     decimal_places: 1
     description: 二次侧存在冻结风险(T4)--二次侧供水流量
     plugin: Flows
     sensor: F1
-    value: 10
+    value: 10.0
 plugins:
   Pressures:
     value:
     - address: 2650
-      comparator: '<'
+      comparator: <
       decimal_places: 1
       description: 高压自动关机
       is_every: false # 是否所有传感器都判定
       trigger: shutdown
-      value: 85
+      value: 85.0
   Temperatures:
     value:
     - address: 2651
-      comparator: '<'
+      comparator: <
       decimal_places: 1
       description: 高温自动关机
       trigger: shutdown
-      value: 60
+      value: 60.0
 power_off:
   address: 2099
   description: 断电告警
@@ -140,7 +140,7 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧水压过高(P1)
-        value: 87
+        value: 87.0
       min:
         address: 2604
         comparator: '>'
@@ -168,7 +168,7 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧水压过高(P2)
-        value: 87
+        value: 87.0
       min:
         address: 2608
         comparator: '>'
@@ -196,7 +196,7 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧水压过高(P4)
-        value: 87
+        value: 87.0
       min:
         address: 2612
         comparator: '>'
@@ -217,46 +217,46 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧PH值过高
-        value: 9
+        value: 9.0
       min:
         address: 2616
         comparator: '>'
         decimal_places: 1
         description: 二次侧PH值过低
-        value: 7
+        value: 7.0
   PHT1:
     DewPoint:
     - address: 2622
       comparator: <
       decimal_places: 1
       description: 环境露点温度过高
-      value: 40
+      value: 40.0
     Humidity:
       max:
         address: 2621
         comparator: <
         decimal_places: 1
         description: 环境高湿告警
-        value: 75
+        value: 75.0
       min:
         address: 2620
         comparator: '>'
         decimal_places: 1
         description: 环境干燥告警
-        value: 10
+        value: 10.0
     Temperature:
       max:
         address: 2619
         comparator: <
         decimal_places: 1
         description: 环境温度高温告警
-        value: 45
+        value: 45.0
       min:
         address: 2618
         comparator: '>'
         decimal_places: 1
         description: 环境温度低温告警
-        value: 10
+        value: 10.0
   T1:
     value:
       max:
@@ -264,13 +264,13 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧供水温度高温告警(T1)
-        value: 45
+        value: 45.0
       min:
         address: 2624
         comparator: '>'
         decimal_places: 1
         description: 一次侧供水温度低温告警(T1)
-        value: 2
+        value: 2.0
   T2:
     value:
       max:
@@ -278,13 +278,13 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧出水温度高温告警(T2)
-        value: 55
+        value: 55.0
       min:
         address: 2626
         comparator: '>'
         decimal_places: 1
         description: 一次侧出水温度低温告警(T2)
-        value: 10
+        value: 10.0
   T3:
     value:
       max:
@@ -292,20 +292,20 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧回水高温告警(T3)
-        value: 60
+        value: 60.0
       min:
         address: 2628
         comparator: '>'
         decimal_places: 1
         description: 二次侧回水低温告警(T3)
-        value: 30
+        value: 30.0
   T3-DewPoint:
     value:
     - address: 2629
       comparator: '>'
       decimal_places: 1
       description: 二次侧回水温度凝露风险告警(T3)
-      value: 0
+      value: 0.0
   T4:
     value:
       max:
@@ -313,17 +313,17 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧供水温度高温告警(T4)
-        value: 50
+        value: 50.0
       min:
         address: 2631
         comparator: '>'
         decimal_places: 1
         description: 二次侧供水温度低温告警(T4)
-        value: 30
+        value: 30.0
   T4-DewPoint:
     value:
     - address: 2632
       comparator: '>'
       decimal_places: 1
       description: 二次侧供水温度凝露风险告警(T4)
-      value: 0
+      value: 0.0
