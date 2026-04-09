@@ -1,5 +1,4 @@
 from . import Sensor, sensor_state
-from app.models.Emiter import emiter
 
 
 class ValveSensor(Sensor):
@@ -9,14 +8,6 @@ class ValveSensor(Sensor):
     def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
-
-    def close(self):
-        self.open(0)
-    
-    def open(self, value: float = 100):
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": value
-        }, self.name, False)
     
     def calcul_state(self) -> int:
         # 电压为0时，状态为错误, 电压最小值为 ≈ 0.9V

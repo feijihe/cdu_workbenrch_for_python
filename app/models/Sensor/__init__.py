@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 import re
 from app.utils.evaluate_expression import evaluate_expression
+from app.models.Emiter import emiter
 from app.utils import to_u16
 from typing import Any
 
@@ -16,6 +17,7 @@ class Sensor(ABC):
     type: str = 'sensor'
     formula_value: dict[str, float] = {}
     keys = []
+    write_key: str = 'DutyCycle'
 
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         self.name = name
@@ -23,19 +25,48 @@ class Sensor(ABC):
         self.parent_path = parent_path
         self.type = default_config.get('type', '')
         self.default_config = default_config
-        self.keys = [key for key in self.default_config.get('param_defaults', {}).keys() if not self.default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
+        self._param_defaults = self.default_config.get('param_defaults', {})
+        self.keys = [key for key in self._param_defaults.keys() if not self._param_defaults.get(key, {}).get('ignore', False)]
         self.formula_value = {
             key: 0 for key in self.keys
         }
         self.state = sensor_state['no_work']
 
-    @abstractmethod
-    def close(self):
-        pass
+    def close(self) -> bool:
+        return self.open(0)
 
-    @abstractmethod
-    def open(self, value: float):
-        pass
+    def open(self, value: float) -> bool:
+        result = emiter.emit('plugin_control_by_name', self.parent_path, {
+            "DutyCycle": value
+        }, self.name, False)
+        if result is None:
+            return False
+        success, _ = result
+        return success
+    
+    def set_value(self, values: dict[str, int | bool]) -> tuple[bool, str]:
+        write_result = {}
+        msg = f'[{self.name} set value] '
+        res = False
+        for key, value in values.items():
+            if key not in self.keys:
+                msg += f'key "{key}" is not exist. {self.keys}.'
+                continue
+            config = self._param_defaults.get(key, {})
+            write_method = config.get('write_method')
+            if not write_method:
+                msg += f'key "{key}" is not support write.'
+                continue
+            if value < config.get('min', float('-inf')) and value > config.get('max', float('inf')):
+                msg += f'value {value} is out of range. must be between {config.get("min", float("-inf"))} and {config.get("max", float("inf"))}'
+                continue
+            write_result[key] = bool(value) if write_method == 'write_coils' else value
+        if self.write_key in write_result:
+            res = self.open(write_result[self.write_key])
+            if not res:
+                return False, f'open {self.write_key} failed. value is {write_result[self.write_key]}.'
+            del write_result[self.write_key]
+        return emiter.emit('plugin_control_by_name', self.parent_path, write_result, self.name, False) is not None, msg
 
     # @abstractmethod
     def update_data(self, data: dict[str, Any]):
@@ -96,6 +127,7 @@ class Sensor(ABC):
         from app.models.plugins.utils import get_formula
 
         conection_config = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {})
+        unit_config = sensor_config.config.get('unit_config', {}).get(self.parent_path, {}).get(key, {})
         conection_k = conection_config.get('k', {}).get('value', 1)
         conection_b = conection_config.get('b', {}).get('value', 0)
         if data is not None:
@@ -141,6 +173,18 @@ class Sensor(ABC):
                 return result
         try:
             result = conection_k * result + conection_b
+            # 处理单位转换
+            if unit_config:
+                units = unit_config.get('units', None)
+                unit_index = unit_config.get('value', 0)
+                if isinstance(units, list):
+                    try:
+                        convert: str = units[unit_index].get('convert')
+                        convert.replace('$value', f'{result}')
+                        result = evaluate_expression(convert)
+                    except Exception as e:
+                        print(f'unit convert error: {e}')
+
             result = round(result, decimal_places)
             self.formula_value[key] = result
             return result

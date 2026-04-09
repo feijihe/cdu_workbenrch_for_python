@@ -61,7 +61,7 @@ class PluginManager:
         if mode == 0: # 手动模式不需要初始化传感器状态
             return
         for key, value in run_config.config['MB_client_config'].items():
-            plugin_name, sensor_name, sensor_attr = key.split('.')
+            plugin_name, sensor_name, _ = key.split('.')
             plugin = self.get_plugin_by_name(plugin_name)
             if plugin == None:
                 print(f"警告: 插件 {plugin_name} 不存在")
@@ -70,9 +70,10 @@ class PluginManager:
             if sensor == None:
                 print(f"警告: 传感器 {sensor_name} 不存在")
                 continue
-            body = {sensor_attr: value}
-            if plugin.validate_body(body):
-                plugin.write_modbus({sensor_attr: value}, sensor.name)
+            # body = {sensor_attr: value}
+            # if plugin.validate_body(body):
+            #     plugin.write_modbus({sensor_attr: value}, sensor.name)
+            sensor.open(float(value))
 
     # 注册插件
     def register_plugin(self, plugin: Plugin):
@@ -421,10 +422,7 @@ class PluginManager:
                 variables = [token for token in ex_tokens if token.startswith('$')]
                 sensor_ids_and_keys = [token.split('.') for token in ex_tokens if token not in variables]
                 for index,[plugin_name, sensor_id, key] in enumerate(sensor_ids_and_keys):
-                    plugin = self.get_plugin_by_name(plugin_name)
-                    if plugin is None:
-                        return None
-                    sensor = plugin.get_sensor_by_name(sensor_id)
+                    sensor = self.get_sensor(plugin_name, sensor_id)
                     if sensor is None or sensor.is_error:
                         return None
                     value = sensor.get_value(key)

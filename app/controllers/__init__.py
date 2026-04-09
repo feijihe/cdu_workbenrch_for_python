@@ -86,24 +86,25 @@ def bind_set_request(snmp_app: SnmpAPP, ):
             continue
         devices = plugin.config.get('devices', {})
         defaults = plugin.config.get('defaults', {})
-        for _, value in devices.items():
+        for sensor_name, config in devices.items():
             k = 0
-            for device_key in value:
+            for device_key in config.get('attrs', []):
                 k += 1
-                item_key = device_key
                 write_method = defaults['param_defaults'].get(device_key, {}).get('write_method', None)
                 if write_method is None:
                     continue
-                current_plugin = plugin  # 绑定当前插件实例
+                sensor = plugin.get_sensor_by_name(sensor_name)
+                if sensor is None:
+                    continue
 
-                def closure_factory(plugin_ref, key_ref, index_ref):
+                def closure_factory(sensor):
                     def handler(val):
-                        res = plugin_ref.write_modbus({key_ref: int(val)}, str(index_ref))
+                        res = sensor.open(float(val))
                         
-                        return  res.code == 0 
+                        return res.code == 0 
                     return handler
 
-                handler = closure_factory(current_plugin, item_key, j)
+                handler = closure_factory(sensor)
                 snmp_app.oid(f"1.3.5.1.2.2.{i}.{j}.{k}", methods=['SET'])(handler)
             j += 1
         i += 1
