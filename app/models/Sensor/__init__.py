@@ -23,19 +23,20 @@ class Sensor(ABC):
         self.parent_path = parent_path
         self.type = default_config.get('type', '')
         self.default_config = default_config
-        self.keys = [key for key in self.default_config.get('param_defaults', {}).keys() if not self.default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
+        self._param_defaults = self.default_config.get('param_defaults', {})
+        self.keys = [key for key in self._param_defaults.keys() if not self._param_defaults.get(key, {}).get('ignore', False)]
         self.formula_value = {
             key: 0 for key in self.keys
         }
         self.state = sensor_state['no_work']
 
-    @abstractmethod
-    def close(self):
-        pass
+    def close(self) -> bool:
+        return self.open(0)
 
-    @abstractmethod
-    def open(self, value: float):
-        pass
+    def open(self, value: float) -> bool:
+        return emiter.emit('plugin_control_by_name', self.parent_path, {
+            "DutyCycle": value
+        }, self.name, False) is not None
 
     # @abstractmethod
     def update_data(self, data: dict[str, Any]):
