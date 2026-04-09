@@ -127,7 +127,6 @@ class Sensor(ABC):
         from app.models.plugins.utils import get_formula
 
         conection_config = sensor_config.config.get('correction', {}).get(self.name, {}).get(key, {})
-        unit_config = sensor_config.config.get('unit_config', {}).get(self.parent_path, {}).get(key, {})
         conection_k = conection_config.get('k', {}).get('value', 1)
         conection_b = conection_config.get('b', {}).get('value', 0)
         if data is not None:
@@ -173,18 +172,6 @@ class Sensor(ABC):
                 return result
         try:
             result = conection_k * result + conection_b
-            # 处理单位转换
-            if unit_config:
-                units = unit_config.get('units', None)
-                unit_index = unit_config.get('value', 0)
-                if isinstance(units, list):
-                    try:
-                        convert: str = units[unit_index].get('convert')
-                        convert.replace('$value', f'{result}')
-                        result = evaluate_expression(convert)
-                    except Exception as e:
-                        print(f'unit convert error: {e}')
-
             result = round(result, decimal_places)
             self.formula_value[key] = result
             return result
