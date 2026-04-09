@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 import re
 from app.utils.evaluate_expression import evaluate_expression
+from app.models.Emiter import emiter
 from app.utils import to_u16
 from typing import Any
 
@@ -16,6 +17,7 @@ class Sensor(ABC):
     type: str = 'sensor'
     formula_value: dict[str, float] = {}
     keys = []
+    write_key: str = 'DutyCycle'
 
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         self.name = name
@@ -37,6 +39,30 @@ class Sensor(ABC):
         return emiter.emit('plugin_control_by_name', self.parent_path, {
             "DutyCycle": value
         }, self.name, False) is not None
+    
+    def set_value(self, values: dict[str, int | bool]) -> tuple[bool, str]:
+        write_result = {}
+        msg = f'[{self.name} set value] '
+        res = False
+        for key, value in values.items():
+            if key not in self.keys:
+                msg += f'key "{key}" is not exist. {self.keys}.'
+                continue
+            config = self._param_defaults.get(key, {})
+            write_method = config.get('write_method')
+            if not write_method:
+                msg += f'key "{key}" is not support write.'
+                continue
+            if value < config.get('min', float('-inf')) and value > config.get('max', float('inf')):
+                msg += f'value {value} is out of range. must be between {config.get("min", float("-inf"))} and {config.get("max", float("inf"))}'
+                continue
+            write_result[key] = bool(value) if write_method == 'write_coils' else value
+        if self.write_key in write_result:
+            res = self.open(write_result[self.write_key])
+            if not res:
+                return False, f'open {self.write_key} failed. value is {write_result[self.write_key]}.'
+
+        return emiter.emit('plugin_control_by_name', self.parent_path, write_result, self.name, False) is not None, msg
 
     # @abstractmethod
     def update_data(self, data: dict[str, Any]):

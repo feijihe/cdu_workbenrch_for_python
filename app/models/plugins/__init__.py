@@ -367,3 +367,15 @@ class Plugin():
                     if trigger is not None:
                         handle_trigger(trigger)
     
+    def set_sensor_value(self, values: dict[str, Any], id: str | None = None) -> tuple[bool, str]:
+        if id == None:
+            for sensor in self.get_sensors:
+                success, msg = sensor.set_value(values)
+                if not success:
+                    return False, msg
+            return True, ''
+        sensor = self.get_sensor_by_name(id)
+        if not sensor:
+            return False, f"sensor {id} not exist."
+
+        return sensor.set_value(values)

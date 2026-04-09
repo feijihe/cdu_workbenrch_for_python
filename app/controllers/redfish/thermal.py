@@ -76,7 +76,7 @@ def create_thermal_routes(app: Quart, path: str):
             valid, result = plugin.validate_body(body)
             if not valid:
                 return jsonify(get_redfish_error_result(result, 1)), 400
-            success, result = plugin.write_modbus(body)
+            success, result = plugin.set_sensor_value(body)
             if not success:
                 return jsonify(get_redfish_error_result(result, 1)), 500
             
@@ -112,7 +112,7 @@ def create_thermal_routes(app: Quart, path: str):
             valid, result = plugin.validate_body(values)
             if not valid:
                 return jsonify(result), 400
-            success, res = plugin.write_modbus(values, id)
+            success, res = plugin.set_sensor_value(values, id)
             if not success:
                 return jsonify(get_redfish_error_result(res, 1)), 500
 
