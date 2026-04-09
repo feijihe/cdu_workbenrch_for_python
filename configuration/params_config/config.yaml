@@ -4,7 +4,7 @@ diff_pressure_params:
     - address: 71
       decimal_places: 2
       param_key: Kp
-      value: 0.65
+      value: 0.1
     - address: 72
       decimal_places: 2
       param_key: Ki
@@ -12,7 +12,7 @@ diff_pressure_params:
     - address: 73
       decimal_places: 2
       param_key: Kd
-      value: 0.05
+      value: 0.35
     - address: 74
       param_key: Dt
       value: 2
@@ -45,7 +45,7 @@ flow_params:
     - address: 61
       decimal_places: 2
       param_key: Kp
-      value: 0.1
+      value: 0.2
     - address: 62
       decimal_places: 2
       param_key: Ki
@@ -189,5 +189,5 @@ valve_params:
       value: 0.0
     - address: 68
       param_key: Dt
-      value: 2
+      value: 1
     pid_key: valve_pid
