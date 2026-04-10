@@ -18,6 +18,7 @@ class PumpSensor(Sensor):
             "count": 3
         }
         self.param_defaults = self.default_config.get('param_defaults', {})
+        self._is_closeing = False
         self.is_open = False
         self._last_open_time: float | None = None
         self.error_config = {
@@ -51,21 +52,6 @@ class PumpSensor(Sensor):
             }
         }
 
-    def close(self):
-        from app.utils import set_timeout
-
-        current_duty_cycle = self.formula_value.get('DutyCycle', 0)
-        if current_duty_cycle == 0:
-            return
-
-        def close_pump(duty):
-            if duty <= 0:
-                self.open(0)
-                return 0
-            self.open(duty)
-            set_timeout(close_pump, 0.5, duty - 5)
-        close_pump(current_duty_cycle - 5)
-    
     def close(self) -> bool:
         from app.utils import set_timeout
 
@@ -79,14 +65,18 @@ class PumpSensor(Sensor):
                 return 0
             self.open(duty)
             set_timeout(close_pump, 0.5, duty - 5)
+        self._is_closeing = True
         close_pump(current_duty_cycle - 5)
         return True
 
     def open(self, value: float) -> bool:
+        if value > 0 and self._is_closeing:
+            return False
         if value > 0 and not self.is_open:
             self._last_open_time = time.time()
             self.is_open = True
         if value == 0:
+            self._is_closeing = False
             self._calc_run_times()
             self.is_open = False
             self._last_open_time = None
