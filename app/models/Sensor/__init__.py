@@ -66,6 +66,8 @@ class Sensor(ABC):
             if not res:
                 return False, f'open {self.write_key} failed. value is {write_result[self.write_key]}.'
             del write_result[self.write_key]
+        if not write_result:
+            return True, ''
         return emiter.emit('plugin_control_by_name', self.parent_path, write_result, self.name, False) is not None, msg
 
     # @abstractmethod
