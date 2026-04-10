@@ -11,6 +11,7 @@ from quart import Quart
 from .controllers import create_routes
 from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
 from .models import ControlMode, SystemState, PumpManager
+from .models.ControlMode import Mode
 from .models.Emiter import emiter
 from .models.utils import get_write_method_by_type
 from .init_model import (
@@ -262,7 +263,7 @@ def create_quart_app(config: dict[str, Any], controller: Any | None = None) -> Q
 
             # 注册控制模式变更处理函数
             @emiter.on('change_control_mode')
-            def change_control_mode(mode: int, write2mbs: bool = True):
+            def change_control_mode(mode: Mode, write2mbs: bool = True):
                 """处理控制模式变更"""
                 try:
                     control_mode.set_current_mode(mode)

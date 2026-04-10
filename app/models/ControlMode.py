@@ -41,8 +41,10 @@ light_config = {
 
 valve_min_duty = 5
 
+Mode = Literal[0, 1, 2, 3, 4]
+
 class Option(TypedDict):
-    mode: Literal[0, 1, 2, 3, 4]  # 控制模式
+    mode: Mode  # 控制模式
 
 class ControlMode:
     from app.models import FileStore
@@ -100,7 +102,7 @@ class ControlMode:
             3: self.flow_temp,
             4: self.diff_pressure_temp
         }
-        self.current_mode = None
+        self.current_mode: Mode | None = None
         self.set_current_mode(option["mode"])
 
         self.last_pump_duty_cycle = 0
@@ -129,7 +131,7 @@ class ControlMode:
     def get_current_mode(self):
         return self.current_mode
     
-    def set_current_mode(self, mode):
+    def set_current_mode(self, mode: Mode):
         if mode not in self.mode_handlers.keys():
             raise ValueError(f"Invalid mode {mode}, must be {self.mode_handlers.keys()}")
         if self.current_mode == mode:
@@ -185,19 +187,20 @@ class ControlMode:
             if self._auto_switch_auto_mode.get('value'):
                 emiter.emit('change_control_mode', mode)
         set_timeout(__switch_auto_mode, timeout_interval)
+    
+    def _open_valve(self, opening: float | None = None):
+        if opening == None:
+            opening: float = self.params_config.config['valve_params']['target_value']['value']
+        valve_sensor = self.plugin_manager.get_sensor('Valves', 'Valve1')
+        if valve_sensor is not None:
+            valve_sensor.open(opening)
 
     def flow_valve(self, mode = 1):
-        valve_duty = self.params_config.config['valve_params']['target_value']['value']
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": int(valve_duty)
-        })
+        self._open_valve()
         self._seek_flow(mode)
 
     def diff_pressure_valve(self, mode = 2):
-        valve_duty = self.params_config.config['valve_params']['target_value']['value']
-        emiter.emit('plugin_control_by_name', 'Valves', {
-            "DutyCycle": int(valve_duty)
-        })
+        self._open_valve()
         self._seek_diff_pressure(mode)
     
     def flow_temp(self, mode = 3):
@@ -242,10 +245,16 @@ class ControlMode:
         if pid_obj is None:
             print(f"pid_obj is None, plugin_name: {plugin_name}")
             return -1
+        if plugin_name == 'Pumps':
+            current_pump_duty = self.pump_manager.get_run_pump_duty()
+            config['last_value'] = current_pump_duty
+        else:
+            current_valve_duty = self._get_sensor_value(plugin_name, 'Valve1', 'DutyCycle')
+            config['last_value'] = current_valve_duty
         def _seek_task():
             if self.is_can_control(mode):
                 # 当水泵切换中时，不控制水泵
-                if config['plugin_name'] == 'Pumps' and self.pump_manager.switching:
+                if plugin_name == 'Pumps' and self.pump_manager.switching:
                     set_timeout(_seek_task, 1)
                     return
                 current_value = get_current_value()
@@ -261,9 +270,13 @@ class ControlMode:
         if plugin_name == 'Pumps':
             self.pump_manager.set_duty(duty_cycle)
         else:
-            emiter.emit('plugin_control_by_name', plugin_name, {
-                "DutyCycle": duty_cycle
-            }, None)
+            plugin = self.plugin_manager.get_plugin_by_name(plugin_name)
+            if plugin is None:
+                print(f'plugin name "{plugin_name}" is not exit.')
+            else:
+                plugin.set_sensor_value({
+                    "DutyCycle": duty_cycle
+                })
         if plugin_name == 'Valves':
             current_duty = self._get_sensor_value('Valves', 'Valve1', 'Opening')
             config['last_value'] = current_duty if abs(current_duty - duty_cycle) > valve_min_duty and duty_cycle != 0 else duty_cycle

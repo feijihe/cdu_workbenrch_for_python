@@ -1,5 +1,4 @@
 from typing import Any
-from app.models.Emiter import emiter
 from . import Sensor, sensor_state
 
 
@@ -11,14 +10,6 @@ class FanSensor(Sensor):
     def __init__(self, name: str, parent_path: str, config: dict[str, Any], default_config: dict[str, Any]):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
-
-    def close(self):
-        return self.open(0)
-    
-    def open(self, value: float = 20):
-        emiter.emit('plugin_control_by_name', 'Fans', {
-            'DutyCycle': value
-        }, self.name, False)
 
     def calcul_state(self) -> int:
         if 'DutyCycle' in self.data and self.data['DutyCycle'] == 0:

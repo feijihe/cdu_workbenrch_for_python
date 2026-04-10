@@ -8,12 +8,6 @@ class ReadOnlySensor(Sensor):
         super().__init__(name, parent_path, config, default_config)
         self.param_defaults = self.default_config.get('param_defaults', {})
 
-    def close(self):
-        pass
-
-    def open(self, value):
-        pass
-
     def calcul_state(self) -> int:
         key = self.keys[0]
         value = self.data.get(key)
