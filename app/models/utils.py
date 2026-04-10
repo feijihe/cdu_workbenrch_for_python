@@ -68,7 +68,7 @@ def debounce(wait_time):
             return wrapper
     return decorator
 
-from app.models.types import MergeConfig, RegishtersType, WriteMethod, ReadMethod
+from app.models.type import MergeConfig, RegishtersType, WriteMethod, ReadMethod
 # 合并连续地址
 def merge_contiguous_addresses(addresses: list[int], method: str) -> list[MergeConfig]:
     """
