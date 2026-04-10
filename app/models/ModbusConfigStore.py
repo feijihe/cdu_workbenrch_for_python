@@ -3,7 +3,7 @@ from app.models import FileStore
 from app.utils.types import ConfigType
 from app.models.Emiter import emiter
 from app.utils import get_path_and_type_with_address, get_dict_value_by_path, calc_config_value, set_config_value_by_path
-from app.models.types import RegishtersType, AddressItem
+from app.models.type import RegishtersType, AddressItem
 
 class StoreConfig(TypedDict):
     store: FileStore

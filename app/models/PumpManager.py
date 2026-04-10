@@ -93,6 +93,12 @@ class PumpManager():
         except IndexError:
             return self.pumps[0]
 
+    def get_run_pump_duty(self):
+        run_pump = self.get_run_pump()
+        if run_pump is None:
+            return 0
+        return run_pump.get_value('DutyCycle')
+
     def set_duty(self, duty: int):
         if self.switching:
             return

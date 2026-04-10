@@ -277,10 +277,16 @@ class ControlMode:
         if pid_obj is None:
             print(f"pid_obj is None, plugin_name: {plugin_name}")
             return -1
+        if plugin_name == 'Pumps':
+            current_pump_duty = self.pump_manager.get_run_pump_duty()
+            config['last_value'] = current_pump_duty
+        else:
+            current_valve_duty = self._get_sensor_value(plugin_name, 'Valve1', 'DutyCycle')
+            config['last_value'] = current_valve_duty
         def _seek_task():
             if self.is_can_control(mode):
                 # 当水泵切换中时，不控制水泵
-                if config['plugin_name'] == 'Pumps' and self.pump_manager.switching:
+                if plugin_name == 'Pumps' and self.pump_manager.switching:
                     set_timeout(_seek_task, 1)
                     return
                 has_error, current_value = get_current_value()
