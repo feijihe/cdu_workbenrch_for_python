@@ -281,7 +281,7 @@ class ControlMode:
             current_pump_duty = self.pump_manager.get_run_pump_duty()
             config['last_value'] = current_pump_duty
         else:
-            current_valve_duty = self._get_sensor_value(plugin_name, 'Valve1', 'DutyCycle')
+            _, current_valve_duty = self._get_sensor_value(plugin_name, 'Valve1', 'DutyCycle')
             config['last_value'] = current_valve_duty
         def _seek_task():
             if self.is_can_control(mode):
