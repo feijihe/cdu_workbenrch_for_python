@@ -112,9 +112,13 @@ class Plugin():
 
     def init_sensors(self):
         """初始化传感器"""
+        from app import sensor_config
+
         default_config = self.config['defaults']
         self.keys = [key for key in default_config.get('param_defaults', {}).keys() if not default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         for id, config in self.config['devices'].items():
+            if sensor_config.config.get('sensors', {}).get('disable', {}).get(id, {}).get('value'):
+                continue
             self.sensors[id] = self.SensorClass(id, self.name, config, default_config)
 
     def validate(self, name) -> bool:

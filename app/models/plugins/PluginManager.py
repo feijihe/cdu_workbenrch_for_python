@@ -184,7 +184,7 @@ class PluginManager:
     def _linkages_validate(self):
         from app import alarm_config
         from app.models.utils import compare
-        from .utils import is_continuous_comparison
+        from .utils import is_continuous_comparison, handle_trigger
 
         has_error = False
         has_warning = False

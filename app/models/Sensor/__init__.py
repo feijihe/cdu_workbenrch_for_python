@@ -37,7 +37,7 @@ class Sensor(ABC):
 
     def open(self, value: float) -> bool:
         result = emiter.emit('plugin_control_by_name', self.parent_path, {
-            "DutyCycle": value
+            self.write_key: value
         }, self.name, False)
         if result is None:
             return False
@@ -66,6 +66,8 @@ class Sensor(ABC):
             if not res:
                 return False, f'open {self.write_key} failed. value is {write_result[self.write_key]}.'
             del write_result[self.write_key]
+        if not write_result:
+            return True, ''
         return emiter.emit('plugin_control_by_name', self.parent_path, write_result, self.name, False) is not None, msg
 
     # @abstractmethod
@@ -114,9 +116,7 @@ class Sensor(ABC):
             for item in items:
                 value = self.formula_value.get(key) or self._format_data(key)
                 if check_sensor_alarm(item, value):
-                    trigger = item.get('trigger', None)
-                    if trigger is not None:
-                        handle_trigger(trigger)
+                    handle_trigger(item.get('trigger', None))
                     level = item.get('level', 'warning')
                     return sensor_state[level]
         return sensor_state['work']

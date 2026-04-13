@@ -336,7 +336,7 @@ def init_modbus_server(config, run_config: FileStore, params_config: FileStore, 
     if system_state.state:
         power_off_config = alarm_config.config.get('power_off', {})
         if power_off_config.get('value') and power_off_config.get('address'):
-            emiter.emit('modbus_client_write', 'coils', power_off_config.get('address'), 1)
+            emiter.emit('modbus_client_write', 'coils', POWER_OFF_ADDRESS, 1)
             # mb_server_app.set_values('coils', power_off_config.get('address'), [1])
 
     @emiter.on('read_reset_config_address')

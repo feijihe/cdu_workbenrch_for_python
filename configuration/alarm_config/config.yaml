@@ -36,7 +36,7 @@ linkages:
     sensor: F2
     value: 0
 power_off:
-  address: 69
+  address: 68
   data_type: coils
   description: 断电告警
   value: false
