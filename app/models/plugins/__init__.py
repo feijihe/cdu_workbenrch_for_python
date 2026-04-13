@@ -131,7 +131,7 @@ class Plugin():
         for device_id, device_config in devices.items():
             item = {}
             item['Id'] = device_id
-            for key, config in device_config['attrs'].items():
+            for key, config in device_config.items():
                 item[key] = read_result.get(config['address'], None)
                 write_data = {}
                 write_data['value'] = read_result.get(config['address'], None)
@@ -228,7 +228,7 @@ class Plugin():
                     write_value = get_write_value(write_value, address_config)
                     write_values.append({key: write_value})
         elif self.validate_query(id)[0]:
-            device_config = self.config["devices"][id]['attrs']
+            device_config = self.config["devices"][id]
             for key, value in device_config.items():
                 if key not in body:
                     continue

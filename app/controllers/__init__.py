@@ -88,7 +88,7 @@ def bind_set_request(snmp_app: SnmpAPP, ):
         defaults = plugin.config.get('defaults', {})
         for sensor_name, config in devices.items():
             k = 0
-            for device_key in config.get('attrs', []):
+            for device_key in config:
                 k += 1
                 write_method = defaults['param_defaults'].get(device_key, {}).get('write_method', None)
                 if write_method is None:
