@@ -48,9 +48,9 @@ linkages:
     sensor: F1
     value: 5
 power_off:
-  address: 2099
-  description: 断电告警
+  address: 2098
   data_type: coils
+  description: 断电告警
   value: false
 single:
   LE1:

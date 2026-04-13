@@ -111,9 +111,13 @@ class Plugin():
 
     def init_sensors(self):
         """初始化传感器"""
+        from app import sensor_config
+
         default_config = self.config['defaults']
         self.keys = [key for key in default_config.get('param_defaults', {}).keys() if not default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         for id, config in self.config['devices'].items():
+            if sensor_config.config.get('sensors', {}).get('disable', {}).get(id, {}).get('value'):
+                continue
             self.sensors[id] = self.SensorClass(id, self.name, config, default_config)
 
     def validate(self, name) -> bool:
@@ -279,15 +283,15 @@ class Plugin():
             print(f"批量写入Modbus发生错误: {str(e)}")
             return False, f"wirte error !"
 
-    def validate_query(self, name):
+    def validate_query(self, name) -> tuple[bool, str]:
         """校验查询参数是否合法"""
         is_valid_pass = self.validate(name)
         if not is_valid_pass:
-            return False, "Invalid name",
+            return False, "Invalid name"
 
-        return  True, None
+        return  True, ''
 
-    def validate_body(self, values):
+    def validate_body(self, values) -> tuple[bool, str]:
         """校验请求体是否合法"""
         # if values.get("Power") or values.get("Status"):
         #     power_value = values.get("Power", values.get("Status"))
@@ -304,7 +308,7 @@ class Plugin():
         if 'Status' not in values and 'DutyCycle' not in values:
             return False, "Invalid body"
 
-        return True, None
+        return True, ''
 
     def init_config(self):
         group_list = self.config.get('group_list', [])
@@ -367,3 +371,15 @@ class Plugin():
                     if trigger is not None:
                         handle_trigger(trigger)
     
+    def set_sensor_value(self, values: dict[str, Any], id: str | None = None) -> tuple[bool, str]:
+        if id == None:
+            for sensor in self.get_sensors:
+                success, msg = sensor.set_value(values)
+                if not success:
+                    return False, msg
+            return True, ''
+        sensor = self.get_sensor_by_name(id)
+        if not sensor:
+            return False, f"sensor {id} not exist."
+
+        return sensor.set_value(values)

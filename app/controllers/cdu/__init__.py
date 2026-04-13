@@ -76,7 +76,7 @@ def create_components_routes(app: Quart, path: str):
                 "code": 1
             }), 404
         try:
-            is_success, msg = plugin.write_modbus(values, None)
+            is_success, msg = plugin.set_sensor_value(values, None)
             if not is_success:
                 return jsonify({
                     "message": msg,
@@ -120,8 +120,7 @@ def create_components_routes(app: Quart, path: str):
             if not valid:
                 return jsonify(result), 400
             
-
-            success, msg = plugin.write_modbus(values, id)
+            success, msg = plugin.set_sensor_value(values, id)
             if not success:
                 return jsonify({
                     "message": msg,

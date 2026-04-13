@@ -1,3 +1,4 @@
+import time
 from typing import Any
 from . import Sensor, sensor_state
 from app.models.Emiter import emiter
@@ -12,6 +13,8 @@ class PumpSensor(Sensor):
         super().__init__(name, parent_path, config, default_config)
         self.is_init = True
         self.param_defaults = self.default_config.get('param_defaults', {})
+        self.is_open = False
+        self._last_open_time: float | None = None
         self.error_config = {
             5500: {
                 "value": 4,
@@ -47,26 +50,59 @@ class PumpSensor(Sensor):
             },
         }
 
-    def close(self):
+    def close(self) -> bool:
         from app.utils import set_timeout
 
-        current_duty_cycle = self._format_data('DutyCycle')
+        current_duty_cycle = self.formula_value.get('DutyCycle', 0)
         if current_duty_cycle == 0:
-            return
+            return False
 
         def close_pump(duty):
             if duty <= 0:
-                self.open(0)
+                self._open(0)
+                self._is_closeing = False
                 return 0
-            self.open(duty)
+            self._open(duty)
             set_timeout(close_pump, 0.5, duty - 5)
+        self._is_closeing = True
         close_pump(current_duty_cycle - 5)
+        return True
+
+    def _open(self, value: float) -> bool:
+        return super().open(value)
+
+    def open(self, value: float) -> bool:
+        if value > 0 and self._is_closeing:
+            return False
+        if value > 0 and not self.is_open:
+            self._last_open_time = time.time()
+            self.is_open = True
+        if value == 0:
+            self._calc_run_times()
+            self.is_open = False
+            self._last_open_time = None
+        return super().open(value)
     
-    def open(self, value: float = 20):
-        emiter.emit('plugin_control_by_name', 'Pumps', {
-            'DutyCycle': value
-        }, self.name, False)
-    
+    def _calc_run_times(self):
+        if self._last_open_time is None:
+            return
+        from app import run_config
+
+        self.is_open = False
+        now = time.time()
+        run_times = int(now - self._last_open_time)
+        try:
+            new_run_times = run_config.config['MB_server_config']['pump_run_times'][self.name]['seconds'] + run_times
+            run_config.config['MB_server_config']['pump_run_times'][self.name]['seconds'] += new_run_times
+            run_days = round(new_run_times / 86400, 1)
+            if run_days != run_config.config['MB_server_config']['pump_run_times'][self.name]['value']:
+                run_config.config['MB_server_config']['pump_run_times'][self.name]['value'] = run_days
+                address = run_config.config['MB_server_config']['pump_run_times'][self.name]['address']
+                emiter.emit('mb_server_set_values', 'holding_registers', address, int(run_days * 10))
+            run_config.save_config()
+        except Exception as e:
+            print(f'pump run times error: {e}')
+        
     def calcul_state(self) -> int:
         if 'Fg' in self.data:
             fg = int(round(self.data['Fg'] / 100, 0) * 100)

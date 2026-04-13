@@ -255,7 +255,9 @@ def get_formula(formula: str | dict | None, value) -> str | None:
             return None
     return None
 
-def handle_trigger(trigger: dict | str):
+def handle_trigger(trigger: dict | str | None):
+    if trigger == None:
+        return
     from app import plugin_manager
     from app.models.Emiter import emiter
 

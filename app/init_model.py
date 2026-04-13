@@ -18,7 +18,7 @@ def init_plugin_manager():
     plugin_manager = PluginManager()
 
     @emiter.on('plugin_control_by_name')
-    def plugin_control_by_name(name: str, values: dict, id: Optional[str] = None, is_save: bool = True, is_close_other = False):
+    def plugin_control_by_name(name: str, values: dict, id: Optional[str] = None, is_save: bool = True, is_close_other = False) -> tuple[bool, str]:
         """处理插件控制事件
         
         Args:
@@ -32,19 +32,19 @@ def init_plugin_manager():
         """
         plugin = plugin_manager.get_plugin_by_name(name)
         if not plugin:
-            return
+            return False, f'插件 {name} 不存在'
         
         try:
             if id is not None:
                 valid, result = plugin.validate_query(id)
                 if not valid:
                     print(f"插件{name}查询参数校验失败: {result}")
-                    return result
+                    return False, result
             
             valid, result = plugin.validate_body(values)
             if not valid:
                 print(f"插件{name}参数校验失败: {result}")
-                return result
+                return False, result
             
             if id is not None and is_close_other:
                 set_timeout(lambda: close_other_pumps(name, id), 2)
@@ -52,13 +52,13 @@ def init_plugin_manager():
             success, res = plugin.write_modbus(values, id, is_save)
             if not success:
                 print(f"插件{name}写入失败: {res}")
-                return res
+                return False, res
             
-            return True
+            return True, ''
         except Exception as e:
             error_msg = f"插件{name}控制异常: {str(e)}"
             print(error_msg)
-            return error_msg
+            return False, error_msg
 
     @emiter.on('plugin_control_by_address')
     def plugin_control_by_address(address: int, values: list[int]) -> bool:
@@ -308,10 +308,6 @@ def init_modbus_server(config, run_config: FileStore, params_config: FileStore, 
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
         'special_rules': {1: [0, 1], 11: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
-    if system_state.state:
-        power_off_config = alarm_config.config.get('power_off', {})
-        if power_off_config.get('value') and power_off_config.get('address'):
-            mb_server_app.set_values('coils', power_off_config.get('address'), [1])
 
     if system_state.state:
         shutdown_error_address = config.get('shutdown_error', {}).get('address')
@@ -320,6 +316,11 @@ def init_modbus_server(config, run_config: FileStore, params_config: FileStore, 
 
     mb_config_store.write_register_all()
 
+    if system_state.state:
+        power_off_config = alarm_config.config.get('power_off', {})
+        if power_off_config.get('value') and power_off_config.get('address'):
+            mb_server_app.set_values('coils', POWER_OFF_ADDRESS, [1])
+    
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
     # from app import on_backup_mode_change
