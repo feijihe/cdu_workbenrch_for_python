@@ -195,37 +195,33 @@ single:
         description: PH值过低
         value: 8
   Pump1:
-    value:
+    Temperature:
       max:
-        Temperature: 70
         address: 2625
         comparator: <
         decimal_places: 1
         description: 水泵 1 温度过高
-        key: Temperature
+        value: 70
       min:
-        Temperature: 0
         address: 2624
         comparator: '>'
         decimal_places: 1
         description: 水泵 1 温度过低
-        key: Temperature
+        value: 0
   Pump2:
-    value:
+    Temperature:
       max:
-        Temperature: 70
         address: 2627
         comparator: <
         decimal_places: 1
         description: 水泵 2 温度过高
-        key: Temperature
+        value: 70
       min:
-        Temperature: 0
         address: 2626
         comparator: '>'
         decimal_places: 1
         description: 水泵 2 温度过低
-        key: Temperature
+        value: 0
   T1:
     value:
       max:
