@@ -116,9 +116,7 @@ class Sensor(ABC):
             for item in items:
                 value = self.formula_value.get(key) or self._format_data(key)
                 if check_sensor_alarm(item, value):
-                    trigger = item.get('trigger', None)
-                    if trigger is not None:
-                        handle_trigger(trigger)
+                    handle_trigger(item.get('trigger', None))
                     level = item.get('level', 'warning')
                     return sensor_state[level]
         return sensor_state['work']
