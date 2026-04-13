@@ -16,6 +16,7 @@ linkages:
     plugin: Flows
     sensor: F2
     value: 10.0
+  trigger: shutdown
 - alarm_address: 2636
   description: 一次侧存在冻结风险(T1)
   level: error
