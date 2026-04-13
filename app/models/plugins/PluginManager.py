@@ -151,7 +151,7 @@ class PluginManager:
     def _linkages_validate(self):
         from app import alarm_config
         from app.models.utils import compare
-        from .utils import is_continuous_comparison
+        from .utils import is_continuous_comparison, handle_trigger
 
         has_error = False
         has_warning = False
@@ -191,6 +191,7 @@ class PluginManager:
                             flag = True
                 if flag:
                     emiter.emit('mb_server_set_values', 'coils', alarm_address, [1])
+                    handle_trigger(config.get('trigger', None))
                     if config.get('level', 'warning') == 'error':
                         has_error = True
                     else:
