@@ -62,6 +62,7 @@ class PumpSensor(Sensor):
         def close_pump(duty):
             if duty <= 0:
                 self.open(0)
+                self._is_closeing = False
                 return 0
             self.open(duty)
             set_timeout(close_pump, 0.5, duty - 5)
@@ -76,7 +77,6 @@ class PumpSensor(Sensor):
             self._last_open_time = time.time()
             self.is_open = True
         if value == 0:
-            self._is_closeing = False
             self._calc_run_times()
             self.is_open = False
             self._last_open_time = None

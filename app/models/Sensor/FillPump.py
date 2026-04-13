@@ -5,6 +5,7 @@ class FillPumpSensor(Sensor):
     name: str = ''
     data: dict = {}
     type: str = 'fillPump'
+    write_key: str = 'Status'
 
     def __init__(self, name: str, parent_path: str, config: dict, default_config: dict):
         super().__init__(name, parent_path, config, default_config)
@@ -12,23 +13,25 @@ class FillPumpSensor(Sensor):
         self.param_defaults = self.default_config.get('param_defaults', {})
 
     def close(self):
-        emiter.emit('plugin_control_by_name', 'FillPumps', {
-            'Status': 0
+        result = emiter.emit('plugin_control_by_name', 'FillPumps', {
+            self.write_key: 0
         }, self.name, False)
+        if result is None:
+            return False
+        success, _ = result
+        return success
     
-    def open(self, value: float = 1):
+    def open(self, value: float = 1) -> bool:
         if value == 0:
             self.close()
-            return
+            return True
         from app import plugin_manager
 
         liquid_state = plugin_manager.get_sensor_value('Liquids', 'LI1', 'state')
         if liquid_state == sensor_state['error']:
             print(f'[{self.name}- open] Liquid error, can not open fill pump.')
-            return
-        emiter.emit('plugin_control_by_name', 'FillPumps', {
-            'Status': value
-        }, self.name, False)
+            return False
+        return super().open(value)
 
     def calcul_state(self) -> int:
         return super().calcul_state()
