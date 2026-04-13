@@ -61,14 +61,17 @@ class PumpSensor(Sensor):
 
         def close_pump(duty):
             if duty <= 0:
-                self.open(0)
+                self._open(0)
                 self._is_closeing = False
                 return 0
-            self.open(duty)
+            self._open(duty)
             set_timeout(close_pump, 0.5, duty - 5)
         self._is_closeing = True
         close_pump(current_duty_cycle - 5)
         return True
+
+    def _open(self, value: float) -> bool:
+        return super().open(value)
 
     def open(self, value: float) -> bool:
         if value > 0 and self._is_closeing:
