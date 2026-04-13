@@ -304,12 +304,12 @@ def init_modbus_server(config, run_config: FileStore, params_config: FileStore, 
         # 'protected_addresses': [100, 101, 102],  # 保护这些地址不被写入
         'special_rules': {1: [0, 1], 10: [0, 1, 2, 3, 4]}  # 地址1的特殊值规则
     })
-    if system_state.state:
-        power_off_config = alarm_config.config.get('power_off', {})
-        if power_off_config.get('value') and power_off_config.get('address'):
-            mb_server_app.set_values('coils', power_off_config.get('address'), [1])
 
     mb_config_store.write_register_all()
+
+    power_off_config = alarm_config.config.get('power_off', {})
+    if power_off_config.get('value') and power_off_config.get('address'):
+        mb_server_app.set_values('coils', power_off_config.get('address'), [int(system_state.state)])
 
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']

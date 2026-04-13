@@ -131,6 +131,7 @@ single:
     - address: 2603
       comparator: '!='
       description: 二次侧缺水
+      trigger: shutdown
       level: error
       value: 0
   P1:

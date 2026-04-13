@@ -131,6 +131,7 @@ single:
       comparator: '!='
       description: 二次侧缺水
       level: error
+      trigger: shutdown
       value: 0
   P1:
     value:
