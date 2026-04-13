@@ -36,11 +36,10 @@ plugins:
               # decimal_places: 2
         devices:
           Valve1:
-            attrs:
-              DutyCycle:
-                address: 3427
-              Voltage:
-                address: 3423
+            DutyCycle:
+              address: 3427
+            Voltage:
+              address: 3423
   - pump:
       properties:
         name: 'Pumps'
@@ -81,29 +80,27 @@ plugins:
               decimal_places: 3
         devices:
           Pump1:
-            attrs:
-              DutyCycle:
-                address: 2192
-              Speed:
-                address: 2080
-              Current:
-                address: 2081
-              Temperature:
-                address: 2113
-              Voltage:
-                address: 2112
+            DutyCycle:
+              address: 2192
+            Speed:
+              address: 2080
+            Current:
+              address: 2081
+            Temperature:
+              address: 2113
+            Voltage:
+              address: 2112
           Pump2:
-            attrs:
-              DutyCycle:
-                address: 2193
-              Speed:
-                address: 2082
-              Current:
-                address: 2083
-              Temperature:
-                address: 2117
-              Voltage:
-                address: 2116
+            DutyCycle:
+              address: 2193
+            Speed:
+              address: 2082
+            Current:
+              address: 2083
+            Temperature:
+              address: 2117
+            Voltage:
+              address: 2116
         switch_list:
           - devices:
               - '1'
@@ -126,27 +123,24 @@ plugins:
           param_defaults:
             value:
               read_method: read_holding_registers
-              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => L/min
+              # formula: ($value - 4000) / 1000 * 18 / 16 * 1000 / 60 # m^3/h => LPM
               formula: ($value - 4000) * 18 / 960
               # formula: ($value - 4000) / 1000 * 500 / 16
-              unit: L/min
+              unit: LPM
               min: 0
               max: 1000
               decimal_places: 2
         devices:
           F1:
-            attrs:
-              value:
-                address: 3408
+            value:
+              address: 3408
           F2:
-            attrs:
-              value:
-                address: 3409
+            value:
+              address: 3409
           F2':
-            formula: ($value - 4000) / 1000 * 500 / 16
-            attrs:
-              value:
-                address: 3410
+            value:
+              address: 3410
+              formula: ($value - 4000) / 1000 * 500 / 16
   - pressure:
       properties:
         name: Pressures
@@ -170,53 +164,41 @@ plugins:
               decimal_places: 2
         devices:
           P1:
-            attrs:
-              value:
-                address: 3392
+            value:
+              address: 3392
           P1':
-            attrs:
-              value:
-                address: 3393
+            value:
+              address: 3393
           P2:
-            attrs:
-              value:
-                address: 3394
+            value:
+              address: 3394
           P2':
-            attrs:
-              value:
-                address: 3395
+            value:
+              address: 3395
           P3:
-            attrs:
-              value:
-                address: 3396
+            value:
+              address: 3396
           P3':
-            attrs:
-              value:
-                address: 3397
+            value:
+              address: 3397
           P4:
-            attrs:
-              value:
-                address: 3398
+            value:
+              address: 3398
           P4':
-            attrs:
-              value:
-                address: 3399
+            value:
+              address: 3399
           P5:
-            attrs:
-              value:
-                address: 3400
+            value:
+              address: 3400
           P5':
-            attrs:
-              value:
-                address: 3401
+            value:
+              address: 3401
           DP1:
-            attrs:
-              value:
-                address: 3405
+            value:
+              address: 3405
           DP1':
-            attrs:
-              value:
-                address: 3406
+            value:
+              address: 3406
         group_list:
           - devices:
               - P1
@@ -263,41 +245,32 @@ plugins:
               decimal_places: 1
         devices:
           T1:
-            attrs:
-              value:
-                address: 3328
+            value:
+              address: 3328
           T1':
-            attrs:
-              value:
-                address: 3329
+            value:
+              address: 3329
           T2:
-            attrs:
-              value:
-                address: 3330
+            value:
+              address: 3330
           T2':
-            attrs:
-              value:
-                address: 3331 
+            value:
+              address: 3331 
           T3:
-            attrs:
-              value:
-                address: 3332
+            value:
+              address: 3332
           T3':
-            attrs:
-              value:
-                address: 3333
+            value:
+              address: 3333
           T4:
-            attrs:
-              value:
-                address: 3334
+            value:
+              address: 3334
           T4':
-            attrs:
-              value:
-                address: 3335
+            value:
+              address: 3335
           env:
-            attrs:
-              value:
-                address: 3376 
+            value:
+              address: 3376 
         group_list:
           - devices:
               - T1
@@ -336,9 +309,8 @@ plugins:
               decimal_places: 1
         devices:
           PH1:
-            attrs:
-              value:
-                address: 3413
+            value:
+              address: 3413
   - pht: # 温湿度传感器
       properties:
         name: PHTs
@@ -374,13 +346,12 @@ plugins:
               decimal_places: 1
         devices:
           PHT1:
-            attrs:
-              Temperature:
-                address: 3344
-              Humidity:
-                address: 3345
-              # DewPoint:
-              #   address: 3346
+            Temperature:
+              address: 3344
+            Humidity:
+              address: 3345
+            # DewPoint:
+            #   address: 3346
   - leakage: #漏液
       properties:
         name: Leakages
@@ -398,9 +369,8 @@ plugins:
               unit: ''
         devices:
           LE1:
-            attrs:
-              value:
-                address: 10
+            value:
+              address: 10
   - liquid: # 液位
       properties:
         name: Liquids
@@ -417,9 +387,8 @@ plugins:
               read_method: read_coils
         devices:
           LI1:
-            attrs:
-              value:
-                address: 6
+            value:
+              address: 6
 
 computed_devices:
   Apporach_Temperature:
