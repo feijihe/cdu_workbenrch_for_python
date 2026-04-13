@@ -37,7 +37,7 @@ class Sensor(ABC):
 
     def open(self, value: float) -> bool:
         result = emiter.emit('plugin_control_by_name', self.parent_path, {
-            "DutyCycle": value
+            self.write_key: value
         }, self.name, False)
         if result is None:
             return False
