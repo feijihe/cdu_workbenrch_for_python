@@ -107,7 +107,7 @@ plugins:
       trigger: shutdown
       value: 60.0
 power_off:
-  address: 2099
+  address: 2098
   data_type: coils
   description: 断电告警
   value: true

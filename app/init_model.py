@@ -307,10 +307,11 @@ def init_modbus_server(config, run_config: FileStore, params_config: FileStore, 
 
     mb_config_store.write_register_all()
 
-    power_off_config = alarm_config.config.get('power_off', {})
-    if power_off_config.get('value') and power_off_config.get('address'):
-        mb_server_app.set_values('coils', power_off_config.get('address'), [int(system_state.state)])
-
+    if system_state.state:
+        power_off_config = alarm_config.config.get('power_off', {})
+        if power_off_config.get('value') and power_off_config.get('address'):
+            mb_server_app.set_values('coils', POWER_OFF_ADDRESS, [1])
+    
     mbs_cfg = run_config.config['MB_server_config']
     is_hot_backup_mode = mbs_cfg['HotBackupMode']['value']
     # from app import on_backup_mode_change
