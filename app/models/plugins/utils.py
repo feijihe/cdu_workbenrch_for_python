@@ -39,8 +39,8 @@ def generate_merged_config(config):
     # 按key、slave和method分组所有配置项
     key_slave_method_groups = {}
     for _, device_configs in devices.items():
-        for key in device_configs['attrs']:
-            item = device_configs['attrs'][key]
+        for key in device_configs:
+            item = device_configs[key]
             # key = config_item["key"]
             slave = item.get("slave", defaults.get("slave"))
             read_method = item.get("read_method", defaults["param_defaults"][key].get("read_method", None))
@@ -303,3 +303,105 @@ def check_sensor_alarm(config: dict, value: float):
     emiter.emit('modbus_client_write', get_write_method_by_type('coils'), alarm_address, [0], 1)
     # emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
     return False
+
+def close_other_pumps(name, id = None):
+    """
+    关闭其他传感器
+    """
+    from app import plugin_manager
+
+    plugin = plugin_manager.get_plugin_by_name(name)
+    if not plugin:
+        return
+    
+    try:
+        for sensor in plugin.sensors.values():
+            if sensor.name != id:
+                sensor.close()
+        # print(f'[plugin_control_close_other_sensors] sensor id {id} is not exist')
+    except Exception as e:
+        error_msg = f"插件{name}关闭异常: {str(e)}"
+        print(error_msg)
+        return error_msg
+
+def plugin_control_by_name(name: str, values: dict, id: str | None = None, is_save: bool = True) -> tuple[bool, str]:
+    """处理插件控制事件
+    
+    Args:
+        name: 插件名称
+        values: 控制参数值
+        id: 可选的插件ID
+        
+    Returns:
+        成功时返回True，失败时返回错误信息
+    """
+    from app import plugin_manager
+
+    plugin = plugin_manager.get_plugin_by_name(name)
+    if not plugin:
+        return False, f'插件 {name} 不存在'
+    
+    try:
+        if id is not None:
+            valid, result = plugin.validate_query(id)
+            if not valid:
+                print(f"插件{name}查询参数校验失败: {result}")
+                return False, result
+        
+        valid, result = plugin.validate_body(values)
+        if not valid:
+            print(f"插件{name}参数校验失败: {result}")
+            return False, result
+        
+        success, res = plugin.write_modbus(values, id, is_save)
+        if not success:
+            print(f"插件{name}写入失败: {res}")
+            return False, res
+        
+        return True, ''
+    except Exception as e:
+        error_msg = f"插件{name}控制异常: {str(e)}"
+        print(error_msg)
+        return False, error_msg
+
+def plugin_control_by_address(address: int, values: list[int]) -> bool:
+    """通过索引控制插件
+    
+    Args:
+        index: 插件索引
+        address: 寄存器地址
+        values: 写入的值
+        
+    Returns:
+        bool: 操作是否成功
+    """
+    from app import system_state, plugin_manager
+    
+    if not system_state.state:
+        print('系统未运行，无法控制插件')
+        return False
+        
+    try:
+        if address not in plugin_manager._address_config:
+            print(f'写入失败, 地址 {address} 不存在')
+            return False
+
+        config = plugin_manager._address_config[address]
+        plugin_index = config.get('index') 
+        plugin = plugin_manager.get_plugin_by_index(plugin_index)
+        if not plugin:
+            print(f'未找到索引为{plugin_index}的插件')
+            return False
+        sensor_name = config.get('name')
+        
+        if sensor_name is None:
+            sensor_list = plugin.get_sensors
+        else:
+            sensor_list = [sensor for sensor in plugin.get_sensors if sensor.name == sensor_name]
+        for sensor in sensor_list:
+            sensor.open(values[0])
+        return True
+    except Exception as e:
+        print(f'插件控制异常: {str(e)}')
+        return False
+

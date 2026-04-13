@@ -360,7 +360,7 @@ class PluginManager:
         devices = config.get('devices')
         i = 0
         for sensor_name, device_config in devices.items():
-            for key, cfg in device_config['attrs'].items():
+            for key, cfg in device_config.items():
                 address = cfg.get('address')
                 params_config = defaults["param_defaults"].get(key)
                 read_method = params_config.get('read_method')
