@@ -207,6 +207,13 @@ correction:
         decimal_places: 3
         description: 二次侧供水温度T4修正系数 k 值
         value: 1.0
+sensors:
+  disable:
+    PH1:
+      address: 20
+      data_type: coils
+      description: 禁用ph 傳感器
+      value: false
 unit_config:
   Flows:
     address: 2070
