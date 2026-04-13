@@ -31,21 +31,19 @@ plugins:
               decimal_places: 1
         devices:
           Fan1:
-            attrs:
-              DutyCycle: 
-                address: 2579
-              Speed:
-                address: 2070
-              Current:
-                address: 2071
+            DutyCycle: 
+              address: 2579
+            Speed:
+              address: 2070
+            Current:
+              address: 2071
           Fan2:
-            attrs:
-              DutyCycle: 
-                address: 2580
-              Speed:
-                address: 2072
-              Current:
-                address: 2073
+            DutyCycle: 
+              address: 2580
+            Speed:
+              address: 2072
+            Current:
+              address: 2073
   - valve:
       properties:
         name: Valves
@@ -79,11 +77,10 @@ plugins:
               formula: ($Voltage - 2000) / 80
         devices:
           Valve1:
-            attrs:
-              DutyCycle:
-                address: 3424
-              Voltage:
-                address: 3404
+            DutyCycle:
+              address: 3424
+            Voltage:
+              address: 3404
   - pump:
       properties:
         name: 'Pumps'
@@ -150,33 +147,31 @@ plugins:
               ignore: True
         devices:
           Pump1:
-            attrs:
-              DutyCycle:
-                address: 2576
-              Speed:
-                address: 2064
-              Current:
-                address: 2065
-              Fg:
-                address: 2048
-              # Temperature:
-              #   address: 2113
-              # Voltage:
-              #   address: 2112
+            DutyCycle:
+              address: 2576
+            Speed:
+              address: 2064
+            Current:
+              address: 2065
+            Fg:
+              address: 2048
+            # Temperature:
+            #   address: 2113
+            # Voltage:
+            #   address: 2112
           Pump2:
-            attrs:
-              DutyCycle:
-                address: 2577
-              Speed:
-                address: 2066
-              Current:
-                address: 2067
-              Fg:
-                address: 2049
-              # Temperature:
-              #   address: 2117
-              # Voltage:
-              #   address: 2116
+            DutyCycle:
+              address: 2577
+            Speed:
+              address: 2066
+            Current:
+              address: 2067
+            Fg:
+              address: 2049
+            # Temperature:
+            #   address: 2117
+            # Voltage:
+            #   address: 2116
   - flow:
       properties:
         name: Flows
@@ -199,9 +194,8 @@ plugins:
               decimal_places: 1
         devices:
           F1:
-            attrs:
-              value:
-                address: 3397
+            value:
+              address: 3397
   - pressure:
       properties:
         name: Pressures
@@ -224,29 +218,23 @@ plugins:
               decimal_places: 1
         devices:
           P1:
-            attrs:
-              value:
-                address: 3392
+            value:
+              address: 3392
           P2:
-            attrs:
-              value:
-                address: 3393
+            value:
+              address: 3393
           P3:
-            attrs:
-              value:
-                address: 3394
+            value:
+              address: 3394
           P4:
-            attrs:
-              value:
-                address: 3395
+            value:
+              address: 3395
           P5:
-            attrs:
-              value:
-                address: 3396
+            value:
+              address: 3396
           P6:
-            attrs:
-              value:
-                address: 3398
+            value:
+              address: 3398
         group_list:
           - devices:
               - P1
@@ -281,21 +269,17 @@ plugins:
               decimal_places: 1
         devices:
           T1:
-            attrs:
-              value:
-                address: 3328
+            value:
+              address: 3328
           T2:
-            attrs:
-              value:
-                address: 3329
+            value:
+              address: 3329
           T3:
-            attrs:
-              value:
-                address: 3330
+            value:
+              address: 3330
           T4:
-            attrs:
-              value:
-                address: 3331
+            value:
+              address: 3331
         group_list:
           - devices:
               - T1
@@ -323,9 +307,8 @@ plugins:
               batch_address: 70
         devices:
           FP1:
-            attrs:
-              Status:
-                address: 784
+            Status:
+              address: 784
   - pht: # 温湿度传感器
       properties:
         name: PHTs
@@ -362,13 +345,12 @@ plugins:
               decimal_places: 1
         devices:
           PHT1:
-            attrs:
-              Temperature:
-                address: 3344
-              Humidity:
-                address: 3345
-              DewPoint:
-                address: 3346
+            Temperature:
+              address: 3344
+            Humidity:
+              address: 3345
+            DewPoint:
+              address: 3346
   - leakage: #漏液
       properties:
         name: Leakages
@@ -386,9 +368,8 @@ plugins:
               unit: ''
         devices:
           LE1:
-            attrs:
-              value:
-                address: 9
+            value:
+              address: 9
   - liquid: # 液位
       properties:
         name: Liquids
@@ -405,9 +386,8 @@ plugins:
               read_method: read_coils
         devices:
           LI1:
-            attrs:
-              value:
-                address: 1
+            value:
+              address: 1
 
 computed_devices:
   Apporach_Temperature:
