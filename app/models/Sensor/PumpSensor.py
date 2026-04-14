@@ -1,4 +1,5 @@
 import time
+import asyncio
 from typing import Any
 from . import Sensor, sensor_state
 from app.models.Emiter import emiter
@@ -59,15 +60,18 @@ class PumpSensor(Sensor):
         if current_duty_cycle == 0:
             return False
 
-        def close_pump(duty):
+        async def close_pump(duty):
             if duty <= 0:
                 self.open(0)
                 self._is_closeing = False
                 return 0
             self._open(duty)
-            set_timeout(close_pump, 0.5, duty - 5)
+            if duty > 0:
+                await asyncio.sleep(0.5)
+                await close_pump(duty - 5)
+                
         self._is_closeing = True
-        close_pump(current_duty_cycle - 5)
+        set_timeout(close_pump, 0.5, current_duty_cycle - 5)
         return True
 
     def _open(self, value: float) -> bool:
