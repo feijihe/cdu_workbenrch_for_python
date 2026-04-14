@@ -40,7 +40,6 @@ class ModbusConfigStore():
             return {}
         return store.config[key]
 
-
     def after_write(self):
         def decorator(func):
             self._after_write_callback = func

@@ -141,19 +141,12 @@ class Sensor(ABC):
         param_config = params_config.get(key, None)
         if param_config is None:
             return value
-        _formula = self.config.get('formula', None) or param_config.get('formula', None)
+        
+        _formula = self.get_attribute(key, 'formula')
         formula = get_formula(_formula, value)
         if isinstance(formula, int) or isinstance(formula, float):
             return formula
-        decimal_places: int = param_config.get('decimal_places', 0)
-        # 处理decimal_places参数
-        try:
-            if decimal_places < 0:
-                decimal_places = 0
-        except:
-            decimal_places = 0
-        finally:
-            param_config['decimal_places'] = decimal_places
+        decimal_places: int = self.get_attribute(key, 'decimal_places') or 0
         result = value
         if formula is not None:
             def replace_variable(match: re.Match[str]):
@@ -185,29 +178,26 @@ class Sensor(ABC):
     def _formate_hmi_data(self, key: str, data: dict[str, Any] | None = None) -> int:
         """格式化HMI数据"""
         value = self.formula_value.get(key, 0)
-        params_config = self.default_config.get('param_defaults', None)
-        if params_config is None:
-            return int(value)
-        param_config = params_config.get(key, None)
-        if param_config is None:
-            return int(value)
-        
-        decimal_places: int = param_config.get('decimal_places', 0)
+        decimal_places: int = self.get_attribute(key, 'decimal_places') or 0
         res = value * (10 ** decimal_places)
         if res < 0 or res > 65535:
             res = to_u16(int(res))
 
         return int(round(res))
 
-    def get_decimal_places(self, key: str) -> int:
-        """获取参数的decimal_places"""
+    def get_attribute(self, key: str, attr_key: str):
+        """获取参数的属性"""
+        if self.config.get(attr_key, None) is not None:
+            return self.config.get(attr_key, None)
+        
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
-            return 0
+            return None
         param_config = params_config.get(key, None)
         if param_config is None:
-            return 0
-        return param_config.get('decimal_places', 0)
+            return None
+        
+        return param_config.get(attr_key, None)
 
     def get_value(self, key: str) -> float:
         """获取参数的值"""
