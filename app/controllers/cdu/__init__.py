@@ -346,3 +346,32 @@ def create_components_routes(app: Quart, path: str):
                 os.unlink(file_path)
             except Exception as e:
                 print(f"清理临时文件失败: {str(e)}")
+
+    @app.route(f"{path}/history-data", methods=['GET'])
+    async def get_history_data():
+        """获取历史数据"""
+        from app.utils.query_data import query_data
+
+        start = request.args.get("start")  # 获取查询参数中的开始时间戳
+        if start is not None:
+            start = int(start)
+        else:
+            return jsonify({"message": "start is None", "code": 1}), 400
+
+        end = request.args.get("end")  # 获取查询参数中的结束时间戳
+        if end is not None:
+            end = int(end)
+        else:
+            return jsonify({"message": "end is None", "code": 1}), 400
+        if end < start:
+            return jsonify({"message": "end must be greater than start", "code": 1}), 400
+        step = request.args.get("step", "1s")  # 获取查询参数中的步长，默认为1m
+        if not step.endswith("s") and not step.endswith("m") and not step.endswith("h"):
+            return jsonify({"message": "步长格式错误，单位必须为s、m或h", "code": 1}), 400
+
+        if not step[:-1].isdigit():
+            return jsonify({"message": "步长格式错误，数字部分必须为整数", "code": 1}), 400
+        
+        data = query_data(start, end, step, [])
+
+        return jsonify(get_response_data(data)), 200
