@@ -98,7 +98,7 @@ class MBServerApp:
                 # print(f"✓ 成功设置 {data_type} 地址 {address}-{address+len(values)-1} = {values}")
                 pass
             else:
-                print(f"✗ 设置 {data_type} 地址范围失败: {result}")
+                print(f"✗ 设置 {data_type} 地址 {address}-{address+len(values)-1} 失败: {result}")
             return success
         except Exception as e:
             print(f"✗ 设置多个值时出错: {e}", values)
