@@ -325,7 +325,7 @@ class Plugin():
                 self._address_config_list.append({
                     "address": map_address,
                     "type": "holding_register",
-                    "decimal_places": sensor.get_decimal_places(key),
+                    "decimal_places": sensor.get_attribute(key, 'decimal_places') or 0,
                     "description": f"{sensor.name} {key}"
                 })
                 i += 1
