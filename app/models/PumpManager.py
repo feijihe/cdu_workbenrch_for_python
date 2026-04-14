@@ -96,7 +96,7 @@ class PumpManager():
     def get_run_pump_duty(self):
         run_pump = self.get_run_pump()
         if run_pump is None:
-            return 0
+            return self.pumps[0].get_value('DutyCycle')
         return run_pump.get_value('DutyCycle')
 
     def set_duty(self, duty: int):
