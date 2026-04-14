@@ -80,7 +80,8 @@ class PumpSensor(Sensor):
             self._last_open_time = time.time()
             self.is_open = True
         if value == 0:
-            self._calc_run_times()
+            if self.is_open:
+                self._calc_run_times()
             self.is_open = False
             self._last_open_time = None
         self._change_fan_state(not value == 0)
