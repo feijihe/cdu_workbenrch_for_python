@@ -1,6 +1,7 @@
 linkages:
 - alarm_address: 2634
   description: 二次侧流量异常
+  is_shutdown_comparison: false
   level: error
   sensors:
   - DutyCycle: 30
@@ -96,7 +97,7 @@ plugins:
       comparator: <
       decimal_places: 1
       description: 高压自动关机
-      is_every: false # 是否所有传感器都判定
+      is_every: false
       trigger: shutdown
       value: 85.0
   Temperatures:
@@ -132,8 +133,8 @@ single:
     - address: 2603
       comparator: '!='
       description: 二次侧缺水
-      trigger: shutdown
       level: error
+      trigger: shutdown
       value: 0
   P1:
     value:
@@ -142,12 +143,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧水压过高(P1)
+        is_shutdown_comparison: false
         value: 87.0
       min:
         address: 2604
         comparator: '>'
         decimal_places: 1
         description: 一次侧水压过低(P1)
+        is_shutdown_comparison: false
         value: 14.5
   P1-P2:
     value:
@@ -156,12 +159,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧水力阻抗过高(P1-P2)
+        is_shutdown_comparison: false
         value: 21.8
       min:
         address: 2606
         comparator: '>'
         decimal_places: 1
         description: 一次侧接管有误(P1-P2)
+        is_shutdown_comparison: false
         value: -4.4
   P2:
     value:
@@ -170,12 +175,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧水压过高(P2)
+        is_shutdown_comparison: false
         value: 87.0
       min:
         address: 2608
         comparator: '>'
         decimal_places: 1
         description: 一次侧水压过低(P2)
+        is_shutdown_comparison: false
         value: 7.3
   P3:
     value:
@@ -184,12 +191,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧水压过高(P3)
+        is_shutdown_comparison: false
         value: 36.3
       min:
         address: 2610
         comparator: '>'
         decimal_places: 1
         description: 二次侧水压过低(P3)
+        is_shutdown_comparison: false
         value: 7.3
   P4:
     value:
@@ -198,12 +207,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧水压过高(P4)
+        is_shutdown_comparison: false
         value: 87.0
       min:
         address: 2612
         comparator: '>'
         decimal_places: 1
         description: 二次侧水压过低(P4)
+        is_shutdown_comparison: false
         value: 14.5
   P4-P3:
     value:
@@ -232,6 +243,7 @@ single:
       comparator: <
       decimal_places: 1
       description: 环境露点温度过高
+      is_shutdown_comparison: false
       value: 40.0
     Humidity:
       max:
@@ -239,12 +251,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 环境高湿告警
+        is_shutdown_comparison: false
         value: 75.0
       min:
         address: 2620
         comparator: '>'
         decimal_places: 1
         description: 环境干燥告警
+        is_shutdown_comparison: false
         value: 10.0
     Temperature:
       max:
@@ -252,12 +266,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 环境温度高温告警
+        is_shutdown_comparison: false
         value: 45.0
       min:
         address: 2618
         comparator: '>'
         decimal_places: 1
         description: 环境温度低温告警
+        is_shutdown_comparison: false
         value: 10.0
   T1:
     value:
@@ -266,12 +282,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧供水温度高温告警(T1)
+        is_shutdown_comparison: false
         value: 45.0
       min:
         address: 2624
         comparator: '>'
         decimal_places: 1
         description: 一次侧供水温度低温告警(T1)
+        is_shutdown_comparison: false
         value: 2.0
   T2:
     value:
@@ -280,12 +298,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 一次侧出水温度高温告警(T2)
+        is_shutdown_comparison: false
         value: 55.0
       min:
         address: 2626
         comparator: '>'
         decimal_places: 1
         description: 一次侧出水温度低温告警(T2)
+        is_shutdown_comparison: false
         value: 10.0
   T3:
     value:
@@ -294,12 +314,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧回水高温告警(T3)
+        is_shutdown_comparison: false
         value: 60.0
       min:
         address: 2628
         comparator: '>'
         decimal_places: 1
         description: 二次侧回水低温告警(T3)
+        is_shutdown_comparison: false
         value: 30.0
   T3-DewPoint:
     value:
@@ -315,12 +337,14 @@ single:
         comparator: <
         decimal_places: 1
         description: 二次侧供水温度高温告警(T4)
+        is_shutdown_comparison: false
         value: 50.0
       min:
         address: 2631
         comparator: '>'
         decimal_places: 1
         description: 二次侧供水温度低温告警(T4)
+        is_shutdown_comparison: false
         value: 30.0
   T4-DewPoint:
     value:
