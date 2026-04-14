@@ -558,7 +558,7 @@ def set_config_value_by_path(config: dict[str, Any], path: str, new_value: Any) 
     if _config is None:
         print(f'{path} not exit.')
         return False
-    key: str = config.get('key', 'value')
+    key: str = _config.get('key', 'value')
     decimal_places: int = _config.get('decimal_places', 0)
     if decimal_places > 0:
         new_value = calc_config_value(new_value, decimal_places)
