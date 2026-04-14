@@ -73,9 +73,9 @@ class Sensor(ABC):
     # @abstractmethod
     def update_data(self, data: dict[str, Any]):
         self.data = data
-        self.state = self.calcul_state()
         for key in self.keys:
             self.formula_value[key] = self._format_data(key)
+        self.state = self.calcul_state()
 
     @abstractmethod
     def get_redfish_data(self) -> dict[str, Any]:
