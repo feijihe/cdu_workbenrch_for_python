@@ -61,7 +61,7 @@ class PumpSensor(Sensor):
 
         def close_pump(duty):
             if duty <= 0:
-                self._open(0)
+                self.open(0)
                 self._is_closeing = False
                 return 0
             self._open(duty)
