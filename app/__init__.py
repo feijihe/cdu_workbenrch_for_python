@@ -145,6 +145,12 @@ def get_timeout_interval():
         return 0
     return timeout_interval
 
+def disable_sensor(sensor_name: str):
+    """禁用传感器"""
+    sensor = plugin_manager.get_sensor_by_name(sensor_name)
+    if sensor is not None:
+        sensor.clear_alarm()
+
 @emiter.on('on_modbus_config_change')
 def on_modbus_config_change(data_type, address: int, path: str, value: int):
     if 'control_mode' in path:
@@ -156,6 +162,10 @@ def on_modbus_config_change(data_type, address: int, path: str, value: int):
     if 'TimeZone' in path:
         emiter.emit('change_time_zone', value)
         return
+    if 'disable' in path:
+        if bool(value):
+            sensor_name = path.split('.')[2] # ``sensors.disable.F1.value``
+            disable_sensor(sensor_name)
     if 'pid' in path:
         emiter.emit('on_pid_change', path)
 
