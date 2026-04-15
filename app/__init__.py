@@ -10,7 +10,7 @@ from quart import Quart
 # 项目内导入
 from .controllers import create_routes
 from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
-from .models import ControlMode, SystemState, PumpManager
+from .models import ControlMode, SystemState, PumpManager, DebugMode
 from .models.ControlMode import Mode
 from .models.Emiter import emiter
 from .models.utils import get_write_method_by_type
@@ -44,6 +44,7 @@ pump_manager = PumpManager(timeout_interval)
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
+degbug_mode = DebugMode(run_config.config['MB_server_config']['debug_mode']['value'])
 
 _is_update_data = False  # 是否更新插件数据
 
@@ -121,7 +122,7 @@ def on_plugin_error_change(has_error: bool):
         has_error: 是否有错误
     """
     if has_error:
-        if buzzer:
+        if buzzer and not degbug_mode.open:
             buzzer.open()
         light_manager.open('r')
         # emiter.emit('change_system_run_state', False)
@@ -148,6 +149,12 @@ def get_timeout_interval():
         return 0
     return timeout_interval
 
+def disable_sensor(sensor_name: str):
+    """禁用传感器"""
+    sensor = plugin_manager.get_sensor_by_name(sensor_name)
+    if sensor is not None:
+        sensor.clear_alarm()
+
 @emiter.on('on_modbus_config_change')
 def on_modbus_config_change(data_type, address: int, path: str, value: int):
     if 'system_run' in path:
@@ -166,6 +173,10 @@ def on_modbus_config_change(data_type, address: int, path: str, value: int):
     if 'TimeZone' in path:
         emiter.emit('change_time_zone', value)
         return
+    if 'disable' in path:
+        if bool(value):
+            sensor_name = path.split('.')[2] # ``sensors.disable.F1.value``
+            disable_sensor(sensor_name)
     if 'pid' in path:
         emiter.emit('on_pid_change', path)
 

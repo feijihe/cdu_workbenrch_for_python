@@ -305,6 +305,13 @@ class PluginManager:
             return None
         sensor = plugin.sensors.get(sensor_name)
         return sensor
+    
+    def get_sensor_by_name(self, name: str):
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                if sensor.name == name:
+                    return sensor
+        return None
 
     def get_sensor_value(self, plugin_name: str, sensor_name: str, key: str = 'value'):
         sensor = self.get_sensor(plugin_name, sensor_name)
@@ -356,10 +363,14 @@ class PluginManager:
         return data if has_data else None
 
     def _update_config(self, config, index):
+        from .utils import is_disable_sensor
+
         defaults = config.get('defaults')
         devices = config.get('devices')
         i = 0
         for sensor_name, device_config in devices.items():
+            if is_disable_sensor(sensor_name):
+                continue
             for key, cfg in device_config.items():
                 address = cfg.get('address')
                 params_config = defaults["param_defaults"].get(key)

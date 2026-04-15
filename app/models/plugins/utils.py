@@ -405,3 +405,7 @@ def plugin_control_by_address(address: int, values: list[int]) -> bool:
         print(f'插件控制异常: {str(e)}')
         return False
 
+def is_disable_sensor(sensor_name: str) -> bool:
+    from app import sensor_config
+
+    return sensor_config.config.get('sensors', {}).get('disable', {}).get(sensor_name, {}).get('value', False)

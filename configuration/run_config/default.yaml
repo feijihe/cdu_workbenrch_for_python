@@ -61,6 +61,10 @@ MB_server_config:
     address: 8193
     description: 控制模式
     value: 0
+  debug_mode:
+    address: 17
+    data_type: coils
+    value: false
   pump_run_times:
     Pump1:
       address: 16

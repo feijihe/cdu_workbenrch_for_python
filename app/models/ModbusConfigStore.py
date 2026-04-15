@@ -45,6 +45,7 @@ class ModbusConfigStore():
         if key not in store.config:
             return {}
         return store.config[key]
+    
     def after_write(self):
         def decorator(func):
             self._after_write_callback = func
