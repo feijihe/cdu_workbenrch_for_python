@@ -222,6 +222,7 @@ single:
       comparator: <
       decimal_places: 1
       description: 二次侧水力阻抗过高(P4-P3)
+      is_shutdown_comparison: false
       value: 36.3
   PH1:
     value:
