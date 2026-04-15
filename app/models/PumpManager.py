@@ -40,6 +40,8 @@ class PumpManager():
     
     def _clost_other_pump(self):
         current_pump = self.get_run_pump()
+        if current_pump is None:
+            return
         for pump in self.pumps:
             if pump is current_pump:
                 continue

@@ -157,9 +157,9 @@ class Plugin():
     
     def update_data(self, data: list[Any]):
         for item in data:
-            sensor = self.sensors[item['Id']]
-            if is_disable_sensor(sensor.name):
+            if is_disable_sensor(item['Id']):
                 continue
+            sensor = self.sensors[item['Id']]
             sensor.update_data(item)
 
         self.data = data
