@@ -28,24 +28,21 @@ def query_data(start: int, end: int, step: str, keys: list[str]):
                     data_list = list(reader)
                     if not data_list:
                         continue
+                    start_index = 0
+                    end_index = len(data_list) - 1
                     if len(date_range) == 1: # 只有一天
                         _, start_index = binary_search(data_list, start, lambda x: int(x[0]))
                         end_index, _ = binary_search(data_list, end, lambda x: int(x[0]))
-                        data = data_list[start_index:end_index+1:step_s]
-                        result.extend([{key: row[key_index[key]] for key in keys} for row in data])
                     else:
                         if index == 0:
                             _, start_index = binary_search(data_list, start, lambda x: int(x[0]))
-                            data = data_list[start_index::step_s]
-                            result.extend([{key: row[key_index[key]] for key in keys} for row in data])
                         elif index == len(date_range) - 1:
                             end_index, _ = binary_search(data_list, end, lambda x: int(x[0]))
-                            data = data_list[:end_index+1:step_s]
-                            result.extend([{key: row[key_index[key]] for key in keys} for row in data])
-                        else:
-                            result.extend(data_list)
+                    data = data_list[start_index:end_index+1:step_s]
+                    result.extend([{key: row[key_index[key]] for key in keys} for row in data])
         except Exception as e:
             print(f'读取文件 {filpath} 错误: {str(e)}')
+            return []
     return result
 
 def parse_step(step: str):
