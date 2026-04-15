@@ -159,6 +159,12 @@ correction:
         decimal_places: 3 
         description: 相对湿度修正系数 k 值
         value: 1
+sensors:
+  disable:
+    F1:
+      address: 20
+      data_type: coils
+      value: false
 unit_config:
   Flows:
     description: 流量单位

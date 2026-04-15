@@ -1,6 +1,6 @@
 from asyncio import Task
 from typing import Any, TypedDict
-from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value
+from .utils import get_is_consecutive, merge_modbus_data,generate_merged_config, get_sensor_class_by_name, get_write_value, is_disable_sensor
 from ..Sensor import Sensor
 from app.models.Emiter import emiter
 from .GroupManager import GroupManager
@@ -111,12 +111,10 @@ class Plugin():
 
     def init_sensors(self):
         """初始化传感器"""
-        from app import sensor_config
-
         default_config = self.config['defaults']
         self.keys = [key for key in default_config.get('param_defaults', {}).keys() if not default_config.get('param_defaults', {}).get(key, {}).get('ignore', False)]
         for id, config in self.config['devices'].items():
-            if sensor_config.config.get('sensors', {}).get('disable', {}).get(id, {}).get('value'):
+            if is_disable_sensor(id):
                 continue
             self.sensors[id] = self.SensorClass(id, self.name, config, default_config)
 
@@ -146,6 +144,9 @@ class Plugin():
         write_values = []
         write_address = self.index
         for sensor in self.get_sensors:
+            if is_disable_sensor(sensor.name):
+                write_values.extend([0 for _ in sensor.keys] + [0])
+                continue
             index = next((i for i, item in enumerate(data) if item['Id'] == sensor.name), None)
             if index is None:
                 continue
@@ -157,6 +158,8 @@ class Plugin():
     def update_data(self, data: list[Any]):
         for item in data:
             sensor = self.sensors[item['Id']]
+            if is_disable_sensor(sensor.name):
+                continue
             sensor.update_data(item)
 
         self.data = data
@@ -325,7 +328,7 @@ class Plugin():
                 self._address_config_list.append({
                     "address": map_address,
                     "type": "holding_register",
-                    "decimal_places": sensor.get_decimal_places(key),
+                    "decimal_places": sensor.get_attribute(key, 'decimal_places') or 0,
                     "description": f"{sensor.name} {key}"
                 })
                 i += 1

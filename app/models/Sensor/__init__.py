@@ -31,6 +31,22 @@ class Sensor(ABC):
             key: 0 for key in self.keys
         }
         self.state = sensor_state['no_work']
+        self.alarm_config = {}
+        self.init_alarm_config()
+
+    def init_alarm_config(self):
+        from app import alarm_config
+
+        configs = alarm_config.config['single'].get(self.name, None)
+        if configs is None or not isinstance(configs, dict):
+            return
+        for key, items in configs.items():
+            if key not in self.keys:
+                print('key "{key}" is not in data. {self.keys}')
+                return
+            if isinstance(items, dict):
+                items = list(items.values())
+            self.alarm_config[key] = items
 
     def close(self) -> bool:
         return self.open(0)
@@ -73,9 +89,10 @@ class Sensor(ABC):
     # @abstractmethod
     def update_data(self, data: dict[str, Any]):
         self.data = data
-        self.state = self.calcul_state()
         for key in self.keys:
             self.formula_value[key] = self._format_data(key)
+        self.state = self.calcul_state()
+        self.check_alarm()
 
     @abstractmethod
     def get_redfish_data(self) -> dict[str, Any]:
@@ -101,25 +118,26 @@ class Sensor(ABC):
     # @abstractmethod
     def calcul_state(self) -> int:
         """计算传感器状态"""
-        from app import alarm_config
-        from app.models.plugins.utils import handle_trigger, check_sensor_alarm
         
-        configs = alarm_config.config['single'].get(self.name, None)
-        if configs is None or not isinstance(configs, dict):
-            return sensor_state['work']
-        for key, items in configs.items():
-            if key not in self.keys:
-                print('key "{key}" is not in data. {self.keys}')
-                return sensor_state['work']
-            if isinstance(items, dict):
-                items = list(items.values())
+        return sensor_state['work']
+
+    def check_alarm(self):
+        from app.models.plugins.utils import handle_trigger, check_sensor_alarm
+
+        for key, items in self.alarm_config.items():
             for item in items:
                 value = self.formula_value.get(key) or self._format_data(key)
                 if check_sensor_alarm(item, value):
                     handle_trigger(item.get('trigger', None))
                     level = item.get('level', 'warning')
-                    return sensor_state[level]
-        return sensor_state['work']
+                    if self.state < sensor_state[level]:
+                        self.state = sensor_state[level]
+
+    def clear_alarm(self):
+        for _, items in self.alarm_config.items():
+            for item in items:
+                alarm_address = item.get('alarm_address', item.get('address'))
+                emiter.emit('mb_server_set_values', 'coils', alarm_address, [0])
 
     def _format_data(self, key: str, data: dict[str, Any] | None = None) -> float:
         """格式化数据"""
@@ -133,27 +151,11 @@ class Sensor(ABC):
             value = data.get(key, 0) or 0
         else:
             value = self.data.get(key, 0) or 0
-        # if value != self.formula_value[key]:
-        #     self.formula_value[key] = value
-        params_config = self.default_config.get('param_defaults', None)
-        if params_config is None:
-            return value
-        param_config = params_config.get(key, None)
-        if param_config is None:
-            return value
-        _formula = self.config.get('formula', None) or param_config.get('formula', None)
+        _formula = self.get_attribute(key, 'formula')
         formula = get_formula(_formula, value)
         if isinstance(formula, int) or isinstance(formula, float):
             return formula
-        decimal_places: int = param_config.get('decimal_places', 0)
-        # 处理decimal_places参数
-        try:
-            if decimal_places < 0:
-                decimal_places = 0
-        except:
-            decimal_places = 0
-        finally:
-            param_config['decimal_places'] = decimal_places
+        decimal_places: int = self.get_attribute(key, 'decimal_places') or 0
         result = value
         if formula is not None:
             def replace_variable(match: re.Match[str]):
@@ -185,29 +187,26 @@ class Sensor(ABC):
     def _formate_hmi_data(self, key: str, data: dict[str, Any] | None = None) -> int:
         """格式化HMI数据"""
         value = self.formula_value.get(key, 0)
-        params_config = self.default_config.get('param_defaults', None)
-        if params_config is None:
-            return int(value)
-        param_config = params_config.get(key, None)
-        if param_config is None:
-            return int(value)
-        
-        decimal_places: int = param_config.get('decimal_places', 0)
+        decimal_places: int = self.get_attribute(key, 'decimal_places') or 0
         res = value * (10 ** decimal_places)
         if res < 0 or res > 65535:
             res = to_u16(int(res))
 
         return int(round(res))
 
-    def get_decimal_places(self, key: str) -> int:
-        """获取参数的decimal_places"""
+    def get_attribute(self, key: str, attr_key: str):
+        """获取参数的属性"""
+        if self.config.get(attr_key, None) is not None:
+            return self.config.get(attr_key, None)
+        
         params_config = self.default_config.get('param_defaults', None)
         if params_config is None:
-            return 0
+            return None
         param_config = params_config.get(key, None)
         if param_config is None:
-            return 0
-        return param_config.get('decimal_places', 0)
+            return None
+        
+        return param_config.get(attr_key, None)
 
     def get_value(self, key: str) -> float:
         """获取参数的值"""
