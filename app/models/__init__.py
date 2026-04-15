@@ -15,7 +15,8 @@ __all__ = [
     'IpControl',
     'ModbusConfigStore',
     'SystemState',
-    'PumpManager'
+    'PumpManager',
+    'DebugMode'
 ]
 
 from .ModbusClient.ModbusTcpClient import ModbusTcpClient
@@ -35,3 +36,4 @@ from .Ip_ctl import IpControl
 from .ModbusConfigStore import ModbusConfigStore
 from .SystemState import SystemState
 from .PumpManager import PumpManager
+from .DebugMode import DebugMode
