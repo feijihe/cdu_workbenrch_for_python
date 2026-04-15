@@ -10,7 +10,7 @@ from quart import Quart
 # 项目内导入
 from .controllers import create_routes
 from .utils import run_async_scheduler, async_scheduler, calc_times, get_global_config
-from .models import ControlMode, SystemState, PumpManager
+from .models import ControlMode, SystemState, PumpManager, DebugMode
 from .models.ControlMode import Mode
 from .models.Emiter import emiter
 from .init_model import (
@@ -40,6 +40,7 @@ pump_manager = PumpManager(timeout_interval)
 # run_config = init_run_config()
 light_manager = init_light_manager()
 alarm_config = init_alarm_config()
+degbug_mode = DebugMode(run_config.config['MB_server_config']['debug_mode']['value'])
 
 _is_update_data = False  # 是否更新插件数据
 
@@ -117,7 +118,7 @@ def on_plugin_error_change(has_error: bool):
         has_error: 是否有错误
     """
     if has_error:
-        if buzzer:
+        if buzzer and not degbug_mode.open:
             buzzer.open()
         light_manager.open('r')
         # emiter.emit('change_system_run_state', False)

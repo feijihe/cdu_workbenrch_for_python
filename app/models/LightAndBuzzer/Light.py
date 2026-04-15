@@ -16,6 +16,10 @@ class Light():
     def change_state(self, state: bool, flag: bool=False):
         if self.state == int(state):
             return
+        from app import degbug_mode
+
+        if degbug_mode.open:
+            return
         if not flag:
             self.state = int(state)
             if self._falsh_task != None:
