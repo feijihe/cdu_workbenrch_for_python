@@ -270,6 +270,13 @@ class PluginManager:
             return None
         sensor = plugin.sensors.get(sensor_name)
         return sensor
+    
+    def get_sensor_by_name(self, name: str):
+        for plugin in self.plugin_dict.values():
+            for sensor in plugin.sensors.values():
+                if sensor.name == name:
+                    return sensor
+        return None
 
     def get_sensor_value(self, plugin_name: str, sensor_name: str, key: str = 'value'):
         sensor = self.get_sensor(plugin_name, sensor_name)
