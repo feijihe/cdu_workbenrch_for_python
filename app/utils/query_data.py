@@ -23,7 +23,6 @@ def query_data(start: int, end: int, step: str, keys: list[str]):
                     header = next(reader)
                     if not key_index:
                         for i, key in enumerate(header):
-                            print('key', key)
                             key_index[key] = i
                     data_list = list(reader)
                     if not data_list:

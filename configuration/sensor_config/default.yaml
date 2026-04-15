@@ -11,6 +11,12 @@ correction:
         decimal_places: 1
         description: 二次侧流量修正值
         value: 1
+sensors:
+  disable:
+    F1:
+      address: 20
+      data_type: coils
+      value: false
 unit_config:
   Flows:
     description: 流量单位
